@@ -46,3 +46,9 @@ The current `models/manifest.json` intentionally has an empty `available` array.
 ## Current model status
 
 **No third-party GLB binaries have been committed.** All eight entities currently use the original procedural fallbacks. The optional loader is local/offline and can load GLBs added later; absent files do not stop the game.
+
+## Additional character model research (NOT bundled)
+
+- Vinish.Dev, **Free Rigged People**: https://vinish.dev/free-3d-models/people
+- Listed pack: eight human GLBs (Casual Man/Woman, Business Man/Woman, Construction Worker, Soldier, Doctor and Runner Woman) with an armature and Idle/Walk/Run clips. Creator states the pack is licensed **Creative Commons Attribution 4.0 (CC BY 4.0)**; attribution to vinish.dev and a link to the source are required. Licence text: https://creativecommons.org/licenses/by/4.0/.
+- This is a candidate asset source only. The model binary endpoints could not be retrieved in this development environment, and no character GLB was added to the repository. The models' outfits do not all match Arjun/Meera/Kabir/goons/Bhura Bhai, and jump/slide/stumble/catch clips would still need authoring or retargeting. Do not mark any of these as active until a real file is present and validated.
