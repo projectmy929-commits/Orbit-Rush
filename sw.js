@@ -1,7 +1,7 @@
-const CACHE='lucknow-run-r8-step4-part5-audio-models';
+const CACHE='lucknow-run-r9-story-modules-input-pool';
 const CORE_FILES=[
  './','./index.html','./style.css','./game.js','./three.module.js',
- './audio-system.js','./asset-loader.js','./GLTFLoader.js',
+ './audio-system.js','./asset-loader.js','./player.js','./enemy.js','./map.js','./ui.js','./save.js','./object-pool.js','./GLTFLoader.js',
  './BufferGeometryUtils.js','./SkeletonUtils.js',
  './manifest.webmanifest','./sw.js','./lucknow-run-icon.svg',
  './icon-192.png','./icon-512.png','./models/manifest.json','./models/README.md',
