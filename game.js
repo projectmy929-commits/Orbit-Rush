@@ -50,7 +50,7 @@ function landmark(name){
  }else{g.position.set(15,0,-92);}
  return g;
 }
-let mode='normal'let mode='normal',modeData=modes.normal,state='menu',lane=1,target=1,dist=0,score=0,runCoins=0,elapsed=0,last=0,spawn=1.2,enemyGap=17,hp=2,jumpT=0,slideT=0,rushT=0,rushN=2,rushCD=0,shieldT=0,shieldCD=0,magnetT=0,magnetCD=0,weather=0,nextTurn=640,turn=false,shortcutUntil=0,landmarkIndex=-1,missions=[{id:'coins',name:'25 coins',goal:25,progress:0,reward:45},{id:'distance',name:'1000 m',goal:1000,progress:0,reward:55},{id:'dodge',name:'10 saves',goal:10,progress:0,reward:40}],ac=null;
+let mode='normal',modeData=modes.normal,state='menu',lane=1,target=1,dist=0,score=0,runCoins=0,elapsed=0,last=0,spawn=1.2,enemyGap=17,hp=2,jumpT=0,slideT=0,rushT=0,rushN=2,rushCD=0,shieldT=0,shieldCD=0,magnetT=0,magnetCD=0,weather=0,nextTurn=640,turn=false,shortcutUntil=0,landmarkIndex=-1,missions=[{id:'coins',name:'25 coins',goal:25,progress:0,reward:45},{id:'distance',name:'1000 m',goal:1000,progress:0,reward:55},{id:'dodge',name:'10 saves',goal:10,progress:0,reward:40}],ac=null;
 function lanePosition(i){return (dist<shortcutUntil?[-1.65,0,1.65]:[-2.35,0,2.35])[i];}
 function beep(kind){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();let a={coin:[880,.1,'sine'],jump:[380,.16,'triangle'],crash:[120,.35,'sawtooth'],power:[740,.2,'triangle'],rush:[520,.23,'sawtooth']}[kind]||[440,.1,'sine'];let o=ac.createOscillator(),g=ac.createGain();o.type=a[2];o.frequency.setValueAtTime(a[0],ac.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(45,a[0]*.55),ac.currentTime+a[1]);g.gain.setValueAtTime(.06,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+a[1]);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+a[1]);}catch{}}
 function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1100);}
@@ -86,7 +86,7 @@ function drawRouteMap(targetCanvas){
  c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo(sx+(full?38:12),sy-(full?50:16),sx+(full?75:24),sy);
  c.strokeStyle=dist<shortcutUntil?'#54cfff':'#398aa1';c.lineWidth=full?7:3;c.setLineDash([full?10:5,full?8:4]);c.shadowColor='#54cfff';c.shadowBlur=dist<shortcutUntil?18:0;c.stroke();c.shadowBlur=0;c.setLineDash([]);
  const labels=['चारबाग़','अमीनाबाद','हज़रतगंज','रूमी दरवाज़ा','बड़ा इमामबाड़ा','चौक','गोमती नगर','पुलिस चौकी'];
- coords.forEach((q,i)=>{c.beginPath();c.arc(q.x,q.y,i===7?(full?11:6):(full?8:4),0,Math.PI*2);c.fillStyle=i===7?'#ffd477':'#e5d4a7';c.fill();c.font=full?'bold 20px system-ui':'bold 11px system-ui';c.textAlign=q.x>w*.68?'right':'left';c.fillStyle='#fff0d0';c.fillText(labels[i],q.x+(q.x>w*.68?-14:14),q.y+(i%2?18:-12));});
+ coords.forEach((q,i)=>{c.beginPath();c.arc(q.x,q.y,i===7?(full?11:6):(full?8:4),0,Math.PI*2);c.fillStyle=i===7?'#ffd477':'#e5d4a7';c.fill();c.font=full?'bold 20px system-ui':'bold 17px system-ui';c.textAlign=q.x>w*.68?'right':'left';c.fillStyle='#fff0d0';c.fillText(labels[i],q.x+(q.x>w*.68?-14:14),q.y+(i%2?18:-12));});
  c.beginPath();c.arc(current.x,current.y,full?12:6,0,Math.PI*2);c.fillStyle='#63f4c2';c.shadowColor='#63f4c2';c.shadowBlur=full?20:10;c.fill();c.shadowBlur=0;
  const ef=Math.max(0,dist-enemyGap*18),efrac=Math.min(6,ef/5000*7),ei=Math.min(6,Math.floor(efrac)),et=Math.min(1,efrac-ei),ea=places[ei],eb=places[ei+1];
  const enemy=project(['foe','',ea[2]+(eb[2]-ea[2])*et,ea[3]+(eb[3]-ea[3])*et]);
