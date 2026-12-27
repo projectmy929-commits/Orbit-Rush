@@ -53,6 +53,25 @@ try{
     return result;
   });
   assert.ok(modelStatus.every(item=>item.ok),'All eight same-origin GLB files must be served as valid GLB v2 binaries');
+  const runtimeModels=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.());
+  const requiredModels=['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
+  assert.ok(runtimeModels,'QA runtime must expose the loaded character instances');
+  assert.ok(requiredModels.every(key=>runtimeModels.loaded.includes(key)),'Every realistic character GLB must load into the Three.js model cache: '+JSON.stringify(runtimeModels));
+  assert.ok(requiredModels.every(key=>!runtimeModels.fallback.includes(key)),'No required realistic model may fall back to procedural cartoon geometry: '+JSON.stringify(runtimeModels));
+  assert.equal(runtimeModels.errors.length,0,'Character and animation loading must report no errors: '+JSON.stringify(runtimeModels.errors));
+  assert.ok(runtimeModels.animationSets.includes('male')&&runtimeModels.animationSets.includes('female'),'Both shared male and female animation sets must load');
+  const activeKeys=runtimeModels.instances.map(item=>item.key);
+  for(const key of ['arjun','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(activeKeys.includes(key),'Gameplay must instantiate '+key+': '+JSON.stringify(runtimeModels.instances));
+  for(const instance of runtimeModels.instances){
+    assert.ok(instance.jointCount>=80,'Every active character must use the full Rocketbox biped rig: '+JSON.stringify(instance));
+    assert.ok(instance.nativeAnimations.includes('walk')&&instance.nativeAnimations.includes('turn_left_90'),'Shared native animation clips must bind to '+instance.key);
+    assert.ok(instance.proceduralAnimations.includes('jump')&&instance.proceduralAnimations.includes('slide')&&instance.proceduralAnimations.includes('recovery')&&instance.proceduralAnimations.includes('turn_left')&&instance.proceduralAnimations.includes('turn_right'),'Procedural action clips must be registered for '+instance.key);
+  }
+  for(const key of ['meera','kabir']){
+    const debug=await page.evaluate(key=>window.__LUCKNOW_QA_CREATE_MODEL__?.(key),key);
+    assert.ok(debug&&debug.jointCount>=80,'Story player '+key+' must be cloneable from its realistic 80-joint GLB: '+JSON.stringify(debug));
+    assert.ok(debug.nativeAnimations.includes('walk')&&debug.proceduralAnimations.includes('turn_right'),'Story player '+key+' must bind native and procedural animations');
+  }
   const swState=await page.evaluate(async()=>{
     const registration=await navigator.serviceWorker.ready;
     const cacheNames=await caches.keys();
@@ -94,6 +113,7 @@ try{
   await page.waitForTimeout(220);
   const leftProjection=await projection();
   assert.equal(leftProjection.lane,0,'Left swipe/key should select the left lane');
+  assert.equal(leftProjection.currentAnimation,'turn_left','A left-lane transition must play the left-turn animation');
   assert.ok(Math.abs(leftProjection.x)<0.12&&Math.abs(leftProjection.y)<0.95,'Left-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(leftProjection));
   assert.ok(Math.abs(leftProjection.cameraX-leftProjection.worldX)<0.02,'Camera must follow the left lane without cropping: '+JSON.stringify(leftProjection));
   await page.keyboard.press('ArrowRight');
@@ -102,6 +122,7 @@ try{
   await page.waitForTimeout(220);
   const rightProjection=await projection();
   assert.equal(rightProjection.lane,2,'Right swipe/key should select the right lane');
+  assert.equal(rightProjection.currentAnimation,'turn_right','A right-lane transition must play the right-turn animation');
   assert.ok(Math.abs(rightProjection.x)<0.12&&Math.abs(rightProjection.y)<0.95,'Right-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(rightProjection));
   assert.ok(Math.abs(rightProjection.cameraX-rightProjection.worldX)<0.02,'Camera must follow the right lane without cropping: '+JSON.stringify(rightProjection));
   await page.keyboard.press('ArrowLeft');
