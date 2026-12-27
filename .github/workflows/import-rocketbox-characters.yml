@@ -1,0 +1,216 @@
+name: Import realistic Rocketbox characters
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-rocketbox-characters.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-rocketbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download and verify mobile Rocketbox assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/rocketbox-animations models/animations
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/ch-bas/rocketbox-threejs/releases/download/v0.1.0/rocketbox-threejs-low.zip \
+            -o /tmp/rocketbox-low.zip
+          echo "e03157f1bebbd8821914a1a9217ca19486fbe7d5f284fe8b344c1110186a3dd4  /tmp/rocketbox-low.zip" | sha256sum -c -
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/ch-bas/rocketbox-threejs/releases/download/v0.1.0/rocketbox-threejs-animations.zip \
+            -o /tmp/rocketbox-animations.zip
+          echo "6207bf7754683273a734db57ea5aa4d6f02e14c464b38b0703fe0f8e12a14abf  /tmp/rocketbox-animations.zip" | sha256sum -c -
+          unzip -q /tmp/rocketbox-animations.zip -d /tmp/rocketbox-animations
+
+          copy_avatar() {
+            local source_id="$1"
+            local destination="$2"
+            local entry
+            entry="$(unzip -Z1 /tmp/rocketbox-low.zip | awk -F/ -v wanted="$source_id.low.glb" '$NF == wanted { print; exit }')"
+            if [[ -z "$entry" ]]; then
+              echo "Missing avatar in pinned Rocketbox archive: $source_id" >&2
+              exit 1
+            fi
+            unzip -p /tmp/rocketbox-low.zip "$entry" > "models/$destination.glb"
+            test -s "models/$destination.glb"
+            echo "Imported $source_id -> models/$destination.glb ($(wc -c < "models/$destination.glb") bytes)"
+          }
+
+          copy_avatar Male_Adult_01 arjun
+          copy_avatar Female_Adult_01 meera
+          copy_avatar Male_Adult_02 kabir
+          copy_avatar Male_Adult_04 goon-1
+          copy_avatar Male_Adult_07 goon-2
+          copy_avatar Male_Adult_11 goon-3
+          copy_avatar Delivery_Male_01 bike-rider
+          copy_avatar Security_Male_01 boss-bhura
+
+          for gender in male female; do
+            entry="$(find /tmp/rocketbox-animations -type f -name "rocketbox-anims-$gender.glb" -print -quit)"
+            if [[ -z "$entry" ]]; then
+              echo "Missing $gender Rocketbox animation GLB" >&2
+              exit 1
+            fi
+            cp "$entry" "models/animations/rocketbox-anims-$gender.glb"
+          done
+
+      - name: Install pinned Meshopt decoder
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/meshoptimizer
+          cd /tmp/meshoptimizer
+          npm pack meshoptimizer@0.22.0 --silent
+          tar -xzf meshoptimizer-0.22.0.tgz
+          test -s package/meshopt_decoder.module.js
+          cp package/meshopt_decoder.module.js "$GITHUB_WORKSPACE/meshopt_decoder.module.js"
+
+      - name: Keep original Microsoft and converter notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL https://raw.githubusercontent.com/ch-bas/rocketbox-threejs/v0.1.0/LICENSE-ROCKETBOX.md -o models/LICENSE-ROCKETBOX.md
+          curl -fL https://raw.githubusercontent.com/ch-bas/rocketbox-threejs/v0.1.0/LICENSE -o models/LICENSE-ROCKETBOX-THREEJS.md
+          curl -fL https://raw.githubusercontent.com/ch-bas/rocketbox-threejs/v0.1.0/CREDITS.md -o models/CREDITS-ROCKETBOX.md
+
+      - name: Validate real GLB and animation structures, then create manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+
+          const files = [
+            { key: 'arjun', source: 'Male_Adult_01', gender: 'male', role: 'Main player' },
+            { key: 'meera', source: 'Female_Adult_01', gender: 'female', role: 'Story character' },
+            { key: 'kabir', source: 'Male_Adult_02', gender: 'male', role: 'Story character' },
+            { key: 'goon-1', source: 'Male_Adult_04', gender: 'male', role: 'Chaser' },
+            { key: 'goon-2', source: 'Male_Adult_07', gender: 'male', role: 'Chaser' },
+            { key: 'goon-3', source: 'Male_Adult_11', gender: 'male', role: 'Chaser' },
+            { key: 'bike-rider', source: 'Delivery_Male_01', gender: 'male', role: 'Bike rider' },
+            { key: 'boss-bhura', source: 'Security_Male_01', gender: 'male', role: 'Final boss' }
+          ];
+
+          function readGlb(path) {
+            const buffer = fs.readFileSync(path);
+            assert.equal(buffer.toString('ascii', 0, 4), 'glTF', path + ': GLB magic');
+            assert.equal(buffer.readUInt32LE(4), 2, path + ': GLB v2');
+            assert.equal(buffer.readUInt32LE(8), buffer.length, path + ': GLB declared length');
+            assert.equal(buffer.readUInt32LE(16), 0x4e4f534a, path + ': JSON chunk');
+            const length = buffer.readUInt32LE(12);
+            return { buffer, doc: JSON.parse(buffer.toString('utf8', 20, 20 + length)) };
+          }
+
+          const verifiedFiles = files.map(item => {
+            const path = 'models/' + item.key + '.glb';
+            const result = readGlb(path);
+            const doc = result.doc;
+            assert.ok(doc.skins && doc.skins.length, item.key + ': no humanoid skin');
+            const joints = Math.max(...doc.skins.map(skin => skin.joints ? skin.joints.length : 0));
+            assert.ok(joints >= 50, item.key + ': expected a full humanoid rig, found ' + joints + ' joints');
+            assert.ok(doc.meshes && doc.meshes.length, item.key + ': no character mesh');
+            assert.ok(doc.materials && doc.materials.length, item.key + ': no PBR material');
+            assert.ok(doc.images && doc.images.length, item.key + ': no embedded textures');
+            assert.ok(doc.images.every(image => image.bufferView !== undefined || /^data:/.test(image.uri || '')), item.key + ': texture is not embedded');
+            assert.ok((doc.extensionsUsed || []).includes('EXT_meshopt_compression'), item.key + ': expected Meshopt-compressed mobile GLB');
+            return {
+              ...item,
+              file: path,
+              bytes: result.buffer.length,
+              joints,
+              skins: doc.skins.length,
+              meshes: doc.meshes.length,
+              materials: doc.materials.length,
+              images: doc.images.length,
+              extensions: doc.extensionsUsed || []
+            };
+          });
+
+          const animationFiles = {};
+          for (const gender of ['male', 'female']) {
+            const path = 'models/animations/rocketbox-anims-' + gender + '.glb';
+            const result = readGlb(path);
+            const names = (result.doc.animations || []).map(clip => clip.name);
+            for (const clip of ['idle', 'walk', 'turn_left_90', 'turn_right_90']) {
+              assert.ok(names.includes(clip), gender + ': missing ' + clip + ' clip');
+            }
+            assert.ok(names.length >= 20, gender + ': expected the shared Rocketbox clip set');
+            animationFiles[gender] = {
+              file: path,
+              bytes: result.buffer.length,
+              clips: names,
+              extensions: result.doc.extensionsUsed || []
+            };
+          }
+
+          const manifest = {
+            schemaVersion: 2,
+            available: files.map(file => file.key),
+            note: 'Eight genuine rigged Microsoft Rocketbox human avatars at low mobile LOD, plus shared male/female animation GLBs. They are realistic human models, not exact custom-made likenesses or exact requested outfits.',
+            creator: 'Microsoft Rocketbox Avatar Library',
+            sourceRepository: 'https://github.com/microsoft/Microsoft-Rocketbox',
+            convertedSource: 'https://github.com/ch-bas/rocketbox-threejs',
+            sourceRelease: 'ch-bas/rocketbox-threejs v0.1.0',
+            license: 'MIT',
+            licenseCopyright: 'Copyright (c) 2020 Microsoft',
+            rig: {
+              type: 'Rocketbox Biped humanoid',
+              minJointCount: Math.min(...verifiedFiles.map(file => file.joints))
+            },
+            animations: animationFiles,
+            files: verifiedFiles
+          };
+          fs.writeFileSync('models/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
+          const readmeLines = [
+            '# Realistic Rigged Human Characters',
+            '',
+            'Eight genuine Microsoft Rocketbox humanoid GLB v2 models are bundled at the low mobile LOD. Each file is checked for a humanoid skin, 50+ joints, PBR materials, embedded textures and Meshopt compression.',
+            '',
+            '| Local file | Source avatar | Role | Joints | File size |',
+            '|---|---|---|---:|---:|',
+            ...verifiedFiles.map(file => '| ' + file.file + ' | ' + file.source + ' | ' + file.role + ' | ' + file.joints + ' | ' + Math.round(file.bytes / 1024) + ' KB |'),
+            '',
+            '## Shared animation sets',
+            '',
+            ...Object.entries(animationFiles).map(pair => '- ' + pair[0] + ': ' + pair[1].file + ' — ' + pair[1].clips.length + ' clips (' + pair[1].clips.join(', ') + ').'),
+            '',
+            'The original models do not exactly reproduce the uploaded reference photograph or the custom Arjun/Meera/Kabir outfits. Arjun uses a casual Rocketbox adult male, Meera uses a Rocketbox female adult model, and Bhura Bhai uses a dark-uniform Security model rather than a custom black kurta. These differences are explicit; there is no claim of exact outfit matching.',
+            '',
+            '## Licence and provenance',
+            '',
+            'The original Microsoft Rocketbox human models and animations are MIT licensed. Keep LICENSE-ROCKETBOX.md with the assets. The Three.js conversion and loader source are separately MIT licensed; see LICENSE-ROCKETBOX-THREEJS.md and CREDITS-ROCKETBOX.md.',
+            ''
+          ];
+          fs.writeFileSync('models/README.md', readmeLines.join('\n'));
+          console.log('ROCKETBOX MODEL VALIDATION PASS:', JSON.stringify(verifiedFiles));
+          console.log('ROCKETBOX ANIMATION VALIDATION PASS:', JSON.stringify(animationFiles));
+          NODE
+
+      - name: Commit verified character assets to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models meshopt_decoder.module.js
+          git rm -f models/CC0-LICENSE.txt || true
+          if git diff --cached --quiet; then
+            echo "Rocketbox assets are already current."
+            exit 0
+          fi
+          git commit -m "Integrate realistic mobile Rocketbox human characters"
+          git push origin HEAD:main
