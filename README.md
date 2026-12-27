@@ -39,3 +39,8 @@ Serve this directory over HTTP (not file://), e.g. python -m http.server 8000.
 - Magnet lasts eight seconds with a 20-second recharge; the Magnet hero gets a stronger duration.
 - Power buttons show active/recharge timers and glow while active. Gameplay timers only tick while the run is active, so pause freezes them.
 - Added a 200-coin mission. Existing score, wallet, unlocked heroes, difficulties, controls, landmarks, shortcuts and PWA remain.
+
+
+## Step 3.1 fixes
+- Corrected the mini-map longitude projection to use the same 80.x longitude values as the supplied Lucknow coordinates.
+- If the five-second post-collision danger window expires without a second collision, the runner gets away from the immediate capture distance; a later chase can still catch up naturally.
