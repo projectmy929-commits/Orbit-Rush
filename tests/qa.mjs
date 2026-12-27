@@ -79,6 +79,7 @@ assert.ok(manifest.icons.some(icon => icon.sizes === '512x512'));
 assert.ok(Array.isArray(modelManifest.available));
 const allowedModels = new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
 for (const name of modelManifest.available) assert.ok(allowedModels.has(name), 'Unsafe/unknown model key: ' + name);
+for (const name of allowedModels) assert.ok(sw.includes("'" + name + "'"), 'Service worker cannot cache optional model slot: ' + name);
 
 for (const path of required) {
   if (['README.md','ASSET-CREDITS.md','OFFLINE-TEST.md'].includes(path)) {
