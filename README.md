@@ -27,3 +27,15 @@ Serve this directory over HTTP (not file://), e.g. python -m http.server 8000.
 - Shortcut alleys narrow lane spacing and spawn extra hazards; selected route is highlighted on the map.
 - Area scenes: Charbagh station and rickshaws, Aminabad/Chowk market stalls, Hazratganj white shops and lamps, Rumi Darwaza, Bara Imambara and Gomti-side bridge/water.
 - Reaching the police chowki displays “बच गए!” and unlocks the next level.
+
+
+## Step 3 — chase, boss and power systems
+- Three separate goons now chase behind the runner and blink red on both maps.
+- First collision causes a visible stumble, closes the chase gap and starts a five-second danger window; another collision during that window means caught.
+- The bike gives a generated two-tone horn warning before entering a lane.
+- A boss encounter begins near the end of the route and throws lane-targeted drums.
+- Rush has two charges, one-second dash and a 15-second recharge after both charges are used. The Rush hero gets a stronger dash.
+- Shield lasts five seconds with a 20-second recharge; the Shield hero gets a stronger duration.
+- Magnet lasts eight seconds with a 20-second recharge; the Magnet hero gets a stronger duration.
+- Power buttons show active/recharge timers and glow while active. Gameplay timers only tick while the run is active, so pause freezes them.
+- Added a 200-coin mission. Existing score, wallet, unlocked heroes, difficulties, controls, landmarks, shortcuts and PWA remain.
