@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "qa": "node tests/qa.mjs && node tests/input.mjs"
+    "qa": "node tests/qa.mjs && node tests/input.mjs && node tests/save.mjs"
   }
 }
