@@ -120,6 +120,12 @@ assert.equal(manifest.display, 'standalone');
 assert.ok(manifest.icons.some(icon => icon.sizes === '192x192'));
 assert.ok(manifest.icons.some(icon => icon.sizes === '512x512'));
 assert.ok(Array.isArray(modelManifest.available));
+assert.deepEqual([...modelManifest.available].sort(), ['arjun','bike-rider','boss-bhura','goon-1','goon-2','goon-3','kabir','meera'].sort());
+assert.equal(modelManifest.license, 'CC0-1.0');
+assert.ok(modelManifest.files.every(file => file.license === 'CC0-1.0' && file.verified?.joints === 22));
+assert.ok(game.includes('hero.model.scale.y=slideT>0?.62:1'), 'Slide must use the explicit crouch transform because source GLBs contain no slide clip');
+assert.ok(loader.includes("stumble: 'fall'") && loader.includes("catch: 'death'"));
+assert.ok(loader.includes("if (requested === 'slide') return false"));
 const allowedModels = new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
 for (const name of modelManifest.available) {
   assert.ok(allowedModels.has(name), 'Unknown model key: ' + name);
@@ -129,9 +135,10 @@ for (const name of allowedModels) assert.ok(sw.includes("'" + name + "'"), 'Serv
 for (const path of ['audio-system.js','asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js','three.module.js','icon-192.png','icon-512.png','manifest.webmanifest','models/manifest.json']) {
   assert.ok(sw.includes('./' + path), 'Not precached: ' + path);
 }
-assert.ok(sw.includes('lucknow-run-r11-six-stage-campaign'), 'PWA cache version must bump with this campaign revision');
+assert.ok(sw.includes('lucknow-run-r12-rigged-cc0-characters'), 'PWA cache version must bump for bundled GLBs');
+assert.ok(sw.includes('./models/CC0-LICENSE.txt'), 'Offline PWA must cache bundled model licence');
 assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
 assert.ok(css.includes('.loadingScreen') && css.includes('#musicVolume') && css.includes('.upgradePanel'));
 assert.ok(css.includes('100dvh') && css.includes('safe-area-inset-bottom'));
 
-console.log('Lucknow Run QA PASS: six-stage GPS route, campaign rules, controls, powers, boss, graphics, PWA/offline manifest and real GLB file integrity.');
+console.log('Lucknow Run QA PASS: campaign, controls, powers, boss, graphics, PWA and GLB manifest. Binary checks run in tests/models.mjs.');
