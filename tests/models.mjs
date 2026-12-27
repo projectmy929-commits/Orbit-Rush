@@ -62,7 +62,7 @@ for(const key of ['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider
 }
 assert.ok(loader.includes("setMeshoptDecoder(MeshoptDecoder)")&&loader.includes("MeshoptDecoder.ready"),'Meshopt decoder must be wired and ready before GLB loading');
 assert.ok(decoder.includes('export { MeshoptDecoder }'),'Meshopt decoder must expose its ES module export');
-assert.ok(loader.includes('rocketbox-anims-')&&loader.includes('stripRootTravel'),'Shared male/female animation sets must be loaded and root travel stripped');
+assert.ok(loader.includes('manifest.animations?.[gender]?.file')&&loader.includes('stripRootTravel'),'Manifest-declared male/female animation sets must be loaded and root travel stripped');
 for(const state of ['jump','slide','stumble','fall','catch','recovery']) assert.ok(loader.includes("'" + state + "'")||loader.includes(state),'Missing procedural animation state: '+state);
 assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery':'run'"),'Gameplay must select the real/procedural state machine');
 assert.ok(game.includes('getModelDebugInfo')&&game.includes('__LUCKNOW_QA_ANIMATE__'),'Browser QA must inspect model and animation state');
