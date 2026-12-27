@@ -70,7 +70,7 @@ function landmark(name){
  }else{g.position.set(15,0,-92);}
  return g;
 }
-let mode='normal',modeData=modes.normal,state='menu',lane=1,target=1,laneStartX=0,laneMoveT=.15,dist=0,score=0,runCoins=0,elapsed=0,last=0,spawn=1.2,enemyGap=10,hp=2,jumpT=0,slideT=0,rushT=0,rushN=2,rushCD=0,shieldT=0,shieldCD=0,magnetT=0,magnetCD=0,weather=0,nextTurn=640,turnOpenAt=0,turn=false,turnsUsed=0,shortcutTaken=false,stumbles=0,shortcutUntil=0,doubleScoreT=0,checkpointReached=false,landmarkIndex=-1,missions=[{id:'coins',name:'25 coins',goal:25,progress:0,reward:45},{id:'distance',name:'1000 m',goal:1000,progress:0,reward:55},{id:'dodge',name:'10 saves',goal:10,progress:0,reward:40},{id:'coins200',name:'200 coins jodo',goal:200,progress:0,reward:120}],ac=null;
+let mode='normal',modeData=modes.normal,state='menu',lane=1,target=1,laneStartX=0,laneMoveT=.15,dist=0,score=0,runCoins=0,elapsed=0,last=0,spawn=1.2,enemyGap=10,hp=2,jumpT=0,slideT=0,rushT=0,rushN=2,rushCD=0,shieldT=0,shieldCD=0,magnetT=0,magnetCD=0,weather=0,nextTurn=640,turnOpenAt=0,turn=false,turnsUsed=0,shortcutTaken=false,stumbles=0,shortcutUntil=0,doubleScoreT=0,checkpointReached=false,landmarkIndex=-1,currentStars=0,missions=[{id:'coins',name:'25 coins',goal:25,progress:0,reward:45},{id:'distance',name:'1000 m',goal:1000,progress:0,reward:55},{id:'dodge',name:'10 saves',goal:10,progress:0,reward:40},{id:'coins200',name:'200 coins jodo',goal:200,progress:0,reward:120}],ac=null;
 let hitWindow=0,stumbleT=0,caught=false,rushFactor=2,bossStarted=false,bossThrowTimer=0,bossPasses=0,bossRestT=0,bikeWarningT=0,bikeAttackActive=false,bikeLane=1,bikeNextAt=340,runTime=0,reviveUsed=false,reviveOffered=false;
 function routeDistance(){return levelStartDistance(levelStartIndex)+dist;}
 function laneCount(){return dist<shortcutUntil?2:3;}
@@ -83,8 +83,58 @@ function renderMenu(){ $('best').textContent=save.best||0;$('wallet').textConten
 function selectChar(k){if(save.unlocked.includes(k)){selected=k;save.selected=k;persist();renderMenu();return;}let cost=k==='shield'?1500:3000;if(save.wallet>=cost){save.wallet-=cost;save.unlocked.push(k);selected=k;save.selected=k;persist();renderMenu();toast('नया कैरेक्टर खुल गया!');}else toast('और '+(cost-save.wallet)+' coins चाहिए');}
 function hud(){ $('score').textContent=Math.floor(score);$('dist').textContent=Math.floor(dist)+' m';$('coins').textContent=runCoins;$('rushStatus').textContent=rushT>0?'DASH '+rushT.toFixed(1)+'s':rushCD>0?'RECHARGE '+Math.ceil(rushCD)+'s':rushN+'/2 CHARGE';$('shieldStatus').textContent=shieldT>0?'ON '+Math.ceil(shieldT)+'s':shieldCD>0?'RECHARGE '+Math.ceil(shieldCD)+'s':'READY';$('magnetStatus').textContent=magnetT>0?'ON '+Math.ceil(magnetT)+'s':magnetCD>0?'RECHARGE '+Math.ceil(magnetCD)+'s':'READY';$('rushBtn').disabled=rushN<=0||rushT>0||rushCD>0;$('shieldBtn').disabled=shieldCD>0||shieldT>0;$('magnetBtn').disabled=magnetCD>0||magnetT>0;$('rushBtn').classList.toggle('active',rushT>0);$('shieldBtn').classList.toggle('active',shieldT>0);$('magnetBtn').classList.toggle('active',magnetT>0);}
 function clearRun(){[...obstacles,...pickups,...landmarks,...bossDrums].forEach(x=>{disposeSceneModels(x);scene.remove(x);});coins.forEach(c=>coinPool.release(c));obstacles=[];coins=[];pickups=[];landmarks=[];bossDrums=[];segments.forEach((s,i)=>s.position.z=-42*i);if(bike){bike.root.visible=false;bike.root.position.z=150;}if(boss){boss.root.visible=false;boss.root.position.z=150;}}
-async function start(useEndless=false){endlessMode=!!useEndless&&!!save.endlessUnlocked;if(!loadingReady)return;state='intro';setGameState('intro');$('menu').classList.add('hidden');audio.unlock();audio.pause();$('over').classList.add('hidden');$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');$('reviveOverlay').classList.add('hidden');if(!save.tutorialSeen){await showCutscene(getTutorial());save.tutorialSeen=true;persist();}if(endlessMode)await showCutscene({title:'ENDLESS MODE',subtitle:'बिना सीमा की दौड़',text:'कहानी पूरी हो चुकी है। अब अपनी best distance और score बनाओ।',hint:'किसी भी समय pause कर सकते हो।'});else await showCutscene(getLevelIntro(save.level||1));if(state!=='intro')return;audio.resume();audio.setTheme('adventure');audio.setArea('street');audio.setRain(false);modeData=modes[mode];levelStartIndex=endlessMode?LEVEL_COUNT-1:Math.max(0,Math.min(LEVEL_COUNT-1,Math.max(1,Number(save.level)||1)-1));state='play';setGameState('running');dist=score=runCoins=0;runTime=0;lane=target=1;laneStartX=0;laneMoveT=.15;hp=modeData.hp;enemyGap=17;jumpT=slideT=rushT=shieldT=magnetT=stumbleT=hitWindow=0;rushN=2;rushCD=shieldCD=magnetCD=0;rushFactor=2.1;caught=false;reviveUsed=false;reviveOffered=false;bossStarted=false;bossThrowTimer=0;bikeWarningT=0;bikeAttackActive=false;bikeLane=1;bikeNextAt=340;spawn=1.1;nextTurn=Math.max(220,levelLength(levelStartIndex)*.28);turnOpenAt=nextTurn-18;turnsUsed=0;turn=false;shortcutTaken=false;stumbles=0;shortcutUntil=0;doubleScoreT=0;bossPasses=0;bossRestT=0;checkpointReached=false;weather=levelStartIndex;landmarkIndex=levelStartIndex;missions.forEach(m=>m.progress=0);clearRun();setCharacters();$('district').textContent=places[levelStartIndex][1];spawnLandmark(levelStartIndex);if(levelStartIndex===LEVEL_COUNT-1)spawnLandmark(7);updateMap();toast('भागो! पेन ड्राइव पुलिस स्टेशन पहुँचानी है!');hud();}
-async function finish(win){if(state!=='play')return;const finalArea=!endlessMode&&levelStartIndex===LEVEL_COUNT-1;if(!win&&!reviveOffered&&!reviveUsed&&((save.wallet||0)+runCoins)>=100){reviveOffered=true;state='revive';setGameState('revive');audio.pause();$('reviveOverlay').classList.remove('hidden');return;}if(win){state='result';setGameState('result');audio.pause();if(finalArea){await showCutscene(getEndingCutscene());save.campaignsCompleted=(save.campaignsCompleted||0)+1;save.endlessUnlocked=true;save.level=1;}else{const nextArea=levels[levelStartIndex+1]?.name||'गोमती नगर पुलिस स्टेशन';await showCutscene({title:'इलाका पूरा हुआ',subtitle:nextArea,text:'तुमने '+levels[levelStartIndex].name+' पार कर लिया है। अब '+nextArea+' की ओर बढ़ो।',hint:'अगला Level अनलॉक हो गया।'});save.level=Math.min(LEVEL_COUNT,(save.level||1)+1);}toast(finalArea?'पूरा अभियान समाप्त!':'अगला Level '+save.level+' खुल गया!');}state='over';setGameState(win?'next-level':'result');audio.setTheme(win?'victory':'chase');save.best=Math.max(save.best,Math.floor(score));save.wallet=(save.wallet||0)+runCoins;persist();renderMenu();$('endTitle').textContent=win?(finalArea?'मिशन पूरा!':'Level पूरा!'):caught?'पकड़े गए!':'गोण्डे पास आ गए!';$('endText').textContent=win?(finalArea?'पेन ड्राइव सुरक्षित। भूरा भाई पुलिस की गिरफ्त में है।':'इस इलाके का रास्ता साफ़ हुआ। अगला इलाका खुल गया है।'):caught?'पाँच सेकंड में दूसरी टक्कर हुई — गोण्डों ने पकड़ लिया।':'अगली बार traffic और गलियों से बचकर निकलो।';$('finalScore').textContent=Math.floor(score);$('finalCoins').textContent=runCoins;$('finalDist').textContent=Math.floor(dist)+' m';$('finalBest').textContent=save.best;$('over').classList.remove('hidden');beep(win?'victory':'crash');if(win&&finalArea)beep('police');}
+async function start(useEndless=false){
+ endlessMode=!!useEndless&&!!save.endlessUnlocked;
+ if(!loadingReady)return;
+ state='intro';setGameState('intro');$('menu').classList.add('hidden');audio.unlock();audio.pause();
+ $('over').classList.add('hidden');$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');$('reviveOverlay').classList.add('hidden');
+ if(!save.tutorialSeen){await showCutscene(getTutorial());save.tutorialSeen=true;persist();}
+ if(endlessMode)await showCutscene({title:'ENDLESS MODE',subtitle:'बिना सीमा की दौड़',text:'कहानी पूरी हो चुकी है। अब अपनी best distance और score बनाओ।',hint:'किसी भी समय pause कर सकते हो।'});
+ else await showCutscene(getLevelIntro(save.level||1));
+ if(state!=='intro')return;
+ audio.resume();audio.setTheme('adventure');audio.setArea('street');audio.setRain(false);
+ modeData=modes[mode];
+ levelStartIndex=endlessMode?LEVEL_COUNT-1:Math.max(0,Math.min(LEVEL_COUNT-1,Math.max(1,Number(save.level)||1)-1));
+ state='play';setGameState('running');dist=score=runCoins=0;runTime=0;lane=target=1;laneStartX=0;laneMoveT=.15;
+ hp=modeData.hp;enemyGap=10;jumpT=slideT=rushT=shieldT=magnetT=stumbleT=hitWindow=0;rushN=2;rushCD=shieldCD=magnetCD=0;rushFactor=2;
+ caught=false;reviveUsed=false;reviveOffered=false;bossStarted=false;bossThrowTimer=0;bossPasses=0;bossRestT=0;
+ bikeWarningT=0;bikeAttackActive=false;bikeLane=1;bikeNextAt=340;spawn=1.1;
+ nextTurn=endlessMode?280:Math.max(220,levelLength(levelStartIndex)*.28);turnOpenAt=nextTurn-18;turnsUsed=0;turn=false;
+ shortcutTaken=false;stumbles=0;shortcutUntil=0;doubleScoreT=0;checkpointReached=false;currentStars=0;
+ weather=levelStartIndex;landmarkIndex=levels[levelStartIndex].from;missions.forEach(m=>m.progress=0);
+ clearRun();setCharacters();
+ $('district').textContent=places[levels[levelStartIndex].from][1];
+ spawnLandmark(levels[levelStartIndex].from);
+ if(levelStartIndex===LEVEL_COUNT-1&&!endlessMode)spawnLandmark(7);
+ setWeather();updateMap();toast('भागो! पेन ड्राइव पुलिस स्टेशन पहुँचानी है!');hud();
+}
+async function finish(win){
+ if(state!=='play')return;
+ const finalArea=!endlessMode&&levelStartIndex===LEVEL_COUNT-1;
+ if(!win&&!reviveOffered&&!reviveUsed&&((save.wallet||0)+runCoins)>=100){reviveOffered=true;state='revive';setGameState('revive');audio.pause();$('reviveOverlay').classList.remove('hidden');return;}
+ if(win){
+  state='result';setGameState('result');audio.pause();score=scoreNow();
+  if(!endlessMode){
+   currentStars=Math.min(3,1+(stumbles===0?1:0)+(shortcutTaken?1:0));
+   save.levelStars=Array.isArray(save.levelStars)?save.levelStars:[];
+   save.levelStars[levelStartIndex]=Math.max(save.levelStars[levelStartIndex]||0,currentStars);
+   if(currentStars===3){save.wallet=(save.wallet||0)+100;toast('3 STAR! +100 🪙');}
+  }
+  if(finalArea){await showCutscene(getEndingCutscene());save.campaignsCompleted=(save.campaignsCompleted||0)+1;save.endlessUnlocked=true;save.level=1;}
+  else if(!endlessMode){
+   const nextArea=levels[levelStartIndex+1]?.name||'गोमती नगर पुलिस स्टेशन';
+   await showCutscene({title:'इलाका पूरा हुआ',subtitle:nextArea,text:'तुमने '+levels[levelStartIndex].name+' पार कर लिया है। अब '+nextArea+' की ओर बढ़ो।',hint:'अगला Level अनलॉक हो गया।'});
+   save.level=Math.min(LEVEL_COUNT,(save.level||1)+1);
+  }
+  toast(finalArea?'पूरा अभियान समाप्त!':'अगला Level '+save.level+' खुल गया!');
+ }
+ state='over';setGameState(win?'next-level':'result');audio.setTheme(win?'victory':'chase');
+ save.best=Math.max(save.best,Math.floor(score));save.wallet=(save.wallet||0)+runCoins;persist();renderMenu();
+ $('endTitle').textContent=win?(finalArea?'मिशन पूरा!':'Level पूरा!'):caught?'पकड़े गए!':'गोण्डे पास आ गए!';
+ $('endText').textContent=(win?(finalArea?'पेन ड्राइव सुरक्षित। भूरा भाई पुलिस की गिरफ्त में है।':endlessMode?'Endless run पूरा!':'इस इलाके का रास्ता साफ़ हुआ। अगला इलाका खुल गया है.'):caught?'पाँच सेकंड में दूसरी टक्कर हुई — गोण्डों ने पकड़ लिया।':'अगली बार traffic और गलियों से बचकर निकलो।')+(win&&!endlessMode?' · '+currentStars+'★':'');
+ $('finalScore').textContent=Math.floor(score);$('finalCoins').textContent=runCoins;$('finalDist').textContent=Math.floor(dist)+' m';$('finalBest').textContent=save.best;
+ $('over').classList.remove('hidden');beep(win?'victory':'crash');if(win&&finalArea)beep('police');
+}
 function crash(source='traffic'){if(shieldT>0){shieldT=0;toast('SHIELD ने टक्कर रोक दी!');beep('power');hud();return;}if(hitWindow>0){caught=true;toast('पकड़े गए! गोण्डों ने घेर लिया!');finish(false);return;}hitWindow=5;stumbleT=1.05;setGameState('crash');hp=Math.max(1,hp-1);enemyGap=Math.max(2.1,enemyGap-6.2);$('danger').classList.remove('show');void $('danger').offsetWidth;$('danger').classList.add('show');beep('crash');toast(source==='bike'?'बाइक से टक्कर! लड़खड़ाए — पीछे देखो!':'टक्कर! लड़खड़ाए — पीछे देखो!');hud();}
 function move(d){if(state!=='play'||stumbleT>0)return false;if(turn){if(dist>=turnOpenAt){choose(d<0?'shortcut':'main');return true;}return false;}const next=Math.max(0,Math.min(laneCount()-1,target+d));if(next===target)return false;laneStartX=hero?.root.position.x??lanePosition(target);laneMoveT=0;target=next;return true;}
 function choose(which){turn=false;$('junction').classList.add('hidden');if(which==='shortcut'){const reduction=Math.round(levelLength(levelStartIndex)*.3);dist=Math.min(levelLength(levelStartIndex)-35,dist+reduction);shortcutUntil=dist+135;enemyGap=Math.max(0,enemyGap-4);shortcutTaken=true;toast('शॉर्टकट गली — 30% छोटा रास्ता, ज़्यादा रुकावट!');$('junction').dataset.route='shortcut';}else{$('junction').dataset.route='main';toast('मुख्य सड़क चुनी');}turnsUsed++;if(turnsUsed<2&&!endlessMode)nextTurn=Math.min(levelLength(levelStartIndex)-55,nextTurn+levelLength(levelStartIndex)*.42);else nextTurn=Infinity;turnOpenAt=nextTurn-18;updateMap();}
