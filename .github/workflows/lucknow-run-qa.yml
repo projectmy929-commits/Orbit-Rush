@@ -35,5 +35,7 @@ jobs:
           node --check SkeletonUtils.js
           node --check sw.js
           node --check tests/qa.mjs
+          node --check tests/input.mjs
+          node --check tests/save.mjs
       - name: Repository, PWA and offline checks
         run: npm run qa
