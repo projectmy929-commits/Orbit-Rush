@@ -126,7 +126,7 @@ assert.ok(Array.isArray(modelManifest.available));
 assert.deepEqual([...modelManifest.available].sort(), ['arjun','bike-rider','boss-bhura','goon-1','goon-2','goon-3','kabir','meera'].sort());
 assert.equal(modelManifest.license, 'CC0-1.0');
 assert.ok(modelManifest.files.every(file => file.license === 'CC0-1.0' && file.verified?.joints === 22));
-assert.ok(game.includes('hero.model.scale.y=slideT>0?.62:1'), 'Slide must use the explicit crouch transform because source GLBs contain no slide clip');
+assert.ok(game.includes('hero.model.scale.y=slideT>0?.82:1') && game.includes('(hero.model?0:(slideT?.36:0))') && game.includes('hero.model?1:(slideT?.78:1)'), 'Slide must crouch rigged models without moving their feet below the road; fallback characters retain their procedural crouch');
 assert.ok(loader.includes("stumble: 'fall'") && loader.includes("catch: 'death'"));
 assert.ok(loader.includes("if (requested === 'slide') return false"));
 const allowedModels = new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
