@@ -12,6 +12,7 @@ Swipe left/right to change lanes, up to jump, down to slide. Double-tap for Rush
 
 - Story: Arjun finds a pen drive at Charbagh station containing evidence against a gang; Arjun, Meera and Kabir work to carry it to Gomti Nagar Police Station. The final cutscene confirms Bhura Bhai is arrested.
 - Short Hindi cutscenes appear at level start and at area transitions, each with a Skip button.
+- Campaign progression is split into seven 650 m area levels: Charbagh, Aminabad, Hazratganj, Rumi Darwaza, Bara Imambara, Chowk and Gomti Nagar. Each level has its own Hindi intro; the final Gomti Nagar level triggers the Bhura Bhai boss encounter and ending.
 - Character identities: Arjun (21, shirt/jeans/backpack, Rush), Meera (22, kurta/jeans/sneakers, Shield), Kabir (24, jacket/cargo/sneakers, Magnet). Distinct local rigged GLB slots are registered but no character GLB binaries are included yet.
 - Three visually configured gang profiles, a black-kurta Bhura Bhai boss profile, and a one-time 100-coin revive are wired into gameplay.
 - Speed starts at 12 m/s, accelerates by 0.25 m/s per run-second, and caps at 20/26/30 m/s for Easy/Normal/Hard. Obstacle rows have at least one open lane and are spaced by approximately speed × 1.1 + 0–5 m.
