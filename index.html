@@ -1,15 +1,73 @@
 <!doctype html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f0b3a">
-  <meta http-equiv="refresh" content="0; url=./v4/">
-  <title>ORBIT HOP: ECLIPSE</title>
-  <script>window.location.replace(new URL("./v4/", window.location.href).href);</script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#10251f">
+  <meta name="description" content="Lucknow Run — an original 3D endless runner through the streets and heritage landmarks of Lucknow.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./lucknow-run-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <title>Lucknow Run — भागो, बचो, पहुँचो!</title>
 </head>
 <body>
-  <p>Opening ORBIT HOP: ECLIPSE…</p>
-  <p><a href="./v4/">Tap here if the game does not open automatically.</a></p>
+  <main id="gameShell">
+    <div id="gameStage" aria-label="Lucknow Run 3D game">
+      <canvas id="gameCanvas"></canvas>
+      <div class="vignette"></div>
+      <header class="hud topHud">
+        <div class="scorePanel"><span class="eyebrow">SCORE</span><strong id="score">0</strong><span id="distance">0 m</span></div>
+        <div class="hudRight">
+          <div class="coinPill">🪙 <b id="coins">0</b></div>
+          <button class="roundBtn" id="pauseBtn" aria-label="Pause">Ⅱ</button>
+        </div>
+      </header>
+      <section class="mapPanel" aria-label="Lucknow mini map">
+        <div class="mapHead"><span>LUCKNOW ROUTE</span><span id="mapDistrict">CHARBAGH</span></div>
+        <canvas id="miniMap" width="240" height="196"></canvas>
+        <div class="mapLegend"><span><i class="dotHero"></i> तुम</span><span><i class="dotEnemy"></i> पीछा</span><span><i class="dotSafe"></i> सुरक्षित</span></div>
+      </section>
+      <div class="districtToast" id="districtToast">चारबाग़</div>
+      <div class="alertToast" id="alertToast">बाएँ मुड़ो!</div>
+      <div class="junctionChoice hidden" id="junctionChoice"><b>आगे रास्ता दो हिस्सों में है</b><span>बाईं गली: छोटा रास्ता · ज़्यादा खतरा</span><span>दायाँ रास्ता: मुख्य सड़क</span></div>
+      <div class="powerBar">
+        <button class="powerBtn rushPower" id="rushBtn"><span>⚡</span><b>RUSH</b><small id="rushStatus">2 / 2</small></button>
+        <button class="powerBtn shieldPower" id="shieldBtn"><span>🛡</span><b>SHIELD</b><small id="shieldStatus">तैयार</small></button>
+        <button class="powerBtn magnetPower" id="magnetBtn"><span>🧲</span><b>MAGNET</b><small id="magnetStatus">तैयार</small></button>
+      </div>
+      <div class="touchHint" id="touchHint">← बाएँ · दाएँ → &nbsp; ↑ कूदो · ↓ फिसलो</div>
+      <div class="overlay" id="menuOverlay">
+        <div class="menuCard">
+          <div class="brandMark">LR</div>
+          <p class="kicker">THE CITY IS YOUR RUNWAY</p>
+          <h1>LUCKNOW<br><em>RUN</em></h1>
+          <p class="story">गोण्डा गैंग पीछे है! चारबाग़ से पुराने लखनऊ की गलियों तक भागो और पुलिस चौकी पहुँचो।</p>
+          <div class="modeRow" id="modeRow">
+            <button data-mode="easy" class="modeChip selected">आसान</button>
+            <button data-mode="normal" class="modeChip">सामान्य</button>
+            <button data-mode="hard" class="modeChip">कठिन</button>
+          </div>
+          <div class="characterRow">
+            <button class="characterCard selected" data-character="rush"><span class="charEmoji">🏃</span><b>RUSH</b><small>तेज़ दौड़</small><em>FREE</em></button>
+            <button class="characterCard locked" data-character="shield"><span class="charEmoji">🛡</span><b>SHIELD</b><small>रक्षा कवच</small><em id="shieldUnlock">120 🪙</em></button>
+            <button class="characterCard locked" data-character="magnet"><span class="charEmoji">🧲</span><b>MAGNET</b><small>कॉइन खिंचाव</small><em id="magnetUnlock">180 🪙</em></button>
+          </div>
+          <div class="menuStats"><span>BEST <b id="bestScore">0</b></span><span>WALLET <b id="wallet">0 🪙</b></span></div>
+          <button class="primaryBtn" id="startBtn">दौड़ शुरू करो <span>▶</span></button>
+          <button class="textBtn" id="missionBtn">आज के मिशन और मदद</button>
+          <p class="smallNote">मूल 3D कैरेक्टर और procedural शहर · कोई बाहरी मॉडल/इमेज नहीं</p>
+        </div>
+      </div>
+      <div class="overlay hidden" id="pauseOverlay"><div class="dialogCard"><p class="kicker">थोड़ी साँस ले लो</p><h2>गेम रुका है</h2><button class="primaryBtn" id="resumeBtn">जारी रखो ▶</button><button class="secondaryBtn" id="pauseHomeBtn">मुख्य मेनू</button></div></div>
+      <div class="overlay hidden" id="gameOverOverlay"><div class="dialogCard"><p class="kicker">RUN COMPLETE</p><h2 id="endTitle">पकड़े गए!</h2><p id="endMessage">पुलिस चौकी तक पहुँचने की कोशिश जारी रखो।</p><div class="resultGrid"><span>SCORE <b id="finalScore">0</b></span><span>COINS <b id="finalCoins">0</b></span><span>DISTANCE <b id="finalDistance">0 m</b></span><span>BEST <b id="finalBest">0</b></span></div><button class="primaryBtn" id="restartBtn">फिर से दौड़ो ↻</button><button class="secondaryBtn" id="gameOverHomeBtn">मुख्य मेनू</button></div></div>
+      <div class="overlay hidden" id="missionOverlay"><div class="dialogCard missionCard"><p class="kicker">LUCKNOW RUN CLUB</p><h2>मिशन और मदद</h2><div id="missionList"></div><p class="helpText">स्वाइप बाएँ/दाएँ = लेन बदलो · ऊपर = कूदो · नीचे = स्लाइड। दो तेज़ टैप = Rush dash। कंप्यूटर पर Arrow keys और Space। रास्ते के मोड़ पर shortcut चुनने के लिए swipe करो।</p><button class="primaryBtn" id="missionCloseBtn">समझ गया</button></div></div>
+      <div class="flashOverlay" id="dangerFlash"></div>
+    </div>
+  </main>
+  <script type="module" src="./game.js"></script>
+  <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
 </body>
 </html>

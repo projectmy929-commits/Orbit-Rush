@@ -1,0 +1,5 @@
+Three.js r170
+Copyright 2010-2024 Three.js Authors
+SPDX-License-Identifier: MIT
+
+Three.js source is distributed under the MIT License. See https://github.com/mrdoob/three.js/blob/r170/LICENSE
