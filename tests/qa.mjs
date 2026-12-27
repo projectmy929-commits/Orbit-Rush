@@ -91,7 +91,7 @@ assert.ok(game.includes('getTutorial') && game.includes('save.tutorialSeen'), 'T
 assert.ok(game.includes("['pit','drain','barrier','barricade','cart','trolley']"));
 assert.ok(game.includes("['branch','banner','bamboo','half-shutter']"));
 assert.ok(game.includes("'bus'") && game.includes("'tanga'") && game.includes("'cycle'"));
-assert.ok(game.includes('laneCount()') && game.includes('const safe=Math.floor(Math.random()*count)'), 'Obstacle rows must preserve at least one safe lane');
+assert.ok(game.includes('const count=laneCount(),safe=Math.floor(Math.random()*count)'), 'Obstacle rows must preserve at least one safe lane in two- and three-lane roads');
 assert.ok(game.includes('createObjectPool') && game.includes('coinPool.release'));
 assert.ok(game.includes('function ensureRain') && game.includes('function updateRain') && game.includes('updateRain(dt)'));
 assert.ok(game.includes('function spawnBurst') && game.includes('updateFx(dt)'));
