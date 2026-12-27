@@ -151,20 +151,23 @@ function drawRouteMap(targetCanvas){
  const minLon=80.900,maxLon=81.005,minLat=26.826,maxLat=26.874;
  const project=pt=>({x:p+(pt[3]-minLon)/(maxLon-minLon)*(w-2*p),y:h-p-(pt[2]-minLat)/(maxLat-minLat)*(h-2*p)});
  c.beginPath();c.moveTo(w*.84,h*.08);c.bezierCurveTo(w*.72,h*.29,w*.91,h*.52,w*.73,h*.91);c.strokeStyle='#267c91';c.globalAlpha=.35;c.lineWidth=full?54:22;c.stroke();c.globalAlpha=1;
- c.strokeStyle='#536c60';c.lineWidth=full?14:6;c.beginPath();c.moveTo(w*.08,h*.24);c.lineTo(w*.32,h*.52);c.lineTo(w*.52,h*.48);c.lineTo(w*.58,h*.32);c.lineTo(w*.62,h*.15);c.stroke();
  const coords=places.map(project);
- c.beginPath();coords.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.lineWidth=full?7:3;c.strokeStyle='#d8c79b';c.setLineDash(full?[12,9]:[6,4]);c.stroke();c.setLineDash([]);
- const worldDistance=routeDistance(),f=Math.min(7,worldDistance/(LEVEL_LENGTH*LEVEL_COUNT)*7),idx=Math.min(6,Math.floor(f)),t=f-idx,a=places[idx],b=places[idx+1];
- const current=project(['hero','',a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]);
- c.beginPath();c.moveTo(coords[0].x,coords[0].y);for(let i=1;i<=idx;i++)c.lineTo(coords[i].x,coords[i].y);c.lineTo(current.x,current.y);
+ c.beginPath();coords.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.lineWidth=full?14:6;c.strokeStyle='#536c60';c.stroke();
+ c.beginPath();coords.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.lineWidth=full?6:3;c.strokeStyle='#d8c79b';c.setLineDash(full?[12,9]:[6,4]);c.stroke();c.setLineDash([]);
+ const pointAtDistance=meters=>{const d=Math.max(0,Math.min(ROUTE_TOTAL_METRES,meters));let i=0;while(i<places.length-2&&d>places[i+1][4])i++;const a=places[i],b=places[i+1],span=Math.max(1,b[4]-a[4]),t=Math.max(0,Math.min(1,(d-a[4])/span));return project(['p','',a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]);};
+ const worldDistance=routeDistance(),current=pointAtDistance(worldDistance);
+ c.beginPath();c.moveTo(coords[0].x,coords[0].y);
+ for(let i=1;i<places.length;i++){if(places[i][4]<=worldDistance)c.lineTo(coords[i].x,coords[i].y);else{c.lineTo(current.x,current.y);break;}}
  c.strokeStyle='#64e7bd';c.lineWidth=full?9:4;c.shadowColor='#64e7bd';c.shadowBlur=full?18:8;c.stroke();c.shadowBlur=0;
- const routeA=coords[Math.min(idx,5)],routeB=coords[Math.min(idx+1,6)],sx=(routeA.x+routeB.x)/2,sy=(routeA.y+routeB.y)/2;
+ let routeIndex=0;while(routeIndex<places.length-2&&worldDistance>places[routeIndex+1][4])routeIndex++;
+ const routeA=coords[routeIndex],routeB=coords[routeIndex+1],sx=(routeA.x+routeB.x)/2,sy=(routeA.y+routeB.y)/2;
  c.beginPath();c.moveTo(sx,sy);c.quadraticCurveTo(sx+(full?38:12),sy-(full?50:16),sx+(full?75:24),sy);
  c.strokeStyle=dist<shortcutUntil?'#54cfff':'#398aa1';c.lineWidth=full?7:3;c.setLineDash([full?10:5,full?8:4]);c.shadowColor='#54cfff';c.shadowBlur=dist<shortcutUntil?18:0;c.stroke();c.shadowBlur=0;c.setLineDash([]);
- const labels=['चारबाग़','अमीनाबाद','हज़रतगंज','रूमी दरवाज़ा','बड़ा इमामबाड़ा','चौक','गोमती नगर','पुलिस चौकी'];
- coords.forEach((q,i)=>{c.beginPath();c.arc(q.x,q.y,i===7?(full?11:6):(full?8:4),0,Math.PI*2);c.fillStyle=i===7?'#ffd477':'#e5d4a7';c.fill();c.font=full?'bold 20px system-ui':'bold 17px system-ui';c.textAlign=q.x>w*.68?'right':'left';c.fillStyle='#fff0d0';c.fillText(labels[i],q.x+(q.x>w*.68?-14:14),q.y+(i%2?18:-12));});
+ const labels=['चारबाग़','अमीनाबाद','चौक','बड़ा इमामबाड़ा','रूमी दरवाज़ा','हज़रतगंज','गोमती नगर','पुलिस स्टेशन'];
+ coords.forEach((q,i)=>{c.beginPath();c.arc(q.x,q.y,i===5||i===7?(full?11:6):(full?8:4),0,Math.PI*2);c.fillStyle=i===5||i===7?'#ffd477':'#e5d4a7';c.fill();c.font=full?'bold 20px system-ui':'bold 17px system-ui';c.textAlign=q.x>w*.68?'right':'left';c.fillStyle='#fff0d0';c.fillText(labels[i],q.x+(q.x>w*.68?-14:14),q.y+(i%2?18:-12));});
+ c.font=full?'bold 16px system-ui':'bold 10px system-ui';c.fillStyle='#ffd477';c.fillText('पुलिस चौकी',coords[5].x+12,coords[5].y+(full?34:20));
  c.beginPath();c.arc(current.x,current.y,full?12:6,0,Math.PI*2);c.fillStyle='#63f4c2';c.shadowColor='#63f4c2';c.shadowBlur=full?20:10;c.fill();c.shadowBlur=0;
- for(let n=0;n<3;n++){const eg=Math.max(0,worldDistance-(enemyGap+n*2.4)*18),efrac=Math.min(6,eg/(LEVEL_LENGTH*LEVEL_COUNT)*7),ei=Math.min(6,Math.floor(efrac)),et=Math.min(1,efrac-ei),ea=places[ei],eb=places[ei+1];const enemy=project(['foe','',ea[2]+(eb[2]-ea[2])*et,ea[3]+(eb[3]-ea[3])*et]);c.beginPath();c.arc(enemy.x,enemy.y,full?10:5,0,Math.PI*2);c.fillStyle=Date.now()%440<220?'#ff3e3e':'#9e2525';c.shadowColor='#ff3030';c.shadowBlur=full?13:6;c.fill();c.shadowBlur=0;}
+ for(let n=0;n<3;n++){const enemy=pointAtDistance(Math.max(0,worldDistance-(enemyGap+n*2.4)));c.beginPath();c.arc(enemy.x,enemy.y,full?10:5,0,Math.PI*2);c.fillStyle=Date.now()%440<220?'#ff3e3e':'#9e2525';c.shadowColor='#ff3030';c.shadowBlur=full?13:6;c.fill();c.shadowBlur=0;}
 }
 function updateMap(){drawRouteMap(map);if(!$('mapOverlay').classList.contains('hidden'))drawRouteMap(fullMap);}
 function openMap(){mapReturnState=state;if(state==='play'){audio.pause();state='paused';setGameState('pause');$('pause').classList.remove('hidden');}$('mapOverlay').classList.remove('hidden');drawRouteMap(fullMap);}
