@@ -20,11 +20,12 @@ The results of the latest GitHub Actions run must be read from the Actions tab f
 - Actual offline reload after first online install, airplane-mode launch and cache update lifecycle.
 - Live GitHub Pages rendering and Add to Home Screen prompt.
 - Gameplay balance, touch latency, GPU frame rate, thermal/memory pressure and long-session leak testing.
-- Any third-party GLB binary. No external GLB model is currently bundled; all model entities use procedural fallback models.
+- Samsung Galaxy M15 physical testing, Android offline reload and long-session GPU profiling are not performed by CI.
+- The eight bundled GLBs are structurally validated by Node tests; this is not a visual or in-browser animation playthrough.
 
 ## Known scope
 
-The game is a Three.js procedural 3D endless runner. Optional local GLB loading is supported through `models/manifest.json`. The manifest currently lists no GLB files, so models are intentionally not fetched from external hosts. Audio/music/ambience is generated at runtime through Web Audio and needs a first user gesture to unlock on mobile browsers.
+The game is a Three.js procedural 3D endless runner. Optional local GLB loading is supported through `models/manifest.json`. The manifest lists eight local CC0 GLBs. The service worker fetches and caches those models from the same origin during installation; the loader uses GET so cached responses remain available offline. Audio/music/ambience is generated at runtime through Web Audio and needs a first user gesture to unlock on mobile browsers.
 
 ## Recorded CI results
 
@@ -35,3 +36,10 @@ The game is a Three.js procedural 3D endless runner. Optional local GLB loading 
 - GitHub Pages build and deployment: run #49, `52169588922` — **completed / success**. Jekyll build, artifact upload, and Deploy to GitHub Pages all completed successfully.
 
 These are CI and Pages deployment pipeline results, not Android-device or browser gameplay results.
+
+## Current model verification scope
+
+- Automated file checks: GLB v2 header and declared length, one skin, 22 joints, one skinned mesh, two embedded image references, and ten named clips per model.
+- Animation mapping: run/jump source clips; fall for stumble; death for catch. The source pack does not contain a slide clip, so slide is a procedural crouch overlay. Browser verification of all eight animation poses is still required.
+- The source meshes are stylized fantasy/blocky models and do not match the specific Lucknow outfits exactly. Do not describe them as photorealistic or wardrobe-matched.
+- Offline PWA validation still requires one manual online install followed by airplane-mode reload; the automated repository test checks cache registration/source, not physical offline operation.
