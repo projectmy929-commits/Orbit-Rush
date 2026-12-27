@@ -252,6 +252,7 @@ export function makeModelInstance(key, parent, scale = 1) {
   root.userData.modelGender = source.gender;
   root.userData.modelSource = source.source;
   root.userData.modelJointCount = bones.length;
+  root.userData.modelBoneNames = bones.map(bone => bone.name);
   root.userData.modelMeshCount = source.meshCount;
   root.userData.modelMaterialCount = source.materialCount;
   root.userData.ownedMaterials = ownedMaterials;
@@ -310,6 +311,7 @@ export function getModelDebugInfo(root) {
     source: root.userData.modelSource,
     gender: root.userData.modelGender,
     jointCount: root.userData.modelJointCount,
+    boneNames: root.userData.modelBoneNames || [],
     meshCount: root.userData.modelMeshCount,
     materialCount: root.userData.modelMaterialCount,
     nativeAnimations: (root.userData.modelClips || []).map(clip => clip.name),
