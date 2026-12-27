@@ -38,7 +38,7 @@ try{
   page.on('pageerror',error=>pageErrors.push(error.message));
   page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
 
-  await page.goto('http://127.0.0.1:4188/',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:4188/?qa=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
   await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
   const modelStatus=await page.evaluate(async()=>{
@@ -75,6 +75,29 @@ try{
   await page.waitForTimeout(500);
   assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
   await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),{timeout:5000});
+
+  // The player must remain inside the portrait camera frustum in all three lanes.
+  const projection=()=>page.evaluate(()=>window.__LUCKNOW_QA__?.());
+  const centerProjection=await projection();
+  assert.ok(centerProjection&&Math.abs(centerProjection.x)<0.25&&Math.abs(centerProjection.y)<0.95,'Center-lane player should be visible near the horizontal midpoint: '+JSON.stringify(centerProjection));
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(220);
+  const leftProjection=await projection();
+  assert.equal(leftProjection.lane,0,'Left swipe/key should select the left lane');
+  assert.ok(Math.abs(leftProjection.x)<0.98&&Math.abs(leftProjection.y)<0.98,'Left-lane player must remain in the mobile camera frustum: '+JSON.stringify(leftProjection));
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(220);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(220);
+  const rightProjection=await projection();
+  assert.equal(rightProjection.lane,2,'Right swipe/key should select the right lane');
+  assert.ok(Math.abs(rightProjection.x)<0.98&&Math.abs(rightProjection.y)<0.98,'Right-lane player must remain in the mobile camera frustum: '+JSON.stringify(rightProjection));
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(220);
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(220);
+  const returnCenter=await projection();
+  assert.equal(returnCenter.lane,0,'Lane return path should remain bounded');
 
   // Full map pauses the game, close returns to the pause dialog, Resume returns to play.
   await page.locator('#mapPanel').click();
