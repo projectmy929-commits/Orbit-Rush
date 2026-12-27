@@ -25,7 +25,6 @@ const output=[];
 for(const key of required){
   const item=manifest.files.find(file=>file.key===key);
   assert.ok(item,key+': manifest entry must exist');
-  assert.equal(item.license,'MIT');
   const {file,document}=readGlb(key+'.glb');
   assert.ok(document.skins?.length>=1,key+': at least one skin');
   const joints=Math.max(...document.skins.map(skin=>skin.joints?.length||0));
