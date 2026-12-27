@@ -51,7 +51,7 @@ assert.ok(game.includes('12+runTime*.25') && game.includes('maxSpeed:20') && gam
 assert.ok(game.includes('speed*1.1+Math.random()*5'));
 assert.ok(game.includes('runCoins*10'));
 assert.ok(game.includes('jumpT=.7') && game.includes('slideT=.7') && game.includes('Math.sin((.7-jumpT)/.7*Math.PI)*1.7'));
-assert.ok(game.includes('reviveUsed') && game.includes('save.wallet-=100'));
+assert.ok(game.includes('reviveUsed') && game.includes('save.wallet=bank-fromBank') && game.includes('runCoins=Math.max(0,runCoins-fromRun)'));
 assert.ok(game.includes("['auto','erickshaw','car'].includes(o.userData.type)"));
 assert.ok(game.includes("['pit','barrier','cart']") && game.includes("['branch','banner','bamboo']"));
 assert.ok(game.includes('createObjectPool') && game.includes('coinPool.release'));
