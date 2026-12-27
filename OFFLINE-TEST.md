@@ -26,12 +26,12 @@ The results of the latest GitHub Actions run must be read from the Actions tab f
 
 The game is a Three.js procedural 3D endless runner. Optional local GLB loading is supported through `models/manifest.json`. The manifest currently lists no GLB files, so models are intentionally not fetched from external hosts. Audio/music/ambience is generated at runtime through Web Audio and needs a first user gesture to unlock on mobile browsers.
 
-## Recorded CI result
+## Recorded CI results
 
-- Latest source commit checked: `143b534e7a694f1acf0c3d7e13ebafd8f82f0dd4`
-- GitHub Actions workflow: `Lucknow Run QA`
-- Run: `52169427019` (run #2)
-- Job `quality-check`: **completed / success**
-- Steps `JavaScript syntax checks` and `Repository, PWA and offline checks`: **completed / success**
+- Source commit with loading-retry recovery and QA assertion: `eeec4a820a536468bf251954859fcae89d9d9826`
+- GitHub Actions `Lucknow Run QA`: run #5, `52169590694` — **completed / success**.
+- JavaScript syntax checks: **success**.
+- Repository, PWA and offline-integrity checks: **success**.
+- GitHub Pages build and deployment: run #49, `52169588922` — **completed / success**. Jekyll build, artifact upload, and Deploy to GitHub Pages all completed successfully.
 
-This is a repository CI result, not a live browser or Android-device result.
+These are CI and Pages deployment pipeline results, not Android-device or browser gameplay results.
