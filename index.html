@@ -1,73 +1,27 @@
 <!doctype html>
 <html lang="hi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#10251f">
-  <meta name="description" content="Lucknow Run — an original 3D endless runner through the streets and heritage landmarks of Lucknow.">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./lucknow-run-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
-  <title>Lucknow Run — भागो, बचो, पहुँचो!</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10251f"><meta name="description" content="Lucknow Run — original 3D endless runner through Lucknow.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./lucknow-run-icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css">
+<title>Lucknow Run — भागो, बचो, पहुँचो!</title>
 </head>
 <body>
-  <main id="gameShell">
-    <div id="gameStage" aria-label="Lucknow Run 3D game">
-      <canvas id="gameCanvas"></canvas>
-      <div class="vignette"></div>
-      <header class="hud topHud">
-        <div class="scorePanel"><span class="eyebrow">SCORE</span><strong id="score">0</strong><span id="distance">0 m</span></div>
-        <div class="hudRight">
-          <div class="coinPill">🪙 <b id="coins">0</b></div>
-          <button class="roundBtn" id="pauseBtn" aria-label="Pause">Ⅱ</button>
-        </div>
-      </header>
-      <section class="mapPanel" aria-label="Lucknow mini map">
-        <div class="mapHead"><span>LUCKNOW ROUTE</span><span id="mapDistrict">CHARBAGH</span></div>
-        <canvas id="miniMap" width="240" height="196"></canvas>
-        <div class="mapLegend"><span><i class="dotHero"></i> तुम</span><span><i class="dotEnemy"></i> पीछा</span><span><i class="dotSafe"></i> सुरक्षित</span></div>
-      </section>
-      <div class="districtToast" id="districtToast">चारबाग़</div>
-      <div class="alertToast" id="alertToast">बाएँ मुड़ो!</div>
-      <div class="junctionChoice hidden" id="junctionChoice"><b>आगे रास्ता दो हिस्सों में है</b><span>बाईं गली: छोटा रास्ता · ज़्यादा खतरा</span><span>दायाँ रास्ता: मुख्य सड़क</span></div>
-      <div class="powerBar">
-        <button class="powerBtn rushPower" id="rushBtn"><span>⚡</span><b>RUSH</b><small id="rushStatus">2 / 2</small></button>
-        <button class="powerBtn shieldPower" id="shieldBtn"><span>🛡</span><b>SHIELD</b><small id="shieldStatus">तैयार</small></button>
-        <button class="powerBtn magnetPower" id="magnetBtn"><span>🧲</span><b>MAGNET</b><small id="magnetStatus">तैयार</small></button>
-      </div>
-      <div class="touchHint" id="touchHint">← बाएँ · दाएँ → &nbsp; ↑ कूदो · ↓ फिसलो</div>
-      <div class="overlay" id="menuOverlay">
-        <div class="menuCard">
-          <div class="brandMark">LR</div>
-          <p class="kicker">THE CITY IS YOUR RUNWAY</p>
-          <h1>LUCKNOW<br><em>RUN</em></h1>
-          <p class="story">गोण्डा गैंग पीछे है! चारबाग़ से पुराने लखनऊ की गलियों तक भागो और पुलिस चौकी पहुँचो।</p>
-          <div class="modeRow" id="modeRow">
-            <button data-mode="easy" class="modeChip selected">आसान</button>
-            <button data-mode="normal" class="modeChip">सामान्य</button>
-            <button data-mode="hard" class="modeChip">कठिन</button>
-          </div>
-          <div class="characterRow">
-            <button class="characterCard selected" data-character="rush"><span class="charEmoji">🏃</span><b>RUSH</b><small>तेज़ दौड़</small><em>FREE</em></button>
-            <button class="characterCard locked" data-character="shield"><span class="charEmoji">🛡</span><b>SHIELD</b><small>रक्षा कवच</small><em id="shieldUnlock">120 🪙</em></button>
-            <button class="characterCard locked" data-character="magnet"><span class="charEmoji">🧲</span><b>MAGNET</b><small>कॉइन खिंचाव</small><em id="magnetUnlock">180 🪙</em></button>
-          </div>
-          <div class="menuStats"><span>BEST <b id="bestScore">0</b></span><span>WALLET <b id="wallet">0 🪙</b></span></div>
-          <button class="primaryBtn" id="startBtn">दौड़ शुरू करो <span>▶</span></button>
-          <button class="textBtn" id="missionBtn">आज के मिशन और मदद</button>
-          <p class="smallNote">मूल 3D कैरेक्टर और procedural शहर · कोई बाहरी मॉडल/इमेज नहीं</p>
-        </div>
-      </div>
-      <div class="overlay hidden" id="pauseOverlay"><div class="dialogCard"><p class="kicker">थोड़ी साँस ले लो</p><h2>गेम रुका है</h2><button class="primaryBtn" id="resumeBtn">जारी रखो ▶</button><button class="secondaryBtn" id="pauseHomeBtn">मुख्य मेनू</button></div></div>
-      <div class="overlay hidden" id="gameOverOverlay"><div class="dialogCard"><p class="kicker">RUN COMPLETE</p><h2 id="endTitle">पकड़े गए!</h2><p id="endMessage">पुलिस चौकी तक पहुँचने की कोशिश जारी रखो।</p><div class="resultGrid"><span>SCORE <b id="finalScore">0</b></span><span>COINS <b id="finalCoins">0</b></span><span>DISTANCE <b id="finalDistance">0 m</b></span><span>BEST <b id="finalBest">0</b></span></div><button class="primaryBtn" id="restartBtn">फिर से दौड़ो ↻</button><button class="secondaryBtn" id="gameOverHomeBtn">मुख्य मेनू</button></div></div>
-      <div class="overlay hidden" id="missionOverlay"><div class="dialogCard missionCard"><p class="kicker">LUCKNOW RUN CLUB</p><h2>मिशन और मदद</h2><div id="missionList"></div><p class="helpText">स्वाइप बाएँ/दाएँ = लेन बदलो · ऊपर = कूदो · नीचे = स्लाइड। दो तेज़ टैप = Rush dash। कंप्यूटर पर Arrow keys और Space। रास्ते के मोड़ पर shortcut चुनने के लिए swipe करो।</p><button class="primaryBtn" id="missionCloseBtn">समझ गया</button></div></div>
-      <div class="flashOverlay" id="dangerFlash"></div>
-    </div>
-  </main>
-  <script type="module" src="./game.js"></script>
-  <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
-</body>
-</html>
+<div id="stage">
+<canvas id="game" aria-label="Lucknow Run three dimensional game"></canvas>
+<header class="hud"><div><div class="sub">SCORE</div><strong id="score" class="score">0</strong><div class="sub" id="dist">0 m</div></div><div class="right"><div class="pill">🪙 <b id="coins">0</b></div><button id="pauseBtn" class="round" aria-label="Pause">Ⅱ</button></div></header>
+<section class="map"><div class="maphead"><span>LUCKNOW ROUTE</span><b id="district">CHARBAGH</b></div><canvas id="mini" width="240" height="196"></canvas><div class="legend"><span><i class="dot hero"></i>तुम</span><span><i class="dot foe"></i>पीछा</span><span><i class="dot safe"></i>safe</span></div></section>
+<div id="toast" class="toast">भागो!</div><div id="junction" class="junction hidden">आगे मोड़ है!<br>← बाईं गली: छोटा, ज़्यादा खतरा<br>दाईं तरफ: मुख्य सड़क →</div>
+<div class="powers"><button id="rushBtn" class="power"><span>⚡</span><b>RUSH</b><small id="rushStatus">2/2</small></button><button id="shieldBtn" class="power"><span>🛡</span><b>SHIELD</b><small id="shieldStatus">READY</small></button><button id="magnetBtn" class="power"><span>🧲</span><b>MAGNET</b><small id="magnetStatus">READY</small></button></div>
+<div class="hint">← → लेन बदलो · ↑ कूदो · ↓ फिसलो · दो तेज़ टैप = Rush</div>
+<div id="menu" class="overlay"><div class="card"><div class="mark">LR</div><p class="eyebrow">THE CITY IS YOUR RUNWAY</p><h1>LUCKNOW<br><em>RUN</em></h1><p class="story">गोण्डा गैंग पीछे है! चारबाग़ से पुराने लखनऊ की गलियों तक भागो और पुलिस चौकी पहुँचो।</p>
+<div class="modes"><button class="chip mode" data-mode="easy">आसान</button><button class="chip mode selected" data-mode="normal">सामान्य</button><button class="chip mode" data-mode="hard">कठिन</button></div>
+<div class="chars"><button class="char selected" data-char="rush"><span>🏃</span><b>RUSH</b><small>तेज़ dash</small><em>FREE</em></button><button class="char" data-char="shield"><span>🛡</span><b>SHIELD</b><small>कवच</small><em id="shieldCost">120 🪙</em></button><button class="char" data-char="magnet"><span>🧲</span><b>MAGNET</b><small>coins खींचे</small><em id="magnetCost">180 🪙</em></button></div>
+<div class="stats"><span>BEST <b id="best">0</b></span><span>WALLET <b id="wallet">0 🪙</b></span></div><button id="start" class="primary">दौड़ शुरू करो ▶</button><button id="missionBtn" class="secondary">मिशन और मदद</button><p class="sub">Procedural 3D character, city art and original generated sounds.</p></div></div>
+<div id="pause" class="overlay hidden"><div class="dialog"><p class="eyebrow">PAUSED</p><h2>गेम रुका है</h2><button id="resumeBtn" class="primary">जारी रखो ▶</button><button id="pauseHome" class="secondary">मुख्य मेनू</button></div></div>
+<div id="over" class="overlay hidden"><div class="dialog"><p class="eyebrow">RUN COMPLETE</p><h2 id="endTitle">गेम खत्म</h2><p id="endText">दोबारा कोशिश करो।</p><div class="results"><span>SCORE<b id="finalScore">0</b></span><span>COINS<b id="finalCoins">0</b></span><span>DISTANCE<b id="finalDist">0 m</b></span><span>BEST<b id="finalBest">0</b></span></div><button id="restart" class="primary">फिर से दौड़ो ↻</button><button id="home" class="secondary">मुख्य मेनू</button></div></div>
+<div id="missions" class="overlay hidden"><div class="dialog"><p class="eyebrow">LUCKNOW RUN CLUB</p><h2>मिशन और Controls</h2><div id="missionRows"></div><p class="sub">Swipe left/right = lane · up = jump · down = slide. Double tap = Rush. Keyboard: Arrow keys, Space, R, P/Escape. Shortcut मोड़ पर बाएँ या दाएँ swipe करो।</p><button id="missionClose" class="primary">समझ गया</button></div></div>
+<div id="danger" class="danger"></div>
+</div>
+<script type="module" src="./game.js"></script><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
+</body></html>
