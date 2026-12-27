@@ -35,6 +35,7 @@ for (const marker of ['createAudioSystem','loadOptionalModels','setModelAnimatio
 }
 assert.ok(game.includes("import { createAudioSystem } from './audio-system.js'"));
 assert.ok(game.includes("from './asset-loader.js'"));
+assert.ok(game.includes('function completeBoot()') && game.includes("onclick=async()=>{if(await preloadGame())completeBoot();}"), 'Loading retry must continue boot after successful recovery');
 assert.ok(audio.includes('adventure') && audio.includes('chase') && audio.includes('boss') && audio.includes('victory'));
 assert.ok(audio.includes('toggleMute') && audio.includes('setMusicVolume') && audio.includes('setRain'));
 assert.ok(loader.includes('GLTFLoader') && loader.includes('AnimationMixer') && loader.includes('fallback'));
