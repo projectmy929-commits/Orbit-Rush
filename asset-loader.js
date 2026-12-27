@@ -1,26 +1,29 @@
 import * as THREE from './three.module.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { clone as cloneSkeleton } from './SkeletonUtils.js';
+import { MeshoptDecoder } from './meshopt_decoder.module.js';
 
 export const MODEL_KEYS = ['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider'];
 const originals = new Map();
 const active = new Set();
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
 
-const CHARACTER_TINTS = Object.freeze({ arjun: 0xc96e3e, meera: 0x287c79, kabir: 0x454b69, 'goon-1': 0x6c3932, 'goon-2': 0x344b43, 'goon-3': 0x34394d, 'bike-rider': 0x353b38, 'boss-bhura': 0x171717 });
+function targetHeightFor(key) {
+  return key === 'boss-bhura' ? 2.05 : key === 'bike-rider' ? 1.82 : 1.86;
+}
 
-function targetHeightFor(key) { return key === 'boss-bhura' ? 2.05 : key === 'bike-rider' ? 1.82 : 1.86; }
-
-function cloneMaterialsAndTint(scene, key) {
-  const owned = [], tint = CHARACTER_TINTS[key];
+function cloneMaterials(scene) {
+  const owned = [];
   scene.traverse(node => {
     if (!node.isMesh || !node.material) return;
     const cloneOne = material => {
       const copy = material.clone();
-      if (tint !== undefined && copy.color) copy.color.setHex(tint);
-      if ('roughness' in copy) copy.roughness = Math.max(.48, copy.roughness ?? .72);
-      if ('metalness' in copy) copy.metalness = Math.min(.22, copy.metalness ?? 0);
-      copy.needsUpdate = true; owned.push(copy); return copy;
+      // Preserve Rocketbox skin, hair, opacity, colour, normal and roughness maps.
+      if ('envMapIntensity' in copy) copy.envMapIntensity = 0.85;
+      copy.needsUpdate = true;
+      owned.push(copy);
+      return copy;
     };
     node.material = Array.isArray(node.material) ? node.material.map(cloneOne) : cloneOne(node.material);
   });
@@ -31,27 +34,116 @@ function fitToRunner(scene, targetHeight = 1.86) {
   const bounds = new THREE.Box3().setFromObject(scene);
   const size = new THREE.Vector3();
   bounds.getSize(size);
-  if (Number.isFinite(size.y) && size.y > 0.001) {
-    scene.scale.multiplyScalar(targetHeight / size.y);
-  }
+  if (Number.isFinite(size.y) && size.y > 0.001) scene.scale.multiplyScalar(targetHeight / size.y);
   const fitted = new THREE.Box3().setFromObject(scene);
   scene.position.y -= fitted.min.y;
   scene.traverse(node => {
-    if (node.isMesh) {
-      node.castShadow = true;
-      node.receiveShadow = true;
-      if (node.material) {
-        const mats = Array.isArray(node.material) ? node.material : [node.material];
-        for (const mat of mats) {
-          if ('envMapIntensity' in mat) mat.envMapIntensity = 0.8;
-        }
-      }
-    }
+    if (!node.isMesh) return;
+    node.castShadow = true;
+    node.receiveShadow = true;
   });
 }
 
+function stripRootTravel(clip) {
+  const copy = clip.clone();
+  for (const track of copy.tracks) {
+    if (!/Bip01 Pelvis\.position$/i.test(track.name)) continue;
+    const values = Float32Array.from(track.values);
+    if (values.length < 3) continue;
+    const firstX = values[0], firstZ = values[2];
+    for (let i = 0; i < values.length; i += 3) {
+      values[i] = firstX;
+      values[i + 2] = firstZ;
+    }
+    track.values = values;
+  }
+  return copy;
+}
+
+function makeProceduralClips(model) {
+  const bones = new Map();
+  model.traverse(node => { if (node.isBone) bones.set(node.name, node); });
+  const times = [0, 0.18, 0.42, 0.72];
+  const once = (name, rotations, positions = {}, duration = times[times.length - 1]) => {
+    const tracks = [];
+    for (const [boneName, frames] of Object.entries(rotations)) {
+      const bone = bones.get(boneName);
+      if (!bone) continue;
+      const values = [];
+      for (const euler of frames) {
+        const offset = new THREE.Quaternion().setFromEuler(new THREE.Euler(euler[0], euler[1], euler[2]));
+        const q = bone.quaternion.clone().multiply(offset);
+        values.push(q.x, q.y, q.z, q.w);
+      }
+      tracks.push(new THREE.QuaternionKeyframeTrack(bone.name + '.quaternion', times, values));
+    }
+    for (const [boneName, offsets] of Object.entries(positions)) {
+      const bone = bones.get(boneName);
+      if (!bone) continue;
+      const values = [];
+      for (const offset of offsets) values.push(bone.position.x, bone.position.y + offset, bone.position.z);
+      tracks.push(new THREE.VectorKeyframeTrack(bone.name + '.position', times, values));
+    }
+    return tracks.length ? new THREE.AnimationClip(name, duration, tracks) : null;
+  };
+
+  const zero = [0, 0, 0];
+  const jump = once('jump', {
+    'Bip01 L Thigh': [zero, [-0.2,0,0], [-0.4,0,0], zero],
+    'Bip01 R Thigh': [zero, [-0.2,0,0], [-0.4,0,0], zero],
+    'Bip01 L Calf': [zero, [0.25,0,0], [0.3,0,0], zero],
+    'Bip01 R Calf': [zero, [0.25,0,0], [0.3,0,0], zero],
+    'Bip01 L UpperArm': [zero, [-0.2,0,-0.25], [-0.45,0,-0.35], zero],
+    'Bip01 R UpperArm': [zero, [-0.2,0,0.25], [-0.45,0,0.35], zero]
+  });
+  const slide = once('slide', {
+    'Bip01 Spine': [zero, [0.18,0,0], [0.34,0,0], zero],
+    'Bip01 Spine1': [zero, [0.22,0,0], [0.38,0,0], zero],
+    'Bip01 L Thigh': [zero, [0.28,0,0], [0.52,0,0], [0.05,0,0]],
+    'Bip01 R Thigh': [zero, [0.28,0,0], [0.52,0,0], [0.05,0,0]],
+    'Bip01 L Calf': [zero, [-0.42,0,0], [-0.78,0,0], zero],
+    'Bip01 R Calf': [zero, [-0.42,0,0], [-0.78,0,0], zero],
+    'Bip01 L UpperArm': [zero, [-0.12,0,-0.12], [-0.22,0,-0.18], zero],
+    'Bip01 R UpperArm': [zero, [-0.12,0,0.12], [-0.22,0,0.18], zero]
+  });
+  const stumble = once('stumble', {
+    'Bip01 Spine': [zero, [0.16,0,0.16], [0.34,0,0.28], [0.06,0,0.04]],
+    'Bip01 Spine1': [zero, [0.12,0,0.12], [0.28,0,0.2], zero],
+    'Bip01 L UpperArm': [zero, [-0.12,0,-0.5], [-0.12,0,-0.72], zero],
+    'Bip01 R UpperArm': [zero, [-0.12,0,0.5], [-0.12,0,0.72], zero],
+    'Bip01 L Thigh': [zero, [0.12,0,0], [0.2,0,0], zero],
+    'Bip01 R Thigh': [zero, [-0.12,0,0], [-0.2,0,0], zero]
+  });
+  const fall = once('fall', {
+    'Bip01 Spine': [zero, [0.18,0,0], [0.58,0,0], [0.78,0,0]],
+    'Bip01 Spine1': [zero, [0.12,0,0], [0.42,0,0], [0.58,0,0]],
+    'Bip01 L UpperArm': [zero, [0,0,-0.35], [0,0,-0.75], [0,0,-0.82]],
+    'Bip01 R UpperArm': [zero, [0,0,0.35], [0,0,0.75], [0,0,0.82]],
+    'Bip01 L Thigh': [zero, [0.12,0,0], [0.2,0,0], [0.2,0,0]],
+    'Bip01 R Thigh': [zero, [0.12,0,0], [0.2,0,0], [0.2,0,0]]
+  }, { 'Bip01 Pelvis': [0, -0.04, -0.12, -0.16] }, 0.9);
+  const caught = once('catch', {
+    'Bip01 Spine': [zero, [0.2,0,0], [0.72,0,0], [0.92,0,0]],
+    'Bip01 Spine1': [zero, [0.15,0,0], [0.5,0,0], [0.68,0,0]],
+    'Bip01 L UpperArm': [zero, [0,0,-0.4], [0,0,-0.85], [0,0,-0.9]],
+    'Bip01 R UpperArm': [zero, [0,0,0.4], [0,0,0.85], [0,0,0.9]],
+    'Bip01 L Calf': [zero, [-0.15,0,0], [-0.3,0,0], [-0.3,0,0]],
+    'Bip01 R Calf': [zero, [-0.15,0,0], [-0.3,0,0], [-0.3,0,0]]
+  }, { 'Bip01 Pelvis': [0, -0.06, -0.16, -0.2] }, 0.9);
+  const recovery = once('recovery', {
+    'Bip01 Spine': [[0.7,0,0], [0.42,0,0], [0.12,0,0], zero],
+    'Bip01 Spine1': [[0.45,0,0], [0.26,0,0], [0.08,0,0], zero],
+    'Bip01 L UpperArm': [[0,0,-0.6], [0,0,-0.35], [0,0,-0.1], zero],
+    'Bip01 R UpperArm': [[0,0,0.6], [0,0,0.35], [0,0,0.1], zero],
+    'Bip01 L Thigh': [[0.12,0,0], [0.08,0,0], [0.02,0,0], zero],
+    'Bip01 R Thigh': [[0.12,0,0], [0.08,0,0], [0.02,0,0], zero]
+  }, { 'Bip01 Pelvis': [-0.16, -0.1, -0.03, 0] }, 0.72);
+
+  return Object.fromEntries([jump, slide, stumble, fall, caught, recovery].filter(Boolean).map(clip => [clip.name, clip]));
+}
+
 export async function loadOptionalModels(onProgress = () => {}) {
-  const result = { loaded: [], fallback: [], errors: [] };
+  const result = { loaded: [], fallback: [], errors: [], animationSets: [] };
   let manifest = { available: [] };
   try {
     const response = await fetch('./models/manifest.json', { cache: 'no-cache' });
@@ -61,22 +153,24 @@ export async function loadOptionalModels(onProgress = () => {}) {
     result.errors.push(String(error));
   }
   const declared = new Set(Array.isArray(manifest.available) ? manifest.available : []);
+  const fileInfo = new Map((manifest.files || []).map(item => [item.key, item]));
+  const total = MODEL_KEYS.length + 2;
   let done = 0;
+  await MeshoptDecoder.ready;
   for (const key of MODEL_KEYS) {
     if (!declared.has(key)) {
       result.fallback.push(key);
       done++;
-      onProgress({ done, total: MODEL_KEYS.length, key, status: 'fallback' });
+      onProgress({ done, total, key, status: 'fallback' });
       continue;
     }
     const path = './models/' + key + '.glb';
     try {
-      // GET is intercepted by the service worker's offline cache; HEAD is not.
       const gltf = await new Promise((resolve, reject) => {
         loader.load(path, resolve, event => {
           onProgress({
             done,
-            total: MODEL_KEYS.length,
+            total,
             key,
             status: 'downloading',
             loadedBytes: event.loaded || 0,
@@ -85,15 +179,54 @@ export async function loadOptionalModels(onProgress = () => {}) {
         }, reject);
       });
       fitToRunner(gltf.scene, targetHeightFor(key));
-      originals.set(key, { scene: gltf.scene, animations: gltf.animations || [] });
+      const info = fileInfo.get(key);
+      originals.set(key, {
+        scene: gltf.scene,
+        animations: [],
+        gender: info?.gender || 'male',
+        source: info?.source || key,
+        jointCount: info?.joints || 0,
+        meshCount: info?.meshes || 0,
+        materialCount: info?.materials || 0
+      });
       result.loaded.push(key);
       done++;
-      onProgress({ done, total: MODEL_KEYS.length, key, status: 'loaded' });
+      onProgress({ done, total, key, status: 'loaded' });
     } catch (error) {
       result.fallback.push(key);
       result.errors.push(key + ': ' + String(error));
       done++;
-      onProgress({ done, total: MODEL_KEYS.length, key, status: 'fallback' });
+      onProgress({ done, total, key, status: 'fallback' });
+    }
+  }
+
+  for (const gender of ['male', 'female']) {
+    const path = manifest.animations?.[gender]?.file;
+    if (!path) {
+      result.errors.push('Missing ' + gender + ' animation file declaration');
+      done++;
+      continue;
+    }
+    try {
+      const gltf = await new Promise((resolve, reject) => {
+        loader.load('./' + path, resolve, event => {
+          onProgress({ done, total, key: gender + '-animations', status: 'downloading', loadedBytes: event.loaded || 0, totalBytes: event.total || 0 });
+        }, reject);
+      });
+      const clips = gltf.animations.map(stripRootTravel);
+      if (!clips.some(clip => clip.name === 'idle') || !clips.some(clip => clip.name === 'walk')) {
+        throw new Error('Required idle/walk clips are absent');
+      }
+      for (const source of originals.values()) {
+        if (source.gender === gender) source.animations = clips;
+      }
+      result.animationSets.push(gender);
+      done++;
+      onProgress({ done, total, key: gender + '-animations', status: 'loaded' });
+    } catch (error) {
+      result.errors.push(gender + ' animations: ' + String(error));
+      done++;
+      onProgress({ done, total, key: gender + '-animations', status: 'fallback' });
     }
   }
   return result;
@@ -106,46 +239,83 @@ export function makeModelInstance(key, parent, scale = 1) {
   root.scale.setScalar(scale);
   parent.add(root);
   const model = cloneSkeleton(source.scene);
-  const ownedMaterials = cloneMaterialsAndTint(model, key);
+  const ownedMaterials = cloneMaterials(model);
   root.add(model);
+  const bones = [];
+  model.traverse(node => { if (node.isBone) bones.push(node); });
   root.userData.modelMixer = new THREE.AnimationMixer(model);
-  root.userData.modelClips = source.animations;
+  root.userData.modelClips = source.animations || [];
+  root.userData.proceduralClips = makeProceduralClips(model);
   root.userData.modelActions = new Map();
   root.userData.modelCurrentAction = '';
   root.userData.modelKey = key;
+  root.userData.modelGender = source.gender;
+  root.userData.modelSource = source.source;
+  root.userData.modelJointCount = bones.length;
+  root.userData.modelMeshCount = source.meshCount;
+  root.userData.modelMaterialCount = source.materialCount;
   root.userData.ownedMaterials = ownedMaterials;
   active.add(root);
   setModelAnimation(root, 'run');
   return root;
 }
 
+function resolveClip(root, requested) {
+  const procedural = root.userData.proceduralClips || {};
+  if (procedural[requested]) return procedural[requested];
+  const clips = root.userData.modelClips || [];
+  const nativeNames = {
+    turn_left: 'turn_left_90',
+    turn_right: 'turn_right_90',
+    turn: 'turn_right_90'
+  };
+  const nativeName = nativeNames[requested] || requested;
+  let clip = clips.find(item => item.name.toLowerCase() === nativeName);
+  if (clip) return clip;
+  if (requested === 'run') return clips.find(item => item.name.toLowerCase() === 'walk') || null;
+  return null;
+}
+
 export function setModelAnimation(root, name = 'run') {
   if (!root?.userData?.modelMixer) return false;
-  const clips = root.userData.modelClips || [];
-  const requested = String(name).toLowerCase();
-  const aliases = { stumble: 'fall', caught: 'death', catch: 'death', capture: 'death' };
-  const key = aliases[requested] || requested;
-  // Source GLBs have no slide clip; game.js applies a crouch transform with run continuing.
-  if (requested === 'slide') return false;
-  const clip = clips.find(item => item.name.toLowerCase() === key) ||
-    clips.find(item => item.name.toLowerCase().includes(key)) ||
-    (key !== 'run' ? clips.find(item => item.name.toLowerCase().includes('run')) : null);
+  const requestedName = String(name).toLowerCase();
+  const aliases = { stumble: 'stumble', caught: 'catch', death: 'catch', capture: 'catch', fall: 'fall' };
+  const requested = aliases[requestedName] || requestedName;
+  const clip = resolveClip(root, requested);
   if (!clip) return false;
-  const ud = root.userData;
-  let action = ud.modelActions.get(clip.name);
+  const actionKey = requested;
+  let action = root.userData.modelActions.get(actionKey);
   if (!action) {
-    action = ud.modelMixer.clipAction(clip);
-    const once = ['jump','fall','death'].includes(clip.name.toLowerCase());
+    const playableClip = requested === 'run' ? clip.clone() : clip;
+    if (requested === 'run') playableClip.name = 'run';
+    action = root.userData.modelMixer.clipAction(playableClip);
+    const once = ['jump','slide','stumble','fall','catch','recovery','turn','turn_left','turn_right'].includes(requested);
     action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     action.clampWhenFinished = once;
-    ud.modelActions.set(clip.name, action);
+    if (requested === 'run') action.timeScale = 1.6;
+    root.userData.modelActions.set(actionKey, action);
   }
-  if (ud.modelCurrentAction !== clip.name) {
-    for (const other of ud.modelActions.values()) if (other !== action) other.fadeOut(0.12);
-    action.reset().fadeIn(0.12).play();
-    ud.modelCurrentAction = clip.name;
+  if (root.userData.modelCurrentAction !== actionKey) {
+    for (const other of root.userData.modelActions.values()) if (other !== action) other.fadeOut(0.14);
+    action.reset().fadeIn(0.14).play();
+    root.userData.modelCurrentAction = actionKey;
   }
   return true;
+}
+
+export function getModelDebugInfo(root) {
+  if (!root?.userData?.modelMixer) return null;
+  return {
+    key: root.userData.modelKey,
+    source: root.userData.modelSource,
+    gender: root.userData.modelGender,
+    jointCount: root.userData.modelJointCount,
+    meshCount: root.userData.modelMeshCount,
+    materialCount: root.userData.modelMaterialCount,
+    nativeAnimations: (root.userData.modelClips || []).map(clip => clip.name),
+    proceduralAnimations: Object.keys(root.userData.proceduralClips || {}),
+    currentAnimation: root.userData.modelCurrentAction
+  };
 }
 
 export function updateModelAnimations(dt) {

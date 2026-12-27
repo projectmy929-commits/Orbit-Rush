@@ -1,17 +1,17 @@
 export const PLAYER_PROFILES = {
   rush: {
     id: "arjun", name: "Arjun", age: 21, modelKey: "arjun",
-    power: "RUSH", outfit: "shirt, jeans, sneakers, backpack",
+    power: "RUSH", outfit: "Rocketbox casual adult male (not the exact dark-green sweatshirt/black-pants reference)",
     cloth: 0xc96e3e, pants: 0x263b53, backpack: true
   },
   shield: {
     id: "meera", name: "Meera", age: 22, modelKey: "meera",
-    power: "SHIELD", outfit: "kurta, jeans, sneakers",
+    power: "SHIELD", outfit: "Rocketbox adult female casual outfit (not a custom kurta)",
     cloth: 0x287c79, pants: 0x273d51, backpack: false
   },
   magnet: {
     id: "kabir", name: "Kabir", age: 24, modelKey: "kabir",
-    power: "MAGNET", outfit: "jacket, cargo pants, sneakers",
+    power: "MAGNET", outfit: "Rocketbox casual adult male outfit (not a custom jacket/cargo set)",
     cloth: 0x454b69, pants: 0x343b3a, backpack: false
   }
 };

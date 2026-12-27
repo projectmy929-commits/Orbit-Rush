@@ -37,7 +37,7 @@ Goon runners begin about 10 m behind. A stumble starts a five-second capture win
 
 ## Characters, powers and economy
 
-Arjun, Meera and Kabir retain their distinct intended outfits and signatures. All three can use all three power buttons. Arjun's Rush lasts 1.5 seconds; other runners get 1 second. Rush is 2× speed, ignores obstacle collisions while active, has two charges and recharges 15 seconds after both charges are spent. Shield lasts 5 seconds (8 for Meera) and recharges in 20 seconds. Magnet lasts 8 seconds (12 for Kabir) and recharges in 20 seconds. A score pickup doubles points for 10 seconds and restores one Rush charge.
+Arjun, Meera and Kabir retain separate playable character profiles, powers and source-model identities; the current Rocketbox outfits are not the exact custom outfit concepts. All three can use all three power buttons. Arjun's Rush lasts 1.5 seconds; other runners get 1 second. Rush is 2× speed, ignores obstacle collisions while active, has two charges and recharges 15 seconds after both charges are spent. Shield lasts 5 seconds (8 for Meera) and recharges in 20 seconds. Magnet lasts 8 seconds (12 for Kabir) and recharges in 20 seconds. A score pickup doubles points for 10 seconds and restores one Rush charge.
 
 Meera unlocks at 1,500 coins, Kabir at 3,000. Power upgrades cost 500, 1,000 and 2,000 coins, one tier at a time. Finishing a level without a stumble and using at least one shortcut earns three stars and 100 bonus coins. Wallet, best score, unlocked characters, level, stars, tutorial state, upgrades and settings are saved locally.
 
@@ -45,15 +45,24 @@ Meera unlocks at 1,500 coins, Kabir at 3,000. Power upgrades cost 500, 1,000 and
 
 The renderer uses PBR MeshStandardMaterials, ACES filmic tone mapping, directional shadows, procedural road/wall textures, stage-specific lighting, street-lamp glow, emissive shop signs and vehicle headlight details. The rain stage uses particle rain, glossy puddle highlights and splash particles. Puddles and wet-material sheen are not full planar/SSR reflections. Graphics quality has Low/Medium/High presets with mobile pixel-ratio and shadow-map caps. The HUD displays one-second average FPS and frame time; adaptive render scale reduces/increases pixel ratio based on observed frame rate. This is a render-resolution adaptation, not a claim that every device sustains a fixed FPS.
 
-## Rigged character models
+## Realistic rigged human characters
 
-Eight real CC0 1.0 GLB v2 character files are included locally: Hero mapped to Arjun, Princess to Meera, Pirate to Kabir, Knight/Wizard/Zombie to the three goons, Astronaut to the bike rider, and Robot to Bhura Bhai. Each file has one skin, 22 joints, one skinned mesh, two embedded images and ten clips. See [Asset Credits](./ASSET-CREDITS.md) for per-file source links and [models/README.md](./models/README.md) for actual source identities.
+Eight licensed Microsoft Rocketbox humans replace the former blocky fantasy sample characters. They are delivered as local low-LOD GLB v2 files with 80-joint Biped rigs, two skinned meshes, PBR materials, embedded WebP textures and Meshopt-compressed geometry. The runtime loads the male/female shared animation GLBs and the local Meshopt decoder. See [Asset Credits](./ASSET-CREDITS.md) and [models/README.md](./models/README.md) for exact source identities and file sizes.
 
-**Important visual limitation:** these are stylized blocky fantasy characters, not photorealistic human scans and not exact shirt/jeans/backpack, kurta, cargo or black-kurta outfits. Per-role tinting distinguishes them, but does not alter the original mesh clothing. A matching realistic outfit pass remains outstanding.
+| Game role | Local model | Rocketbox source |
+|---|---|---|
+| Arjun | `models/arjun.glb` | `Male_Adult_01` |
+| Meera | `models/meera.glb` | `Female_Adult_01` |
+| Kabir | `models/kabir.glb` | `Male_Adult_02` |
+| Goon 1 / 2 / 3 | `models/goon-1.glb`, `goon-2.glb`, `goon-3.glb` | `Male_Adult_04`, `Male_Adult_07`, `Male_Adult_11` |
+| Bike rider | `models/bike-rider.glb` | `Delivery_Male_01` |
+| Bhura Bhai | `models/boss-bhura.glb` | `Security_Male_01` |
 
-Run/Jump use the source clips; Fall drives Stumble; Death drives Catch. The source pack has no Slide clip: Slide uses a separate crouch transform while the Run cycle continues. This is explicitly not claimed as a native GLB Slide animation.
+**Outfit limitation:** these are realistic human assets, but not a custom likeness based on the uploaded photo and not exact custom outfits. Arjun's source outfit is not yet the exact dark-green sweatshirt/black pants; Meera is not yet in a custom kurta; Kabir does not yet have a bespoke jacket/cargo set; Bhura Bhai's source is a dark Security outfit rather than an exact black kurta. Their original skin/hair textures remain intact—no global tint is applied.
 
-The asset loader loads same-origin GLBs, creates per-instance material clones for tinting, disposes those cloned materials and uses GET so the service worker can serve cached models offline. GitHub Actions validates the GLB headers, lengths, skins, joints, embedded images and source clip names.
+Native shared clips include idle, walk, stroll, left/right turns, talks, gestures and interactions. The source does not contain mocap clips named run, jump or slide. The game uses an accelerated walk gait for running, and rig-aware procedural jump, slide, stumble, fall, catch and recovery actions. This distinction is recorded in the asset manifest and tests.
+
+The local GLB pipeline uses the Meshopt decoder and WebP support in the Three.js GLTFLoader. Service-worker caching includes all eight models, both animation packs, decoder and licence notices.
 
 ## QA and publishing
 

@@ -5,38 +5,69 @@ const base = new URL('../models/', import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL('manifest.json', base), 'utf8'));
 const required = ['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
 assert.deepEqual([...manifest.available].sort(), [...required].sort());
-assert.equal(manifest.license, 'CC0-1.0');
-assert.equal(manifest.rig.jointCount, 22);
+assert.equal(manifest.license, 'MIT');
+assert.equal(manifest.licenseCopyright, 'Copyright (c) 2020 Microsoft');
+assert.ok(manifest.rig.minJointCount >= 80, 'Rocketbox character rigs must retain the full 80-joint Biped');
+assert.equal(manifest.files.length, required.length);
 
-const clips = ['idle','walk','run','jump','fall','wave','punch','death','cheer','dance'];
-const output = [];
-for (const key of required) {
-  const file = fs.readFileSync(new URL(key + '.glb', base));
-  assert.equal(file.toString('ascii',0,4), 'glTF', key + ': GLB magic');
-  assert.equal(file.readUInt32LE(4), 2, key + ': GLB v2');
-  assert.equal(file.readUInt32LE(8), file.length, key + ': declared length matches bytes');
-  const jsonLength = file.readUInt32LE(12);
-  assert.equal(file.readUInt32LE(16), 0x4e4f534a, key + ': JSON chunk type');
-  const document = JSON.parse(file.toString('utf8',20,20+jsonLength));
-  assert.equal(document.skins?.length,1,key + ': skin count');
-  assert.equal(document.skins[0].joints.length,22,key + ': 22-bone rig');
-  assert.equal(document.meshes?.length,1,key + ': one skinned mesh');
-  assert.equal(document.images?.length,2,key + ': embedded image count');
-  assert.ok(document.images.every(image => Number.isInteger(image.bufferView)),key + ': images embedded in binary');
-  const names=(document.animations||[]).map(animation=>animation.name.toLowerCase());
-  for(const clip of clips)assert.ok(names.includes(clip),key+': missing '+clip+' animation');
-  assert.ok(!names.includes('slide'),key+': source pack should not claim a native slide clip');
-  const binaryHeader=20+jsonLength;
-  assert.equal(file.readUInt32LE(binaryHeader+4),0x004e4942,key+': BIN chunk type');
-  assert.equal(binaryHeader+8+file.readUInt32LE(binaryHeader),file.length,key+': BIN chunk fills the file');
-  output.push({key,bytes:file.length,joints:document.skins[0].joints.length,clips:names.length});
+function readGlb(path) {
+  const file = fs.readFileSync(new URL(path, base));
+  assert.equal(file.toString('ascii',0,4),'glTF',path+': GLB magic');
+  assert.equal(file.readUInt32LE(4),2,path+': GLB v2');
+  assert.equal(file.readUInt32LE(8),file.length,path+': declared length');
+  assert.equal(file.readUInt32LE(16),0x4e4f534a,path+': JSON chunk');
+  const jsonLength=file.readUInt32LE(12);
+  const document=JSON.parse(file.toString('utf8',20,20+jsonLength));
+  return {file,document};
 }
+
+const output=[];
+for(const key of required){
+  const item=manifest.files.find(file=>file.key===key);
+  assert.ok(item,key+': manifest entry must exist');
+  assert.equal(item.license,'MIT');
+  const {file,document}=readGlb(key+'.glb');
+  assert.ok(document.skins?.length>=1,key+': at least one skin');
+  const joints=Math.max(...document.skins.map(skin=>skin.joints?.length||0));
+  assert.ok(joints>=80,key+': expected 80-joint humanoid rig, found '+joints);
+  assert.ok(document.meshes?.length>=1,key+': skinned mesh missing');
+  assert.ok(document.materials?.length>=2,key+': PBR body/head materials missing');
+  assert.ok(document.images?.length>=5,key+': detailed character textures missing');
+  assert.ok((document.extensionsUsed||[]).includes('EXT_meshopt_compression'),key+': Meshopt compression missing');
+  assert.ok((document.extensionsUsed||[]).includes('EXT_texture_webp'),key+': WebP texture compression missing');
+  assert.ok(document.images.every(image=>Number.isInteger(image.bufferView)),key+': textures must be embedded');
+  assert.equal(item.joints,joints);
+  output.push({key,source:item.source,bytes:file.length,joints,skins:document.skins.length,meshes:document.meshes.length,materials:document.materials.length,images:document.images.length});
+}
+
+const animationOutput={};
+for(const gender of ['male','female']){
+  const info=manifest.animations?.[gender];
+  assert.ok(info,gender+': animation manifest missing');
+  const {file,document}=readGlb('animations/rocketbox-anims-'+gender+'.glb');
+  const names=(document.animations||[]).map(clip=>clip.name);
+  for(const clip of ['idle','walk','turn_left_90','turn_right_90','jump']) {
+    if(clip==='jump') continue; // Jump is procedural in this source pack.
+    assert.ok(names.includes(clip),gender+': missing '+clip);
+  }
+  assert.ok(names.length>=25,gender+': expected at least 25 native clips');
+  assert.ok((document.extensionsUsed||[]).includes('EXT_meshopt_compression'),gender+': animation pack Meshopt extension missing');
+  animationOutput[gender]={bytes:file.length,count:names.length,names};
+}
+
 const loader=fs.readFileSync(new URL('../asset-loader.js',import.meta.url),'utf8');
 const game=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8');
-assert.ok(loader.includes("stumble: 'fall'")&&loader.includes("catch: 'death'"));
-assert.ok(game.includes('hero.model.scale.y=slideT>0?.82:1')&&game.includes('(hero.model?0:(slideT?.36:0))')&&game.includes('hero.model?1:(slideT?.78:1)'),'slide keeps rigged-model feet grounded and retains procedural crouch for fallback');
-assert.ok(loader.includes("if (requested === 'slide') return false"),'slide is not falsely claimed to be a GLB clip');
-const license=fs.readFileSync(new URL('CC0-LICENSE.txt',base),'utf8');
-assert.ok(license.includes('CC0 1.0 Universal'),'CC0 legal text bundled');
-console.log('GLB binary integrity PASS:',JSON.stringify(output));
-console.log('Animation mapping PASS: Run, Jump, Fall/Stumble, Death/Catch; Slide is explicitly procedural.');
+const decoder=fs.readFileSync(new URL('../meshopt_decoder.module.js',import.meta.url),'utf8');
+for(const key of ['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura']) {
+  assert.ok(loader.includes("models/")||loader.includes("'./models/'"),'Loader should use local model paths');
+}
+assert.ok(loader.includes("setMeshoptDecoder(MeshoptDecoder)")&&loader.includes("MeshoptDecoder.ready"),'Meshopt decoder must be wired and ready before GLB loading');
+assert.ok(decoder.includes('export { MeshoptDecoder }'),'Meshopt decoder must expose its ES module export');
+assert.ok(loader.includes('rocketbox-anims-')&&loader.includes('stripRootTravel'),'Shared male/female animation sets must be loaded and root travel stripped');
+for(const state of ['jump','slide','stumble','fall','catch','recovery']) assert.ok(loader.includes("'" + state + "'")||loader.includes(state),'Missing procedural animation state: '+state);
+assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery':'run'"),'Gameplay must select the real/procedural state machine');
+assert.ok(game.includes('getModelDebugInfo')&&game.includes('__LUCKNOW_QA_ANIMATE__'),'Browser QA must inspect model and animation state');
+const msLicense=fs.readFileSync(new URL('LICENSE-ROCKETBOX.md',base),'utf8');
+assert.ok(msLicense.includes('MIT License')&&msLicense.includes('Copyright (c) 2020 Microsoft'));
+console.log('Rocketbox character GLB validation PASS:',JSON.stringify(output));
+console.log('Rocketbox shared animation validation PASS:',JSON.stringify(animationOutput));

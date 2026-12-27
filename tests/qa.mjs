@@ -13,7 +13,7 @@ const required = [
   'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
-  'models/manifest.json','models/README.md','models/CC0-LICENSE.txt','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
+  'models/manifest.json','models/README.md','models/animations/rocketbox-anims-male.glb','models/animations/rocketbox-anims-female.glb','models/LICENSE-ROCKETBOX.md','models/LICENSE-ROCKETBOX-THREEJS.md','models/CREDITS-ROCKETBOX.md','meshopt_decoder.module.js','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
   'tests/input.mjs','tests/save.mjs','tests/models.mjs'
 ];
 for (const path of required) exists(path);
@@ -124,11 +124,13 @@ assert.ok(manifest.icons.some(icon => icon.sizes === '192x192'));
 assert.ok(manifest.icons.some(icon => icon.sizes === '512x512'));
 assert.ok(Array.isArray(modelManifest.available));
 assert.deepEqual([...modelManifest.available].sort(), ['arjun','bike-rider','boss-bhura','goon-1','goon-2','goon-3','kabir','meera'].sort());
-assert.equal(modelManifest.license, 'CC0-1.0');
-assert.ok(modelManifest.files.every(file => file.license === 'CC0-1.0' && file.verified?.joints === 22));
-assert.ok(game.includes('hero.model.scale.y=slideT>0?.82:1') && game.includes('(hero.model?0:(slideT?.36:0))') && game.includes('hero.model?1:(slideT?.78:1)'), 'Slide must crouch rigged models without moving their feet below the road; fallback characters retain their procedural crouch');
-assert.ok(loader.includes("stumble: 'fall'") && loader.includes("catch: 'death'"));
-assert.ok(loader.includes("if (requested === 'slide') return false"));
+assert.equal(modelManifest.license, 'MIT');
+assert.ok(modelManifest.rig.minJointCount >= 80);
+assert.ok(modelManifest.files.every(file => file.license === 'MIT' && file.joints >= 80 && file.extensions.includes('EXT_meshopt_compression') && file.extensions.includes('EXT_texture_webp')));
+assert.ok(loader.includes('setMeshoptDecoder(MeshoptDecoder)') && loader.includes('MeshoptDecoder.ready'));
+assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery':'run'"), 'Player must drive native and procedural animation state machine');
+assert.ok(loader.includes('rocketbox-anims-') && loader.includes('makeProceduralClips') && loader.includes('stripRootTravel'));
+assert.ok(loader.includes('getModelDebugInfo') && game.includes('__LUCKNOW_QA_ANIMATE__'));
 const allowedModels = new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
 for (const name of modelManifest.available) {
   assert.ok(allowedModels.has(name), 'Unknown model key: ' + name);
@@ -138,8 +140,8 @@ for (const name of allowedModels) assert.ok(sw.includes("'" + name + "'"), 'Serv
 for (const path of ['audio-system.js','asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js','three.module.js','icon-192.png','icon-512.png','manifest.webmanifest','models/manifest.json']) {
   assert.ok(sw.includes('./' + path), 'Not precached: ' + path);
 }
-assert.ok(sw.includes('lucknow-run-r12-rigged-cc0-characters'), 'PWA cache version must bump for bundled GLBs');
-assert.ok(sw.includes('./models/CC0-LICENSE.txt'), 'Offline PWA must cache bundled model licence');
+assert.ok(sw.includes('lucknow-run-r13-rocketbox-real-humans'), 'PWA cache version must bump for Rocketbox models');
+for (const path of ['./meshopt_decoder.module.js','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md']) assert.ok(sw.includes(path), 'Offline PWA must cache: '+path);
 assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
 assert.ok(css.includes('.loadingScreen') && css.includes('#musicVolume') && css.includes('.upgradePanel'));
 assert.ok(css.includes('100dvh') && css.includes('safe-area-inset-bottom'));

@@ -1,37 +1,48 @@
 # Lucknow Run — Asset Credits & Licence Register
 
-## Bundled rigged character GLBs
+## Realistic rigged Rocketbox human models
 
-Eight actual GLB binaries are copied from **Vuena/free-low-poly-characters-cc0**.
+Eight genuine human GLB v2 models from the Microsoft Rocketbox Avatar Library are bundled at the low/mobile LOD. These are adult human character meshes with detailed face/hair/clothing materials and a full Biped skeleton, not the former blocky fantasy sample models.
 
-- Creator: **Vuena**
-- Original repository: https://github.com/Vuena/free-low-poly-characters-cc0
-- Licence: **CC0 1.0 Universal**
-- Licence page: https://creativecommons.org/publicdomain/zero/1.0/
-- Licence source file: `models/CC0-LICENSE.txt`
-- The source repository's README expressly identifies these eight sample models as CC0 1.0, allows commercial reuse, modification and redistribution, and says attribution is not required. Credit is retained here to document provenance.
-- Every bundled file was inspected as a binary GLB v2: one skin, 22-joint skeleton, one skinned mesh, two embedded images and ten clips: idle, walk, run, jump, fall, wave, punch, death, cheer and dance. Node QA checks these properties against the committed binary files.
+- Original creator: **Microsoft**
+- Original repository: https://github.com/microsoft/Microsoft-Rocketbox
+- Source conversion: https://github.com/ch-bas/rocketbox-threejs
+- Conversion release: `v0.1.0`
+- Licence: **MIT**, Copyright (c) 2020 Microsoft
+- Original Microsoft licence: `models/LICENSE-ROCKETBOX.md`
+- Converter/loader MIT licence: `models/LICENSE-ROCKETBOX-THREEJS.md`
+- Converter credits and research citation: `models/CREDITS-ROCKETBOX.md`
+- Mobile GLB compression: Meshopt geometry and WebP textures; local decoder `meshopt_decoder.module.js`
 
-| Local file | Original source file | Actual source character | Game role | Licence |
-|---|---|---|---|---|
-| `models/arjun.glb` | [blocky_01_hero.glb](https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_01_hero.glb) | Hero | Arjun | CC0 1.0 |
-| `models/meera.glb` | [blocky_19_princess.glb](https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_19_princess.glb) | Princess | Meera | CC0 1.0 |
-| `models/kabir.glb` | [blocky_06_pirate.glb](https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_06_pirate.glb) | Pirate | Kabir | CC0 1.0 |
-| `models/goon-1.glb` | [blocky_03_knight.glb](https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_03_knight.glb) | Knight | Goon 1 | CC0 1.0 |
-| `models/goon-2.glb` | [blocky_05_wizard.glb](https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_05_wizard.glb) | Wizard | Goon 2 | CC0 1.0 |
-| `models/goon-3.glb` | [blocky_09_zombie.glb](https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_09_zombie.glb) | Zombie | Goon 3 | CC0 1.0 |
-| `models/bike-rider.glb` | [blocky_07_astronaut.glb](https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_07_astronaut.glb) | Astronaut | Bike rider | CC0 1.0 |
-| `models/boss-bhura.glb` | [blocky_08_robot.glb](https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_08_robot.glb) | Robot | Bhura Bhai | CC0 1.0 |
+| Local file | Microsoft Rocketbox source | Game role | Size | Rig |
+|---|---|---|---:|---:|
+| `models/arjun.glb` | `Male_Adult_01` | Arjun / player | 553,100 bytes | 80 joints |
+| `models/meera.glb` | `Female_Adult_01` | Meera | 577,888 bytes | 80 joints |
+| `models/kabir.glb` | `Male_Adult_02` | Kabir | 488,212 bytes | 80 joints |
+| `models/goon-1.glb` | `Male_Adult_04` | Goon 1 | 551,536 bytes | 80 joints |
+| `models/goon-2.glb` | `Male_Adult_07` | Goon 2 | 465,012 bytes | 80 joints |
+| `models/goon-3.glb` | `Male_Adult_11` | Goon 3 | 392,280 bytes | 80 joints |
+| `models/bike-rider.glb` | `Delivery_Male_01` | Bike rider | 462,252 bytes | 80 joints |
+| `models/boss-bhura.glb` | `Security_Male_01` | Bhura Bhai | 500,756 bytes | 80 joints |
 
-### Honest art and animation limitations
+Each character includes two skins/meshes, two or three PBR materials and embedded body/head/opacity textures. The local model manifest records each model's source identity, file size, skin, mesh, material, image, joint and compression metadata.
 
-These are genuine, rigged and licensed GLBs, but they are **stylized low-poly/blocky fantasy characters**, not realistic human scans. Their original meshes are not the requested exact Lucknow outfits. Runtime tints make the game roles distinct, but do not remodel the Princess into a kurta, the Pirate into a jacket/cargo outfit, the Astronaut into a biker or the Robot into a human in a black kurta. That art conversion remains outstanding.
+## Shared animation packs
 
-Animation mapping:
-- Run and Jump use bundled source clips.
-- Stumble uses the bundled `fall` clip.
-- Catch/captured uses the bundled `death` clip.
-- The pack has no Slide clip. Slide currently uses a separate procedural crouch transform while the run cycle continues; it is not a bundled GLB slide animation.
+- `models/animations/rocketbox-anims-male.glb`: 1,532,664 bytes, 25 clips.
+- `models/animations/rocketbox-anims-female.glb`: 1,379,516 bytes, 25 clips.
+- Native shared clips: idle, idle_breathe, idle_look_around, yawn, walk, stroll, walk_start, walk_stop, turn_left_90, turn_right_90, sit_down_chair, sit_chair_idle, stand_up_chair, sit_down_table, sit_table_idle, stand_up_table, talk, listen, wave, phone_talk, phone_text, drink, newspaper, knock_door and work_table.
+- Game mappings: native `idle`, `walk` (used as an accelerated run gait), and native left/right turns; procedural jump, slide, stumble, fall, catch and recovery.
+
+The source pack does not include a clip named `run` or `jump`. The game therefore accelerates the native walk cycle for running and creates a rig-aware procedural jump/slide/stumble/catch/recovery. These are not described as motion-captured run/jump clips.
+
+## Outfit and likeness limitations
+
+The models are realistic rigged humans, but they are not a custom likeness generated from the uploaded photograph and do not exactly match every requested outfit. Arjun is a casual Rocketbox male and is not yet wearing the exact dark-green sweatshirt/black-pants reference outfit. Meera is a Rocketbox female adult with her source outfit, not a custom Indian kurta. Kabir and the goons retain their distinct original human models/outfits, not bespoke jacket/cargo costumes. Bhura Bhai uses a dark Security character source outfit, not a custom black kurta. No global tint is applied to skin or hair.
+
+## Previous sample pack
+
+The earlier eight CC0 low-poly fantasy models have been replaced in the runtime manifest and are no longer the character files referenced by the game. Their former licence register is not the licence for the Rocketbox models.
 
 ## Original game content
 
@@ -39,7 +50,7 @@ Animation mapping:
 - Music, crowd/market/traffic/rain ambience, horns and sound effects: synthesized at runtime with the Web Audio API.
 - Road and wall textures: generated procedurally.
 
-## Three.js runtime and loader code
+## Three.js runtime
 
 - Three.js core r170: https://github.com/mrdoob/three.js
 - GLTFLoader.js, BufferGeometryUtils.js and SkeletonUtils.js: vendored from official Three.js r170 examples.

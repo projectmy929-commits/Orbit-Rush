@@ -56,14 +56,14 @@ try{
   const swState=await page.evaluate(async()=>{
     const registration=await navigator.serviceWorker.ready;
     const cacheNames=await caches.keys();
-    const cacheName=cacheNames.find(name=>name==='lucknow-run-r12-rigged-cc0-characters');
+    const cacheName=cacheNames.find(name=>name==='lucknow-run-r13-rocketbox-real-humans');
     if(!cacheName)return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName:null,modelKeys:[]};
     const keys=await (await caches.open(cacheName)).keys();
     return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName,modelKeys:keys.map(request=>new URL(request.url).pathname).filter(path=>path.endsWith('.glb'))};
   });
   assert.equal(swState.active,'activated','Service worker should be active');
   assert.equal(swState.controlled,true,'Page should be controlled by the service worker');
-  assert.ok(swState.modelKeys.length>=8,'All declared GLB models should be in the offline cache');
+  assert.ok(swState.modelKeys.length>=10,'All eight models and two animation GLBs should be in the offline cache');
 
   // Start the real game; skip the first-time tutorial and Level 1 intro.
   await page.locator('#start').click();
@@ -83,6 +83,10 @@ try{
   assert.equal(centerProjection.visible,true,'Player root must remain visible');
   assert.equal(centerProjection.modelLoaded,true,'A rigged GLB must be active for the player');
   assert.ok(centerProjection.modelHeight>=1.6&&centerProjection.modelHeight<=2.1,'Player model height must remain within the mobile runner scale: '+JSON.stringify(centerProjection));
+  assert.ok(centerProjection.jointCount>=80,'Player must use the full Rocketbox humanoid rig: '+JSON.stringify(centerProjection));
+  assert.equal(centerProjection.modelKey,'arjun','Arjun must be the actual realistic human GLB');
+  for(const clip of ['idle','walk','turn_left_90','turn_right_90'])assert.ok(centerProjection.nativeAnimations.includes(clip),'Shared Rocketbox animation clip missing: '+clip);
+  for(const clip of ['jump','slide','stumble','fall','catch','recovery'])assert.ok(centerProjection.proceduralAnimations.includes(clip),'Procedural player animation missing: '+clip);
   assert.ok(centerProjection.feetY>=-0.02&&centerProjection.feetY<0.08,'Player feet must stay on the road instead of below or above it: '+JSON.stringify(centerProjection));
   assert.ok(Math.abs(centerProjection.cameraX-centerProjection.worldX)<0.02,'Camera must track the player X position: '+JSON.stringify(centerProjection));
   await page.keyboard.press('ArrowLeft');
@@ -104,6 +108,26 @@ try{
   const returnCenter=await projection();
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
+
+  // Exercise every native and procedural animation state on the 80-joint player rig.
+  for(const name of ['idle','walk','run','jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']){
+    const ok=await page.evaluate(name=>window.__LUCKNOW_QA_ANIMATE__?.(name),name);
+    assert.equal(ok,true,'Animation action must resolve and bind: '+name);
+    await page.waitForTimeout(90);
+    const state=await projection();
+    assert.equal(state.currentAnimation,name,'AnimationMixer must switch to '+name);
+  }
+  await page.evaluate(()=>window.__LUCKNOW_QA_ANIMATE__?.('run'));
+  await page.setViewportSize({width:360,height:800});
+  await page.waitForTimeout(180);
+  const narrowProjection=await projection();
+  assert.ok(Math.abs(narrowProjection.x)<0.12&&Math.abs(narrowProjection.y)<0.95,'360×800 portrait camera framing must keep player visible: '+JSON.stringify(narrowProjection));
+  await page.setViewportSize({width:844,height:390});
+  await page.waitForTimeout(180);
+  const landscapeProjection=await projection();
+  assert.ok(Math.abs(landscapeProjection.x)<0.12&&Math.abs(landscapeProjection.y)<0.95,'Landscape camera framing must keep player visible: '+JSON.stringify(landscapeProjection));
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForTimeout(100);
 
   // Full map pauses the game, close returns to the pause dialog, Resume returns to play.
   await page.locator('#mapPanel').click();
@@ -172,6 +196,11 @@ try{
     return result;
   });
   assert.ok(offlineModels.every(item=>item.ok),'All eight model GLBs must load through the service-worker cache offline');
+  const offlineSupport=await page.evaluate(async()=>{
+    const paths=['./meshopt_decoder.module.js','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md'];
+    const entries=[];for(const path of paths){const response=await fetch(path);entries.push({path,ok:response.ok,status:response.status});}return entries;
+  });
+  assert.ok(offlineSupport.every(item=>item.ok),'Decoder, animation GLBs and Microsoft licence must load offline: '+JSON.stringify(offlineSupport));
   await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
 
   assert.equal(pageErrors.length,0,'No uncaught page errors: '+pageErrors.join(' | '));
@@ -179,6 +208,9 @@ try{
   console.log('GLB checks:',JSON.stringify(modelStatus));
   console.log('SW cache:',JSON.stringify(swState));
   console.log('Offline GLB reload:',JSON.stringify(offlineModels));
+  console.log('Offline decoder/animation/licence:',JSON.stringify(offlineSupport));
+  console.log('Player animation states:',JSON.stringify(['idle','walk','run','jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']));
+  console.log('360×800 and 844×390 viewport framing: PASS');
   console.log('Page errors:',JSON.stringify(pageErrors));
   console.log('Console errors:',JSON.stringify(consoleErrors));
   await context.close();

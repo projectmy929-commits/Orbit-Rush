@@ -1,11 +1,13 @@
-const CACHE='lucknow-run-r12-rigged-cc0-characters';
+const CACHE='lucknow-run-r13-rocketbox-real-humans';
 const OPTIONAL_MODEL_KEYS=new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
 const CORE_FILES=[
  './','./index.html','./style.css','./game.js','./three.module.js',
  './audio-system.js','./asset-loader.js','./player.js','./enemy.js','./map.js','./ui.js','./save.js','./object-pool.js','./GLTFLoader.js',
  './BufferGeometryUtils.js','./SkeletonUtils.js',
  './manifest.webmanifest','./sw.js','./lucknow-run-icon.svg',
- './icon-192.png','./icon-512.png','./models/manifest.json','./models/README.md','./models/CC0-LICENSE.txt',
+ './icon-192.png','./icon-512.png','./meshopt_decoder.module.js','./models/manifest.json','./models/README.md',
+ './models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb',
+ './models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md',
  './README.md','./ASSET-CREDITS.md','./OFFLINE-TEST.md'
 ];
 async function cacheRequiredFiles(){

@@ -10,7 +10,7 @@ export const BOSS_PROFILE = {
   name: "Bhura Bhai",
   cloth: 0x171717,
   scale: 1.34,
-  outfit: "black kurta"
+  outfit: "Rocketbox Security uniform (not an exact black kurta)"
 };
 
 export function getEnemyDisplayName(index) {
