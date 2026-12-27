@@ -223,7 +223,7 @@ function update(dt){
  slideT=Math.max(0,slideT-dt);rushT=Math.max(0,rushT-dt);doubleScoreT=Math.max(0,doubleScoreT-dt);
  hero.torso.position.y=.18+(jumpT?Math.sin((.7-jumpT)/.7*Math.PI)*1.7:0)-(slideT?.45:0)+Math.sin(elapsed*12)*.04;hero.torso.scale.y=slideT?.55:1;hero.root.rotation.z=stumbleT>0?Math.sin(elapsed*31)*.15:0;hero.torso.rotation.x=stumbleT>0?.16:0;
  const wasStumbling=stumbleT>0;stumbleT=Math.max(0,stumbleT-dt);if(wasStumbling&&stumbleT===0&&state==='play')setGameState('running');
- if(hero.model)setModelAnimation(hero.model,stumbleT>0?'fall':jumpT>0?'jump':slideT>0?'slide':'run');else animateHuman({userData:{arms:hero.arms,legs:hero.legs}},elapsed,stumbleT>0?1.35:1);
+ if(hero.model){setModelAnimation(hero.model,stumbleT>0?'fall':jumpT>0?'jump':'run');hero.model.scale.y=slideT>0?.62:1;hero.model.position.y=slideT>0?-.28:0;}else animateHuman({userData:{arms:hero.arms,legs:hero.legs}},elapsed,stumbleT>0?1.35:1);
  hero.aura.intensity=rushT?2:shieldT?1.2:magnetT?.8:0;
  if(rushCD>0){rushCD-=dt;if(rushCD<=0){rushN=2;rushCD=0;toast('RUSH फिर तैयार!');}}
  shieldCD=Math.max(0,shieldCD-dt);shieldT=Math.max(0,shieldT-dt);magnetCD=Math.max(0,magnetCD-dt);magnetT=Math.max(0,magnetT-dt);
@@ -242,7 +242,7 @@ function update(dt){
  if(!endlessMode&&dist>=currentLevelLength()&&(!finalBossLevel||bossDefeated)){toast(finalBossLevel?'बच गए! पुलिस स्टेशन पहुँच गए!':'बच गए! अगला इलाका खुल रहा है।');finish(true);return;}
 }
 
-function draw(){requestAnimationFrame(draw);let now=performance.now()/1000,dt=Math.min(.04,now-last||.016);last=now;elapsed+=dt;input.tick();if(state==='play')update(dt);else if(hero){if(hero.model)setModelAnimation(hero.model,'run');else animateHuman({userData:{arms:hero.arms,legs:hero.legs}},elapsed,.15);}
+function draw(){requestAnimationFrame(draw);let now=performance.now()/1000,dt=Math.min(.04,now-last||.016);last=now;elapsed+=dt;input.tick();if(state==='play')update(dt);else if(hero){if(hero.model){setModelAnimation(hero.model,state==='over'?(caught?'death':'fall'):'idle');hero.model.scale.y=1;hero.model.position.y=0;}else animateHuman({userData:{arms:hero.arms,legs:hero.legs}},elapsed,.15);}
 if(hero){camera.position.x+=(hero.root.position.x*.18-camera.position.x)*Math.min(1,dt*2.5);camera.position.y+=(5.6-camera.position.y)*Math.min(1,dt*2);camera.lookAt(hero.root.position.x*.2,.5,-12);}segments.forEach(g=>g.children.forEach(o=>{if(o.userData?.decor)animateHuman(o,elapsed,.45);}));updateRain(dt);updateFx(dt);updateModelAnimations(dt);renderer.render(scene,camera);}
 function applyGraphicsQuality(){const q=qualityLevels[graphicsQuality];renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pixel,1.4));renderer.shadowMap.enabled=q.shadows;sun.castShadow=q.shadows;sun.shadow.mapSize.set(q.shadowSize,q.shadowSize);$('graphicsQuality').value=graphicsQuality;save.settings={...(save.settings||{}),graphics:graphicsQuality};persist();try{localStorage.setItem('lucknow-graphics',graphicsQuality);}catch{}}
 $('graphicsQuality').addEventListener('change',e=>{graphicsQuality=qualityLevels[e.target.value]?e.target.value:'medium';applyGraphicsQuality();toast('Graphics: '+graphicsQuality.toUpperCase());});
