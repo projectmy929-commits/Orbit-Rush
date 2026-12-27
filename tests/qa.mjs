@@ -37,7 +37,7 @@ for (const id of [
   'musicVolume','muteAudioBtn','start','pauseBtn','mapPanel','mapOverlay',
   'rushBtn','shieldBtn','magnetBtn','mini','fullMap','cutsceneOverlay',
   'reviveOverlay','reviveBtn','skipRevive','shieldCost','magnetCost','endlessBtn',
-  'powerUpgradeState','graphicsQuality'
+  'powerUpgradeState','graphicsQuality','fpsMonitor'
 ]) assert.ok(html.includes('id="' + id + '"'), 'Missing HTML id: ' + id);
 
 for (const id of ['data-upgrade="1"','data-upgrade="2"','data-upgrade="3"']) {
@@ -98,6 +98,7 @@ assert.ok(game.includes('function spawnBurst') && game.includes('updateFx(dt)'))
 assert.ok(game.includes('puddleMeshes.forEach(p=>p.visible=w===5)'), 'Rain stage must show wet-road puddles');
 assert.ok(game.includes('headlightMaterial') && game.includes('neonMaterial'), 'Vehicle headlights and storefront glow must exist');
 assert.ok(game.includes('ACESFilmicToneMapping') && game.includes('shadowMap.enabled=true'));
+assert.ok(game.includes('adaptivePixelScale') && game.includes('fpsWindowTime') && game.includes('frameTimeAverage') && game.includes('q.pixel*adaptivePixelScale'), 'Adaptive pixel ratio and FPS/frame-time monitoring must be active');
 assert.ok(game.includes('MeshStandardMaterial') && game.includes('proceduralTexture') && game.includes('roadTexture') && game.includes('wallTexture'));
 assert.ok(game.includes('Fog(0x91b6a0,250,680)') && game.includes("camera.lookAt(hero.root.position.x*.2,.5,-12)"));
 assert.ok(game.includes('setWeather()') && game.includes('weather=levelStartIndex'), 'Stage time/weather must be stage-specific, not random cycling');
