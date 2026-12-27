@@ -44,10 +44,10 @@ for (const id of ['data-upgrade="1"','data-upgrade="2"','data-upgrade="3"']) {
   assert.ok(html.includes(id), 'Missing power upgrade control: ' + id);
 }
 for (const fn of ['preloadGame','move','jump','slide','rush','shield','magnet','openMap','closeMap','start','pause','resume','buyPowerUpgrade']) {
-  assert.ok(game.includes('function ' + fn + '(') || game.includes('function ' + fn + '(') || game.includes('function ' + fn + '('), 'Missing game function: ' + fn);
+  assert.ok(game.includes('function ' + fn + '(') || game.includes('async function ' + fn + '('), 'Missing game function: ' + fn);
 }
 
-assert.ok(game.includes("import { CAMPAIGN_LEVELS") && game.includes("from './map.js'"));
+assert.ok(game.includes("import { MAP_PLACES, CAMPAIGN_LEVELS") && game.includes("from './map.js'"));
 assert.ok(game.includes("from './asset-loader.js'"));
 assert.ok(game.includes("from './player.js'") && game.includes("from './enemy.js'"));
 assert.ok(game.includes("from './save.js'") && game.includes("from './object-pool.js'"));
