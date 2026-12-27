@@ -79,6 +79,7 @@ try{
   // The player must remain inside the portrait camera frustum in all three lanes.
   const projection=()=>page.evaluate(()=>window.__LUCKNOW_QA__?.());
   const centerProjection=await projection();
+  console.log('PLAYER MODEL DEBUG:',JSON.stringify(centerProjection));
   assert.ok(centerProjection&&Math.abs(centerProjection.x)<0.12&&Math.abs(centerProjection.y)<0.95,'Center-lane player should be visible near the horizontal midpoint: '+JSON.stringify(centerProjection));
   assert.equal(centerProjection.visible,true,'Player root must remain visible');
   assert.equal(centerProjection.modelLoaded,true,'A rigged GLB must be active for the player');
@@ -86,7 +87,7 @@ try{
   assert.ok(centerProjection.jointCount>=80,'Player must use the full Rocketbox humanoid rig: '+JSON.stringify(centerProjection));
   assert.equal(centerProjection.modelKey,'arjun','Arjun must be the actual realistic human GLB');
   for(const clip of ['idle','walk','turn_left_90','turn_right_90'])assert.ok(centerProjection.nativeAnimations.includes(clip),'Shared Rocketbox animation clip missing: '+clip);
-  for(const clip of ['jump','slide','stumble','fall','catch','recovery'])assert.ok(centerProjection.proceduralAnimations.includes(clip),'Procedural player animation missing: '+clip);
+  for(const clip of ['jump','slide','stumble','fall','catch','recovery'])assert.ok(centerProjection.proceduralAnimations.includes(clip),'Procedural player animation missing: '+clip+' DEBUG '+JSON.stringify(centerProjection));
   assert.ok(centerProjection.feetY>=-0.02&&centerProjection.feetY<0.08,'Player feet must stay on the road instead of below or above it: '+JSON.stringify(centerProjection));
   assert.ok(Math.abs(centerProjection.cameraX-centerProjection.worldX)<0.02,'Camera must track the player X position: '+JSON.stringify(centerProjection));
   await page.keyboard.press('ArrowLeft');
