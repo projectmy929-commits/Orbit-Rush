@@ -221,7 +221,7 @@ function update(dt){
  if(laneMoveT<.15){laneMoveT=Math.min(.15,laneMoveT+dt);const alpha=laneMoveT/.15;hero.root.position.x=laneStartX+(lanePosition(target)-laneStartX)*alpha;}else hero.root.position.x=lanePosition(target);
  const wasJumping=jumpT>0;jumpT=Math.max(0,jumpT-dt);if(wasJumping&&jumpT===0&&weather===5)spawnBurst(hero.root.position.x,.025,4.2,0x67cbe8,18);
  slideT=Math.max(0,slideT-dt);rushT=Math.max(0,rushT-dt);doubleScoreT=Math.max(0,doubleScoreT-dt);
- hero.torso.position.y=(jumpT?Math.sin((.7-jumpT)/.7*Math.PI)*1.7:0)-(slideT?.36:0);hero.torso.scale.y=slideT?.78:1;hero.root.rotation.z=stumbleT>0?Math.sin(elapsed*31)*.15:-laneDirection*Math.sin(Math.min(1,laneMoveT/.15)*Math.PI)*.1;hero.torso.rotation.x=stumbleT>0?.16:0;
+ hero.torso.position.y=(jumpT?Math.sin((.7-jumpT)/.7*Math.PI)*1.7:0)-(hero.model?0:(slideT?.36:0));hero.torso.scale.y=hero.model?1:(slideT?.78:1);hero.root.rotation.z=stumbleT>0?Math.sin(elapsed*31)*.15:-laneDirection*Math.sin(Math.min(1,laneMoveT/.15)*Math.PI)*.1;hero.torso.rotation.x=stumbleT>0?.16:0;
  const wasStumbling=stumbleT>0;stumbleT=Math.max(0,stumbleT-dt);if(wasStumbling&&stumbleT===0&&state==='play')setGameState('running');
  if(hero.model){setModelAnimation(hero.model,stumbleT>0?'fall':jumpT>0?'jump':'run');hero.model.scale.y=slideT>0?.82:1;hero.model.position.y=0;}else animateHuman({userData:{arms:hero.arms,legs:hero.legs}},elapsed,stumbleT>0?1.35:1);
  hero.aura.intensity=rushT?2:shieldT?1.2:magnetT?.8:0;
