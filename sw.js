@@ -1,11 +1,11 @@
-const CACHE='lucknow-run-r11-six-stage-campaign';
+const CACHE='lucknow-run-r12-rigged-cc0-characters';
 const OPTIONAL_MODEL_KEYS=new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
 const CORE_FILES=[
  './','./index.html','./style.css','./game.js','./three.module.js',
  './audio-system.js','./asset-loader.js','./player.js','./enemy.js','./map.js','./ui.js','./save.js','./object-pool.js','./GLTFLoader.js',
  './BufferGeometryUtils.js','./SkeletonUtils.js',
  './manifest.webmanifest','./sw.js','./lucknow-run-icon.svg',
- './icon-192.png','./icon-512.png','./models/manifest.json','./models/README.md',
+ './icon-192.png','./icon-512.png','./models/manifest.json','./models/README.md','./models/CC0-LICENSE.txt',
  './README.md','./ASSET-CREDITS.md','./OFFLINE-TEST.md'
 ];
 async function cacheRequiredFiles(){
