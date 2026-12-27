@@ -1,0 +1,33 @@
+name: Lucknow Run QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: JavaScript syntax checks
+        run: |
+          node --check game.js
+          node --check audio-system.js
+          node --check asset-loader.js
+          node --check GLTFLoader.js
+          node --check BufferGeometryUtils.js
+          node --check SkeletonUtils.js
+          node --check sw.js
+          node --check tests/qa.mjs
+      - name: Repository, PWA and offline checks
+        run: npm run qa
