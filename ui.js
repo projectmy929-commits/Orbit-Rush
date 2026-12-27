@@ -26,7 +26,7 @@ export function showCutscene(data = {}) {
       overlay.classList.add("hidden");
       resolve();
     };
-    const timer = setTimeout(close, Math.max(1800, Number(data.duration) || 4200));
+    const timer = setTimeout(close, Math.max(1800, Number(data.duration) || 3000));
     skip?.addEventListener("click", close, { once: true });
   });
 }
