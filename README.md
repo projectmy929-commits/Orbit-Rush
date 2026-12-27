@@ -16,3 +16,14 @@ Mini-map waypoints use approximate published coordinates for Charbagh (26.832343
 
 ## Local test
 Serve this directory over HTTP (not file://), e.g. python -m http.server 8000.
+
+
+## Step 2 visual and map update
+- True viewport-edge full-screen canvas and larger tappable mini-map.
+- Tap the mini-map to pause and open the full-screen Lucknow route map.
+- Buildings and landmark facades are placed outside the road and footpath.
+- Reduced fog and adjusted camera pitch to show more of the road.
+- Added connected shoulder joints and hands to the hero/crowd models.
+- Shortcut alleys narrow lane spacing and spawn extra hazards; selected route is highlighted on the map.
+- Area scenes: Charbagh station and rickshaws, Aminabad/Chowk market stalls, Hazratganj white shops and lamps, Rumi Darwaza, Bara Imambara and Gomti-side bridge/water.
+- Reaching the police chowki displays “बच गए!” and unlocks the next level.
