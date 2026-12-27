@@ -47,7 +47,8 @@ function fitToRunner(scene, targetHeight = 1.86) {
 function stripRootTravel(clip) {
   const copy = clip.clone();
   for (const track of copy.tracks) {
-    if (!/Bip01 Pelvis\.position$/i.test(track.name)) continue;
+    // GLTFLoader sanitizes node spaces into underscores; accept both spellings.
+    if (!/Bip01[ _]Pelvis\.position$/i.test(track.name)) continue;
     const values = Float32Array.from(track.values);
     if (values.length < 3) continue;
     const firstX = values[0], firstZ = values[2];
@@ -61,13 +62,19 @@ function stripRootTravel(clip) {
 }
 
 function makeProceduralClips(model) {
+  const canonicalBoneName = name => String(name || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
   const bones = new Map();
-  model.traverse(node => { if (node.isBone) bones.set(node.name, node); });
+  model.traverse(node => {
+    if (!node.isBone) return;
+    // Keep both GLTFLoader's sanitized node name and the original glTF name.
+    bones.set(canonicalBoneName(node.name), node);
+    if (node.userData?.name) bones.set(canonicalBoneName(node.userData.name), node);
+  });
   const times = [0, 0.18, 0.42, 0.72];
   const once = (name, rotations, positions = {}, duration = times[times.length - 1]) => {
     const tracks = [];
     for (const [boneName, frames] of Object.entries(rotations)) {
-      const bone = bones.get(boneName);
+      const bone = bones.get(canonicalBoneName(boneName));
       if (!bone) continue;
       const values = [];
       for (const euler of frames) {
@@ -78,7 +85,7 @@ function makeProceduralClips(model) {
       tracks.push(new THREE.QuaternionKeyframeTrack(bone.name + '.quaternion', times, values));
     }
     for (const [boneName, offsets] of Object.entries(positions)) {
-      const bone = bones.get(boneName);
+      const bone = bones.get(canonicalBoneName(boneName));
       if (!bone) continue;
       const values = [];
       for (const offset of offsets) values.push(bone.position.x, bone.position.y + offset, bone.position.z);
