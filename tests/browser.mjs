@@ -131,7 +131,7 @@ try{
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
   // Let the authored 0.72s turn clip finish before isolating manual AnimationMixer checks.
-  await page.waitForTimeout(800);
+  await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().currentAnimation==='run',{timeout:2500});
   const settledCenter=await projection();
   assert.equal(settledCenter.currentAnimation,'run','Lane turn should blend back to the running loop before animation-state tests');
 
