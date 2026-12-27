@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "available": [
     "arjun",
     "meera",
@@ -10,260 +10,231 @@
     "bike-rider",
     "boss-bhura"
   ],
-  "note": "Eight real GLB v2 files are bundled and validated. These are stylized blocky CC0 characters, not photorealistic Lucknow outfits. Role tints are applied at runtime.",
-  "creator": "Vuena",
-  "sourceRepository": "https://github.com/Vuena/free-low-poly-characters-cc0",
-  "license": "CC0-1.0",
-  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "note": "Eight genuine rigged Microsoft Rocketbox human avatars at low mobile LOD, plus shared male/female animation GLBs. They are realistic human models, not exact custom-made likenesses or exact requested outfits.",
+  "creator": "Microsoft Rocketbox Avatar Library",
+  "sourceRepository": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "convertedSource": "https://github.com/ch-bas/rocketbox-threejs",
+  "sourceRelease": "ch-bas/rocketbox-threejs v0.1.0",
+  "license": "MIT",
+  "licenseCopyright": "Copyright (c) 2020 Microsoft",
   "rig": {
-    "type": "humanoid",
-    "jointCount": 22,
-    "meshCount": 1,
-    "textureImagesEmbedded": true
+    "type": "Rocketbox Biped humanoid",
+    "minJointCount": 80
   },
-  "clips": [
-    "idle",
-    "walk",
-    "run",
-    "jump",
-    "fall",
-    "wave",
-    "punch",
-    "death",
-    "cheer",
-    "dance"
-  ],
-  "runtimeStates": {
-    "run": "run",
-    "jump": "jump",
-    "slide": "procedural crouch transform with run clip continuing; no source slide clip",
-    "stumble": "fall",
-    "catch": "death"
+  "animations": {
+    "male": {
+      "file": "models/animations/rocketbox-anims-male.glb",
+      "bytes": 1532664,
+      "clips": [
+        "idle",
+        "idle_breathe",
+        "idle_look_around",
+        "yawn",
+        "walk",
+        "stroll",
+        "walk_start",
+        "walk_stop",
+        "turn_left_90",
+        "turn_right_90",
+        "sit_down_chair",
+        "sit_chair_idle",
+        "stand_up_chair",
+        "sit_down_table",
+        "sit_table_idle",
+        "stand_up_table",
+        "talk",
+        "listen",
+        "wave",
+        "phone_talk",
+        "phone_text",
+        "drink",
+        "newspaper",
+        "knock_door",
+        "work_table"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression"
+      ]
+    },
+    "female": {
+      "file": "models/animations/rocketbox-anims-female.glb",
+      "bytes": 1379516,
+      "clips": [
+        "idle",
+        "idle_breathe",
+        "idle_look_around",
+        "yawn",
+        "walk",
+        "stroll",
+        "walk_start",
+        "walk_stop",
+        "turn_left_90",
+        "turn_right_90",
+        "sit_down_chair",
+        "sit_chair_idle",
+        "stand_up_chair",
+        "sit_down_table",
+        "sit_table_idle",
+        "stand_up_table",
+        "talk",
+        "listen",
+        "wave",
+        "phone_talk",
+        "phone_text",
+        "drink",
+        "newspaper",
+        "knock_door",
+        "work_table"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression"
+      ]
+    }
   },
   "files": [
     {
       "key": "arjun",
-      "file": "arjun.glb",
-      "source": "GLB/blocky_01_hero.glb",
-      "character": "Hero",
-      "license": "CC0-1.0",
-      "creator": "Vuena",
-      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_01_hero.glb",
-      "verified": {
-        "glbVersion": 2,
-        "skins": 1,
-        "joints": 22,
-        "meshes": 1,
-        "embeddedImages": 2,
-        "clips": [
-          "idle",
-          "walk",
-          "run",
-          "jump",
-          "fall",
-          "wave",
-          "punch",
-          "death",
-          "cheer",
-          "dance"
-        ]
-      }
+      "source": "Male_Adult_01",
+      "gender": "male",
+      "role": "Main player",
+      "file": "models/arjun.glb",
+      "bytes": 553100,
+      "joints": 80,
+      "skins": 2,
+      "meshes": 2,
+      "materials": 3,
+      "images": 7,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ]
     },
     {
       "key": "meera",
-      "file": "meera.glb",
-      "source": "GLB/blocky_19_princess.glb",
-      "character": "Princess",
-      "license": "CC0-1.0",
-      "creator": "Vuena",
-      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_19_princess.glb",
-      "verified": {
-        "glbVersion": 2,
-        "skins": 1,
-        "joints": 22,
-        "meshes": 1,
-        "embeddedImages": 2,
-        "clips": [
-          "idle",
-          "walk",
-          "run",
-          "jump",
-          "fall",
-          "wave",
-          "punch",
-          "death",
-          "cheer",
-          "dance"
-        ]
-      }
+      "source": "Female_Adult_01",
+      "gender": "female",
+      "role": "Story character",
+      "file": "models/meera.glb",
+      "bytes": 577888,
+      "joints": 80,
+      "skins": 2,
+      "meshes": 2,
+      "materials": 3,
+      "images": 7,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ]
     },
     {
       "key": "kabir",
-      "file": "kabir.glb",
-      "source": "GLB/blocky_06_pirate.glb",
-      "character": "Pirate",
-      "license": "CC0-1.0",
-      "creator": "Vuena",
-      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_06_pirate.glb",
-      "verified": {
-        "glbVersion": 2,
-        "skins": 1,
-        "joints": 22,
-        "meshes": 1,
-        "embeddedImages": 2,
-        "clips": [
-          "idle",
-          "walk",
-          "run",
-          "jump",
-          "fall",
-          "wave",
-          "punch",
-          "death",
-          "cheer",
-          "dance"
-        ]
-      }
+      "source": "Male_Adult_02",
+      "gender": "male",
+      "role": "Story character",
+      "file": "models/kabir.glb",
+      "bytes": 488212,
+      "joints": 80,
+      "skins": 2,
+      "meshes": 2,
+      "materials": 3,
+      "images": 7,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ]
     },
     {
       "key": "goon-1",
-      "file": "goon-1.glb",
-      "source": "GLB/blocky_03_knight.glb",
-      "character": "Knight",
-      "license": "CC0-1.0",
-      "creator": "Vuena",
-      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_03_knight.glb",
-      "verified": {
-        "glbVersion": 2,
-        "skins": 1,
-        "joints": 22,
-        "meshes": 1,
-        "embeddedImages": 2,
-        "clips": [
-          "idle",
-          "walk",
-          "run",
-          "jump",
-          "fall",
-          "wave",
-          "punch",
-          "death",
-          "cheer",
-          "dance"
-        ]
-      }
+      "source": "Male_Adult_04",
+      "gender": "male",
+      "role": "Chaser",
+      "file": "models/goon-1.glb",
+      "bytes": 551536,
+      "joints": 80,
+      "skins": 2,
+      "meshes": 2,
+      "materials": 3,
+      "images": 7,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ]
     },
     {
       "key": "goon-2",
-      "file": "goon-2.glb",
-      "source": "GLB/blocky_05_wizard.glb",
-      "character": "Wizard",
-      "license": "CC0-1.0",
-      "creator": "Vuena",
-      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_05_wizard.glb",
-      "verified": {
-        "glbVersion": 2,
-        "skins": 1,
-        "joints": 22,
-        "meshes": 1,
-        "embeddedImages": 2,
-        "clips": [
-          "idle",
-          "walk",
-          "run",
-          "jump",
-          "fall",
-          "wave",
-          "punch",
-          "death",
-          "cheer",
-          "dance"
-        ]
-      }
+      "source": "Male_Adult_07",
+      "gender": "male",
+      "role": "Chaser",
+      "file": "models/goon-2.glb",
+      "bytes": 465012,
+      "joints": 80,
+      "skins": 2,
+      "meshes": 2,
+      "materials": 3,
+      "images": 7,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ]
     },
     {
       "key": "goon-3",
-      "file": "goon-3.glb",
-      "source": "GLB/blocky_09_zombie.glb",
-      "character": "Zombie",
-      "license": "CC0-1.0",
-      "creator": "Vuena",
-      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_09_zombie.glb",
-      "verified": {
-        "glbVersion": 2,
-        "skins": 1,
-        "joints": 22,
-        "meshes": 1,
-        "embeddedImages": 2,
-        "clips": [
-          "idle",
-          "walk",
-          "run",
-          "jump",
-          "fall",
-          "wave",
-          "punch",
-          "death",
-          "cheer",
-          "dance"
-        ]
-      }
+      "source": "Male_Adult_11",
+      "gender": "male",
+      "role": "Chaser",
+      "file": "models/goon-3.glb",
+      "bytes": 392280,
+      "joints": 80,
+      "skins": 2,
+      "meshes": 2,
+      "materials": 2,
+      "images": 6,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ]
     },
     {
       "key": "bike-rider",
-      "file": "bike-rider.glb",
-      "source": "GLB/blocky_07_astronaut.glb",
-      "character": "Astronaut",
-      "license": "CC0-1.0",
-      "creator": "Vuena",
-      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_07_astronaut.glb",
-      "verified": {
-        "glbVersion": 2,
-        "skins": 1,
-        "joints": 22,
-        "meshes": 1,
-        "embeddedImages": 2,
-        "clips": [
-          "idle",
-          "walk",
-          "run",
-          "jump",
-          "fall",
-          "wave",
-          "punch",
-          "death",
-          "cheer",
-          "dance"
-        ]
-      }
+      "source": "Delivery_Male_01",
+      "gender": "male",
+      "role": "Bike rider",
+      "file": "models/bike-rider.glb",
+      "bytes": 462252,
+      "joints": 80,
+      "skins": 2,
+      "meshes": 2,
+      "materials": 2,
+      "images": 6,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ]
     },
     {
       "key": "boss-bhura",
-      "file": "boss-bhura.glb",
-      "source": "GLB/blocky_08_robot.glb",
-      "character": "Robot",
-      "license": "CC0-1.0",
-      "creator": "Vuena",
-      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_08_robot.glb",
-      "verified": {
-        "glbVersion": 2,
-        "skins": 1,
-        "joints": 22,
-        "meshes": 1,
-        "embeddedImages": 2,
-        "clips": [
-          "idle",
-          "walk",
-          "run",
-          "jump",
-          "fall",
-          "wave",
-          "punch",
-          "death",
-          "cheer",
-          "dance"
-        ]
-      }
+      "source": "Security_Male_01",
+      "gender": "male",
+      "role": "Final boss",
+      "file": "models/boss-bhura.glb",
+      "bytes": 500756,
+      "joints": 80,
+      "skins": 2,
+      "meshes": 2,
+      "materials": 3,
+      "images": 9,
+      "extensions": [
+        "EXT_meshopt_compression",
+        "EXT_texture_webp",
+        "KHR_mesh_quantization"
+      ]
     }
   ]
 }

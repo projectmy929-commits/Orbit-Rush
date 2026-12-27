@@ -1,36 +1,25 @@
-# Bundled Rigged Character Models
+# Realistic Rigged Human Characters
 
-Eight genuine GLB v2 files are included in this folder. They come from the same CC0 pack and share a 22-joint humanoid skeleton and the same animation names.
+Eight genuine Microsoft Rocketbox humanoid GLB v2 models are bundled at the low mobile LOD. Each file is checked for a humanoid skin, 50+ joints, PBR materials, embedded textures and Meshopt compression.
 
-| Local file | Actual source character | Lucknow Run role |
-|---|---|---|
-| arjun.glb | Hero | Arjun |
-| meera.glb | Princess | Meera |
-| kabir.glb | Pirate | Kabir |
-| goon-1.glb | Knight | Goon 1 |
-| goon-2.glb | Wizard | Goon 2 |
-| goon-3.glb | Zombie | Goon 3 |
-| bike-rider.glb | Astronaut | Bike rider |
-| boss-bhura.glb | Robot | Bhura Bhai |
+| Local file | Source avatar | Role | Joints | File size |
+|---|---|---|---:|---:|
+| models/arjun.glb | Male_Adult_01 | Main player | 80 | 540 KB |
+| models/meera.glb | Female_Adult_01 | Story character | 80 | 564 KB |
+| models/kabir.glb | Male_Adult_02 | Story character | 80 | 477 KB |
+| models/goon-1.glb | Male_Adult_04 | Chaser | 80 | 539 KB |
+| models/goon-2.glb | Male_Adult_07 | Chaser | 80 | 454 KB |
+| models/goon-3.glb | Male_Adult_11 | Chaser | 80 | 383 KB |
+| models/bike-rider.glb | Delivery_Male_01 | Bike rider | 80 | 451 KB |
+| models/boss-bhura.glb | Security_Male_01 | Final boss | 80 | 489 KB |
 
-**Art limitation:** these are stylized low-poly/blocky fantasy characters. They are not realistic human scans and do not natively wear the specified shirt/jeans/backpack, kurta, cargo pants or black kurta outfits. Runtime tint distinguishes the roles but does not remodel the mesh into those outfits. Do not describe them as photorealistic or outfit-matched assets.
+## Shared animation sets
 
-## Verified structure
+- male: models/animations/rocketbox-anims-male.glb — 25 clips (idle, idle_breathe, idle_look_around, yawn, walk, stroll, walk_start, walk_stop, turn_left_90, turn_right_90, sit_down_chair, sit_chair_idle, stand_up_chair, sit_down_table, sit_table_idle, stand_up_table, talk, listen, wave, phone_talk, phone_text, drink, newspaper, knock_door, work_table).
+- female: models/animations/rocketbox-anims-female.glb — 25 clips (idle, idle_breathe, idle_look_around, yawn, walk, stroll, walk_start, walk_stop, turn_left_90, turn_right_90, sit_down_chair, sit_chair_idle, stand_up_chair, sit_down_table, sit_table_idle, stand_up_table, talk, listen, wave, phone_talk, phone_text, drink, newspaper, knock_door, work_table).
 
-Each binary is GLB v2: one skin, 22 joints, one skinned mesh and two embedded image textures. Ten source animation clips are present: `idle`, `walk`, `run`, `jump`, `fall`, `wave`, `punch`, `death`, `cheer`, `dance`.
+The original models do not exactly reproduce the uploaded reference photograph or the custom Arjun/Meera/Kabir outfits. Arjun uses a casual Rocketbox adult male, Meera uses a Rocketbox female adult model, and Bhura Bhai uses a dark-uniform Security model rather than a custom black kurta. These differences are explicit; there is no claim of exact outfit matching.
 
-## Animation mapping
+## Licence and provenance
 
-- Run: source `run` clip.
-- Jump: source `jump` clip.
-- Stumble: source `fall` clip.
-- Catch: source `death` clip.
-- Slide: the pack has no slide clip. The game uses a procedural crouch transform while the run clip continues. This is not a source GLB slide animation.
-
-## Licence and source
-
-Creator: Vuena  
-Source repository: https://github.com/Vuena/free-low-poly-characters-cc0  
-Licence: CC0 1.0 Universal  
-Licence copy: [CC0-LICENSE.txt](./CC0-LICENSE.txt)  
-Attribution is not required by CC0; credit is retained to document provenance.
+The original Microsoft Rocketbox human models and animations are MIT licensed. Keep LICENSE-ROCKETBOX.md with the assets. The Three.js conversion and loader source are separately MIT licensed; see LICENSE-ROCKETBOX-THREEJS.md and CREDITS-ROCKETBOX.md.
