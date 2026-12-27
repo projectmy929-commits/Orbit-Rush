@@ -2,7 +2,7 @@
   "name":"Lucknow Run — भागो, बचो, पहुँचो!",
   "short_name":"Lucknow Run",
   "description":"Original procedural 3D endless runner through Lucknow.",
-  "start_url":"./index.html","scope":"./","display":"standalone","orientation":"portrait",
+  "start_url":"./index.html","scope":"./","display":"standalone","orientation":"any",
   "background_color":"#0b1b17","theme_color":"#10251f","lang":"hi",
   "icons":[{"src":"./lucknow-run-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}],
   "categories":["games","entertainment"]
