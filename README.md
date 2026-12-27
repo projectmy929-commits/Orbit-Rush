@@ -45,11 +45,15 @@ Meera unlocks at 1,500 coins, Kabir at 3,000. Power upgrades cost 500, 1,000 and
 
 The renderer uses PBR MeshStandardMaterials, ACES filmic tone mapping, directional shadows, procedural road/wall textures, stage-specific lighting, street-lamp glow, emissive shop signs and vehicle headlight details. The rain stage uses particle rain, glossy puddle highlights and splash particles. Puddles and wet-material sheen are not full planar/SSR reflections. Graphics quality has Low/Medium/High presets with mobile pixel-ratio and shadow-map caps; actual FPS still requires device profiling.
 
-## 3D model status — important
+## Rigged character models
 
-The models/manifest.json intentionally has an empty available array. No genuine rigged GLB character files have been committed, so the game still uses procedural fallback people. The optional local GLTFLoader/AnimationMixer pipeline can load a valid GLB with animation clips, but it does not turn the fallback into a rigged human.
+Eight real CC0 1.0 GLB v2 character files are included locally: Hero mapped to Arjun, Princess to Meera, Pirate to Kabir, Knight/Wizard/Zombie to the three goons, Astronaut to the bike rider, and Robot to Bhura Bhai. Each file has one skin, 22 joints, one skinned mesh, two embedded images and ten clips. See [Asset Credits](./ASSET-CREDITS.md) for per-file source links and [models/README.md](./models/README.md) for actual source identities.
 
-A verified candidate source is Vinish.Dev's rigged people pack: it describes eight CC BY 4.0 GLB people with Idle, Walk and Run clips. Those binary files have not been downloaded or included here; their clothing does not fully match each Lucknow Run character brief. Do not count them as installed models. See [Asset Credits](./ASSET-CREDITS.md).
+**Important visual limitation:** these are stylized blocky fantasy characters, not photorealistic human scans and not exact shirt/jeans/backpack, kurta, cargo or black-kurta outfits. Per-role tinting distinguishes them, but does not alter the original mesh clothing. A matching realistic outfit pass remains outstanding.
+
+Run/Jump use the source clips; Fall drives Stumble; Death drives Catch. The source pack has no Slide clip: Slide uses a separate crouch transform while the Run cycle continues. This is explicitly not claimed as a native GLB Slide animation.
+
+The asset loader loads same-origin GLBs, creates per-instance material clones for tinting, disposes those cloned materials and uses GET so the service worker can serve cached models offline. GitHub Actions validates the GLB headers, lengths, skins, joints, embedded images and source clip names.
 
 ## QA and publishing
 
