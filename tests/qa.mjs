@@ -55,6 +55,9 @@ assert.ok(game.includes('if(dist>=LEVEL_LENGTH)'), 'Each campaign level must fin
 assert.ok(game.includes('dist=Math.min(LEVEL_LENGTH-90,dist+90)'), 'Risky shortcut must advance the route by 90m');
 assert.ok(game.includes('routeDistance()>=4200'), 'Boss encounter must be reserved for the final area');
 assert.ok(game.includes('const finalArea=levelStartIndex===LEVEL_COUNT-1'));
+assert.ok(game.includes("name==='गोमती नगर पुलिस स्टेशन'"), 'Final safe-zone landmark must exist');
+assert.ok(game.includes('if(levelStartIndex===LEVEL_COUNT-1)spawnLandmark(7)'), 'Final level must spawn the police station landmark');
+assert.ok(game.includes('eg/(LEVEL_LENGTH*LEVEL_COUNT)*7'), 'Chase markers must use the full seven-area route scale');
 assert.ok(game.includes('missions[1].progress=routeDistance()'));
 assert.ok(!game.includes('dist>=5000'), 'The game must not force every level to replay the full 5000m route');
 assert.ok(game.includes('jumpT=.7') && game.includes('slideT=.7') && game.includes('Math.sin((.7-jumpT)/.7*Math.PI)*1.7'));
