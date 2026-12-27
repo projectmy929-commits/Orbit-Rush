@@ -82,7 +82,7 @@ try{
   await page.locator('#mapCloseBtn').click();
   await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
   await page.locator('#resumeBtn').click();
-  await page.waitForSelector('#pause.hidden',{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),{timeout:5000});
 
   // Exercise the three in-game power buttons and timers.
   await page.locator('#rushBtn').click();
@@ -95,7 +95,7 @@ try{
   await page.locator('#pauseBtn').click();
   await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
   await page.locator('#resumeBtn').click();
-  await page.waitForSelector('#pause.hidden',{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),{timeout:5000});
   await page.locator('#pauseBtn').click();
   await page.locator('#pauseHome').click();
   await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
