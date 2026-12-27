@@ -44,3 +44,19 @@ Serve this directory over HTTP (not file://), e.g. python -m http.server 8000.
 ## Step 3.1 fixes
 - Corrected the mini-map longitude projection to use the same 80.x longitude values as the supplied Lucknow coordinates.
 - If the five-second post-collision danger window expires without a second collision, the runner gets away from the immediate capture distance; a later chase can still catch up naturally.
+
+
+## Step 4 Part 5 — original audio, model loading and PWA QA
+
+- Original Web Audio adventure, chase, boss and victory music; synthesized crowd, market, traffic, rain, horn, footsteps and gameplay effects. Audio starts after the first Play gesture and supports pause/resume, volume and mute controls.
+- Startup loading panel reads each local app resource and reports file-stream progress. A failed required resource shows a retry action rather than starting an incomplete game.
+- Optional local GLB pipeline uses vendored Three.js r170 GLTFLoader and SkeletonUtils. AnimationMixer uses matching run/jump/slide/fall animation clips when a supplied GLB contains them.
+- Current `models/manifest.json` is intentionally empty. No third-party GLB has been bundled yet; all entities continue to use the original procedural fallback models.
+- Models go in `models/` as `hero.glb`, `goon.glb`, `bike.glb`, `auto.glb`, `car.glb`, `cow.glb`, `pedestrian.glb`, and `boss.glb`. After checking each model's current licence and recording its credit in `ASSET-CREDITS.md`, add its basename (without extension) to the manifest's `available` array.
+- The service worker precaches local code, audio, Three.js loader modules, icons, manifests and docs; declared optional local GLBs are cached on install when available.
+- PWA settings include 192×192 and 512×512 PNG icons and standalone display. Publish with GitHub Pages from `main / (root)`, then install from Android Chrome over HTTPS.
+- Automated checks: `npm run qa`. GitHub Actions workflow: `Lucknow Run QA`.
+
+### QA boundary
+
+Repository/CI checks do not replace an Android browser play test. Read [OFFLINE-TEST.md](./OFFLINE-TEST.md) for the explicit PASS and NOT TESTED scope. Real device audio, offline first-install/reload, GPU frame rate, touch feel, and live Pages deployment still require device/browser verification.
