@@ -79,25 +79,31 @@ try{
   // The player must remain inside the portrait camera frustum in all three lanes.
   const projection=()=>page.evaluate(()=>window.__LUCKNOW_QA__?.());
   const centerProjection=await projection();
-  assert.ok(centerProjection&&Math.abs(centerProjection.x)<0.25&&Math.abs(centerProjection.y)<0.95,'Center-lane player should be visible near the horizontal midpoint: '+JSON.stringify(centerProjection));
+  assert.ok(centerProjection&&Math.abs(centerProjection.x)<0.12&&Math.abs(centerProjection.y)<0.95,'Center-lane player should be visible near the horizontal midpoint: '+JSON.stringify(centerProjection));
+  assert.equal(centerProjection.visible,true,'Player root must remain visible');
+  assert.equal(centerProjection.modelLoaded,true,'A rigged GLB must be active for the player');
+  assert.ok(centerProjection.modelHeight>=1.6&&centerProjection.modelHeight<=2.1,'Player model height must remain within the mobile runner scale: '+JSON.stringify(centerProjection));
+  assert.ok(centerProjection.feetY>=-0.02&&centerProjection.feetY<0.08,'Player feet must stay on the road instead of below or above it: '+JSON.stringify(centerProjection));
+  assert.ok(Math.abs(centerProjection.cameraX-centerProjection.worldX)<0.02,'Camera must track the player X position: '+JSON.stringify(centerProjection));
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(220);
   const leftProjection=await projection();
   assert.equal(leftProjection.lane,0,'Left swipe/key should select the left lane');
-  assert.ok(Math.abs(leftProjection.x)<0.98&&Math.abs(leftProjection.y)<0.98,'Left-lane player must remain in the mobile camera frustum: '+JSON.stringify(leftProjection));
+  assert.ok(Math.abs(leftProjection.x)<0.12&&Math.abs(leftProjection.y)<0.95,'Left-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(leftProjection));
+  assert.ok(Math.abs(leftProjection.cameraX-leftProjection.worldX)<0.02,'Camera must follow the left lane without cropping: '+JSON.stringify(leftProjection));
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(220);
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(220);
   const rightProjection=await projection();
   assert.equal(rightProjection.lane,2,'Right swipe/key should select the right lane');
-  assert.ok(Math.abs(rightProjection.x)<0.98&&Math.abs(rightProjection.y)<0.98,'Right-lane player must remain in the mobile camera frustum: '+JSON.stringify(rightProjection));
-  await page.keyboard.press('ArrowLeft');
-  await page.waitForTimeout(220);
+  assert.ok(Math.abs(rightProjection.x)<0.12&&Math.abs(rightProjection.y)<0.95,'Right-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(rightProjection));
+  assert.ok(Math.abs(rightProjection.cameraX-rightProjection.worldX)<0.02,'Camera must follow the right lane without cropping: '+JSON.stringify(rightProjection));
   await page.keyboard.press('ArrowLeft');
   await page.waitForTimeout(220);
   const returnCenter=await projection();
-  assert.equal(returnCenter.lane,0,'Lane return path should remain bounded');
+  assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
+  assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
 
   // Full map pauses the game, close returns to the pause dialog, Resume returns to play.
   await page.locator('#mapPanel').click();
