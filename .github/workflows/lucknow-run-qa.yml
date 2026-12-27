@@ -24,6 +24,12 @@ jobs:
           node --check game.js
           node --check audio-system.js
           node --check asset-loader.js
+          node --check player.js
+          node --check enemy.js
+          node --check map.js
+          node --check ui.js
+          node --check save.js
+          node --check object-pool.js
           node --check GLTFLoader.js
           node --check BufferGeometryUtils.js
           node --check SkeletonUtils.js
