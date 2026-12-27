@@ -1,4 +1,5 @@
-const CACHE='lucknow-run-r9-story-modules-input-pool';
+const CACHE='lucknow-run-r10-full-model-slots';
+const OPTIONAL_MODEL_KEYS=new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
 const CORE_FILES=[
  './','./index.html','./style.css','./game.js','./three.module.js',
  './audio-system.js','./asset-loader.js','./player.js','./enemy.js','./map.js','./ui.js','./save.js','./object-pool.js','./GLTFLoader.js',
@@ -20,7 +21,7 @@ async function cacheRequiredFiles(){
   const data=manifest?await manifest.json():{available:[]};
   const names=Array.isArray(data.available)?data.available:[];
   for(const name of names){
-   if(!/^(hero|goon|bike|auto|car|cow|pedestrian|boss)$/.test(name))continue;
+   if(!OPTIONAL_MODEL_KEYS.has(name))continue;
    try{const path='./models/'+name+'.glb';const response=await fetch(path,{cache:'reload'});if(response.ok)await cache.put(path,response.clone());}
    catch(error){console.warn('[Lucknow Run] Optional model not cached:',name,error);}
   }
