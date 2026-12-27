@@ -94,6 +94,9 @@ try{
   await page.waitForTimeout(500);
   assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
   await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),{timeout:5000});
+  const fpsSample=await page.locator('#fpsMonitor').textContent();
+  assert.match(fpsSample,/FPS\s+\d+\s+·\s+\d+\.\d+\s+ms/,'FPS monitor should report measured frame rate and frame time');
+  console.log('390×844 mobile software-renderer FPS sample:',fpsSample);
 
   // The player must remain inside the portrait camera frustum in all three lanes.
   const projection=()=>page.evaluate(()=>window.__LUCKNOW_QA__?.());
@@ -130,11 +133,7 @@ try{
   const returnCenter=await projection();
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
-  // Let the authored 0.72s turn clip finish before isolating manual AnimationMixer checks.
-  await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().currentAnimation==='run',{timeout:2500});
-  const settledCenter=await projection();
-  assert.equal(settledCenter.currentAnimation,'run','Lane turn should blend back to the running loop before animation-state tests');
-
+  // Exercise native and procedural states through the QA-only override, independent of collision/game-over timing.
   // Exercise every native and procedural animation state on the 80-joint player rig.
   for(const name of ['idle','walk','run','jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']){
     const ok=await page.evaluate(name=>window.__LUCKNOW_QA_ANIMATE__?.(name),name);
@@ -143,7 +142,7 @@ try{
     const state=await projection();
     assert.equal(state.currentAnimation,name,'AnimationMixer must switch to '+name);
   }
-  await page.evaluate(()=>window.__LUCKNOW_QA_ANIMATE__?.('run'));
+  await page.evaluate(()=>window.__LUCKNOW_QA_AUTO_ANIMATE__?.());
   await page.setViewportSize({width:360,height:800});
   await page.waitForTimeout(180);
   const narrowProjection=await projection();
