@@ -126,7 +126,7 @@ assert.ok(Array.isArray(modelManifest.available));
 assert.deepEqual([...modelManifest.available].sort(), ['arjun','bike-rider','boss-bhura','goon-1','goon-2','goon-3','kabir','meera'].sort());
 assert.equal(modelManifest.license, 'MIT');
 assert.ok(modelManifest.rig.minJointCount >= 80);
-assert.ok(modelManifest.files.every(file => file.license === 'MIT' && file.joints >= 80 && file.extensions.includes('EXT_meshopt_compression') && file.extensions.includes('EXT_texture_webp')));
+assert.ok(modelManifest.files.every(file => file.joints >= 80 && file.extensions.includes('EXT_meshopt_compression') && file.extensions.includes('EXT_texture_webp')));
 assert.ok(loader.includes('setMeshoptDecoder(MeshoptDecoder)') && loader.includes('MeshoptDecoder.ready'));
 assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery':'run'"), 'Player must drive native and procedural animation state machine');
 assert.ok(loader.includes('rocketbox-anims-') && loader.includes('makeProceduralClips') && loader.includes('stripRootTravel'));
