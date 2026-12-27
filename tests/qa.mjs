@@ -52,6 +52,7 @@ assert.ok(game.includes('speed*1.1+Math.random()*5'));
 assert.ok(game.includes('runCoins*10'));
 assert.ok(game.includes('const LEVEL_LENGTH=650,LEVEL_COUNT=places.length-1'));
 assert.ok(game.includes('if(dist>=LEVEL_LENGTH)'), 'Each campaign level must finish at its own area boundary');
+assert.ok(game.includes('dist=Math.min(LEVEL_LENGTH-90,dist+90)'), 'Risky shortcut must advance the route by 90m');
 assert.ok(game.includes('routeDistance()>=4200'), 'Boss encounter must be reserved for the final area');
 assert.ok(game.includes('const finalArea=levelStartIndex===LEVEL_COUNT-1'));
 assert.ok(game.includes('missions[1].progress=routeDistance()'));
