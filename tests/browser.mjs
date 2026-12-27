@@ -74,6 +74,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),{timeout:10000});
   await page.waitForTimeout(500);
   assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
+  await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),{timeout:5000});
 
   // Full map pauses the game, close returns to the pause dialog, Resume returns to play.
   await page.locator('#mapPanel').click();
