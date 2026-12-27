@@ -1,4 +1,4 @@
-const CACHE='lucknow-run-r10-full-model-slots';
+const CACHE='lucknow-run-r11-six-stage-campaign';
 const OPTIONAL_MODEL_KEYS=new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
 const CORE_FILES=[
  './','./index.html','./style.css','./game.js','./three.module.js',
