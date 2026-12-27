@@ -50,3 +50,5 @@ html,body{width:100vw;height:100%;min-height:100%;margin:0;overflow:hidden}
 .power.active:disabled{opacity:1;color:#f3fff7}
 .power.active small{color:#b9ffdc;font-weight:900}
 .power:disabled:not(.active){filter:saturate(.55)}
+
+.graphicsSetting{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px auto 12px;color:#f3d39b;font-size:10px;font-weight:800;letter-spacing:1.2px}.graphicsSetting select{appearance:none;background:#0b211b;color:#ffe0a3;border:1px solid #e6c68d88;border-radius:10px;padding:8px 13px;font:700 12px system-ui;outline:none}.graphicsSetting select:focus{border-color:#ffd27a}
