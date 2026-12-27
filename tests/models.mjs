@@ -34,7 +34,7 @@ for (const key of required) {
 const loader=fs.readFileSync(new URL('../asset-loader.js',import.meta.url),'utf8');
 const game=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8');
 assert.ok(loader.includes("stumble: 'fall'")&&loader.includes("catch: 'death'"));
-assert.ok(game.includes('hero.model.scale.y=slideT>0?.62:1'),'slide uses declared procedural crouch');
+assert.ok(game.includes('hero.model.scale.y=slideT>0?.82:1')&&game.includes('(hero.model?0:(slideT?.36:0))')&&game.includes('hero.model?1:(slideT?.78:1)'),'slide keeps rigged-model feet grounded and retains procedural crouch for fallback');
 assert.ok(loader.includes("if (requested === 'slide') return false"),'slide is not falsely claimed to be a GLB clip');
 const license=fs.readFileSync(new URL('CC0-LICENSE.txt',base),'utf8');
 assert.ok(license.includes('CC0 1.0 Universal'),'CC0 legal text bundled');
