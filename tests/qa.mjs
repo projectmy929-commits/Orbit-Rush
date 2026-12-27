@@ -100,7 +100,9 @@ assert.ok(game.includes('headlightMaterial') && game.includes('neonMaterial'), '
 assert.ok(game.includes('ACESFilmicToneMapping') && game.includes('shadowMap.enabled=true'));
 assert.ok(game.includes('adaptivePixelScale') && game.includes('fpsWindowTime') && game.includes('frameTimeAverage') && game.includes('q.pixel*adaptivePixelScale'), 'Adaptive pixel ratio and FPS/frame-time monitoring must be active');
 assert.ok(game.includes('MeshStandardMaterial') && game.includes('proceduralTexture') && game.includes('roadTexture') && game.includes('wallTexture'));
-assert.ok(game.includes('Fog(0x91b6a0,250,680)') && game.includes("camera.lookAt(THREE.MathUtils.clamp(safePlayerX*.08,-.2,.2),1.2,-2)"));
+assert.ok(game.includes('Fog(0x91b6a0,250,680)') && game.includes('camera.position.x=safePlayerX') && game.includes('camera.lookAt(safePlayerX,1.2,-2)'));
+assert.ok(game.includes('torso.position.y=0') && game.includes('hero.model.position.y=0'), 'Player model pivot and feet must stay on the road');
+assert.ok(game.includes('laneDirection=Math.sign') && game.includes('Math.sin(Math.min(1,laneMoveT/.15)*Math.PI)'), 'Lane transitions must include smooth directional lean');
 assert.ok(game.includes('setWeather()') && game.includes('weather=levelStartIndex'), 'Stage time/weather must be stage-specific, not random cycling');
 
 assert.ok(game.includes('setGameState') && game.includes("setGameState('crash')"));
