@@ -13,8 +13,8 @@ const required = [
   'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
-  'models/manifest.json','models/README.md','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
-  'tests/input.mjs','tests/save.mjs'
+  'models/manifest.json','models/README.md','models/CC0-LICENSE.txt','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
+  'tests/input.mjs','tests/save.mjs','tests/models.mjs'
 ];
 for (const path of required) exists(path);
 
