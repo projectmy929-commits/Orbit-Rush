@@ -1,75 +1,62 @@
-# Lucknow Run — Three.js PWA
+# Lucknow Run — Three.js mobile PWA
 
-Original, mobile-first 3D endless runner set across a simplified Lucknow landmark route. Characters, street facades, auto-rickshaws, e-rickshaws, carts, cows, coins, obstacles and sound cues are generated procedurally; no external models or image assets are used.
+An original portrait-first 3D runner through a simplified Lucknow route. Built with local Three.js r170 modules, procedural city props and characters, original Web Audio sound, a saved campaign, and an installable/offline-capable PWA.
 
-## Play / publish
-Upload the repository root to GitHub Pages (Settings → Pages → Deploy from branch → main → /root). Open the HTTPS site. Android Chrome: ⋮ → Install app / Add to Home screen. The first online load caches all app files including the local Three.js module for subsequent offline runs.
+## Play and install
+
+Open the GitHub Pages HTTPS site. In Android Chrome, use **⋮ → Install app / Add to Home screen**. The service worker precaches the local game shell and assets for later offline launches. The first installation still needs an online load.
 
 ## Controls
-Swipe left/right to change lanes, up to jump, down to slide. Double-tap for Rush (two uses, then 15-second recharge). Use the Shield and Magnet buttons. Desktop: arrow keys, Space to jump, R for Rush, P/Escape to pause.
 
-## Updated story and gameplay rules
+Swipe left/right to change lane, up to jump and down to slide. Double-tap to activate Rush. The map can be tapped to open the full route map and pause the run. Desktop: arrow keys, Space, R and P/Escape.
 
-- Story: Arjun finds a pen drive at Charbagh station containing evidence against a gang; Arjun, Meera and Kabir work to carry it to Gomti Nagar Police Station. The final cutscene confirms Bhura Bhai is arrested.
-- Short Hindi cutscenes appear at level start and at area transitions, each with a Skip button.
-- Campaign progression is split into seven 650 m area levels: Charbagh, Aminabad, Hazratganj, Rumi Darwaza, Bara Imambara, Chowk and Gomti Nagar. Each level has its own Hindi intro; the final Gomti Nagar level triggers the Bhura Bhai boss encounter and ending.
-- Character identities: Arjun (21, shirt/jeans/backpack, Rush), Meera (22, kurta/jeans/sneakers, Shield), Kabir (24, jacket/cargo/sneakers, Magnet). Distinct local rigged GLB slots are registered but no character GLB binaries are included yet.
-- Three visually configured gang profiles, a black-kurta Bhura Bhai boss profile, and a one-time 100-coin revive are wired into gameplay.
-- Speed starts at 12 m/s, accelerates by 0.25 m/s per run-second, and caps at 20/26/30 m/s for Easy/Normal/Hard. Obstacle rows have at least one open lane and are spaced by approximately speed × 1.1 + 0–5 m.
-- Cart/barrier require jump; hanging banner/bamboo require slide; cars/autos/cows require lane changes.
-- At each area fork, the left risky shortcut skips 90 m but adds hazards and a closer chase; the right main road is longer and safer. A direct vehicle collision ends the run; two ordinary collisions within five seconds trigger capture.
-- Score is distance in metres plus 10 points per coin. Lane movement targets a 150 ms transition; swipe threshold is 25 px with a 150 ms input buffer and a 300 ms double-tap Rush gesture.
-- Gameplay utilities are split into player.js, enemy.js, map.js, ui.js, save.js and object-pool.js; existing audio-system.js remains intact. Coin groups are pooled and the main loop remains delta-time based.
+## Six-stage Lucknow campaign
 
-## Features
-Easy / Normal / Hard, score and best score, coins and character unlocks, missions, three original character outfits, 3D procedural city traffic and pedestrians, cows, shops and stalls, day/evening/rain cycle, mini-map, goon runners and bike pursuer, main-road vs risky shortcut choices, sound cues, pause/restart and offline PWA.
+| Level | Route | Distance | Time / local setting |
+|---|---|---:|---|
+| 1 | Charbagh → Aminabad | 800 m | Morning — station, rickshaws and coolie trolleys |
+| 2 | Aminabad → Chowk | 1,000 m | Day — market crowd, vendor carts and clothes lines |
+| 3 | Chowk → Bara Imambara | 1,200 m | Noon — narrow lanes, chikan shops and cycles |
+| 4 | Bara Imambara → Hazratganj | 1,400 m | Evening — Rumi Darwaza and tongas |
+| 5 | Hazratganj → Gomti Nagar | 1,600 m | Night — shops, street lamps and cars |
+| 6 | Gomti Nagar → Police Station | 1,800 m | Rain — bridge, wet-road highlights and Bhura Bhai boss |
 
-## Map note
-Mini-map points use the approximate game coordinates specified for this build: Charbagh (26.831, 80.923), Aminabad (26.847, 80.928), Hazratganj (26.850, 80.949), Rumi Darwaza (26.861, 80.913), Bara Imambara (26.869, 80.913), Chowk (26.866, 80.907), and Gomti Nagar (26.850, 80.999). The police chowki is a fictional safe-zone point. The in-game roads are simplified and are not for navigation; the final police chowki is fictional.
+The six stages total 7,800 m. Each stage opens with a skippable Hindi story card. The one-time tutorial explains swipe, jump, slide, Rush and the route shortcut. Finishing the final story stage unlocks Endless Mode.
 
-## Local test
-Serve this directory over HTTP (not file://), e.g. python -m http.server 8000.
+## Route map
 
+The mini-map plots the supplied approximate coordinates for Charbagh (26.831, 80.923), Aminabad (26.847, 80.928), Chowk (26.866, 80.907), Bara Imambara (26.869, 80.913), Rumi Darwaza (26.861, 80.913), Hazratganj (26.850, 80.949), and Gomti Nagar (26.850, 80.999). It shows the runner, goon markers, a yellow safe-point marker and a dotted alternate shortcut. The fictional Gomti Nagar police-station endpoint is an approximate in-game point (26.852, 80.985). Roads are simplified and are not for real navigation.
 
-## Step 2 visual and map update
-- True viewport-edge full-screen canvas and larger tappable mini-map.
-- Tap the mini-map to pause and open the full-screen Lucknow route map.
-- Buildings and landmark facades are placed outside the road and footpath.
-- Reduced fog and adjusted camera pitch to show more of the road.
-- Added connected shoulder joints and hands to the hero/crowd models.
-- Shortcut alleys narrow lane spacing and spawn extra hazards; selected route is highlighted on the map.
-- Area scenes: Charbagh station and rickshaws, Aminabad/Chowk market stalls, Hazratganj white shops and lamps, Rumi Darwaza, Bara Imambara and Gomti-side bridge/water.
-- Reaching the police chowki displays “बच गए!” and unlocks the next level.
+## Shortcuts, obstacles and pursuers
 
+Each stage offers up to two route decisions. The game warns at 40 m; the left shortcut can be selected during the last 1.5 seconds before the fork. Missing the window keeps the runner on the main road without a penalty. A shortcut removes about 30% of the remaining route, temporarily narrows the road to two lanes, increases hazards and moves goons closer.
 
-## Step 3 — chase, boss and power systems
-- Three separate goons now chase behind the runner and blink red on both maps.
-- First collision causes a visible stumble, closes the chase gap and starts a five-second danger window; another collision during that window means caught.
-- The bike gives a generated two-tone horn warning before entering a lane.
-- A boss encounter begins near the end of the route and throws lane-targeted drums.
-- Rush has two charges, one-second dash and a 15-second recharge after both charges are used. The Rush hero gets a stronger dash.
-- Shield lasts five seconds with a 20-second recharge; the Shield hero gets a stronger duration.
-- Magnet lasts eight seconds with a 20-second recharge; the Magnet hero gets a stronger duration.
-- Power buttons show active/recharge timers and glow while active. Gameplay timers only tick while the run is active, so pause freezes them.
-- Added a 200-coin mission. Existing score, wallet, unlocked heroes, difficulties, controls, landmarks, shortcuts and PWA remain.
+Jump obstacles include carts, trolleys, barricades, potholes and drains. Slide obstacles include banners, bamboo and half-shutters. Autos, cars, buses, cows, tongas and cycles require lane changes. A biker warns with a horn and a 1.5-second visual alert. Obstacle rows reserve a safe lane.
 
+Goon runners begin about 10 m behind. A stumble starts a five-second capture window; a second collision during it means caught. A clean five seconds widens the gap again. The Hazratganj checkpoint stops the goon chase. In the final stage, Bhura Bhai warns with a lane shadow before throwing drums; pass him three times and the police catch him.
 
-## Step 3.1 fixes
-- Corrected the mini-map longitude projection to use the same 80.x longitude values as the supplied Lucknow coordinates.
-- If the five-second post-collision danger window expires without a second collision, the runner gets away from the immediate capture distance; a later chase can still catch up naturally.
+## Characters, powers and economy
 
+Arjun, Meera and Kabir retain their distinct intended outfits and signatures. All three can use all three power buttons. Arjun's Rush lasts 1.5 seconds; other runners get 1 second. Rush is 2× speed, ignores obstacle collisions while active, has two charges and recharges 15 seconds after both charges are spent. Shield lasts 5 seconds (8 for Meera) and recharges in 20 seconds. Magnet lasts 8 seconds (12 for Kabir) and recharges in 20 seconds. A score pickup doubles points for 10 seconds and restores one Rush charge.
 
-## Step 4 Part 5 — original audio, model loading and PWA QA
+Meera unlocks at 1,500 coins, Kabir at 3,000. Power upgrades cost 500, 1,000 and 2,000 coins, one tier at a time. Finishing a level without a stumble and using at least one shortcut earns three stars and 100 bonus coins. Wallet, best score, unlocked characters, level, stars, tutorial state, upgrades and settings are saved locally.
 
-- Original Web Audio adventure, chase, boss and victory music; synthesized crowd, market, traffic, rain, horn, footsteps and gameplay effects. Audio starts after the first Play gesture and supports pause/resume, volume and mute controls.
-- Startup loading panel reads each local app resource and reports file-stream progress. A failed required resource shows a retry action rather than starting an incomplete game.
-- Optional local GLB pipeline uses vendored Three.js r170 GLTFLoader and SkeletonUtils. AnimationMixer uses matching run/jump/slide/fall animation clips when a supplied GLB contains them.
-- Current `models/manifest.json` is intentionally empty. No third-party GLB has been bundled yet; all entities continue to use the original procedural fallback models.
-- Models go in `models/` as `hero.glb`, `goon.glb`, `bike.glb`, `auto.glb`, `car.glb`, `cow.glb`, `pedestrian.glb`, and `boss.glb`. After checking each model's current licence and recording its credit in `ASSET-CREDITS.md`, add its basename (without extension) to the manifest's `available` array.
-- The service worker precaches local code, audio, Three.js loader modules, icons, manifests and docs; declared optional local GLBs are cached on install when available.
-- PWA settings include 192×192 and 512×512 PNG icons and standalone display. Publish with GitHub Pages from `main / (root)`, then install from Android Chrome over HTTPS.
-- Automated checks: `npm run qa`. GitHub Actions workflow: `Lucknow Run QA`.
+## Graphics and performance
 
-### QA boundary
+The renderer uses PBR MeshStandardMaterials, ACES filmic tone mapping, directional shadows, procedural road/wall textures, stage-specific lighting, street-lamp glow, emissive shop signs and vehicle headlight details. The rain stage uses particle rain, glossy puddle highlights and splash particles. Puddles and wet-material sheen are not full planar/SSR reflections. Graphics quality has Low/Medium/High presets with mobile pixel-ratio and shadow-map caps; actual FPS still requires device profiling.
 
-Repository/CI checks do not replace an Android browser play test. Read [OFFLINE-TEST.md](./OFFLINE-TEST.md) for the explicit PASS and NOT TESTED scope. Real device audio, offline first-install/reload, GPU frame rate, touch feel, and live Pages deployment still require device/browser verification.
+## 3D model status — important
+
+The models/manifest.json intentionally has an empty available array. No genuine rigged GLB character files have been committed, so the game still uses procedural fallback people. The optional local GLTFLoader/AnimationMixer pipeline can load a valid GLB with animation clips, but it does not turn the fallback into a rigged human.
+
+A verified candidate source is Vinish.Dev's rigged people pack: it describes eight CC BY 4.0 GLB people with Idle, Walk and Run clips. Those binary files have not been downloaded or included here; their clothing does not fully match each Lucknow Run character brief. Do not count them as installed models. See [Asset Credits](./ASSET-CREDITS.md).
+
+## QA and publishing
+
+Run npm run qa with Node 20. GitHub Actions also checks JavaScript syntax and runs repository, route, input, save, PWA and GLB-manifest integrity tests. These automated checks are not a substitute for playing every level in a real browser.
+
+The latest code is on main. Use GitHub Pages from main / (root); check the Pages build-and-deployment run for the exact commit before calling a release live.
+
+## Test limitations
+
+No Samsung Galaxy M15 5G hardware test, Android Chrome touch session, real offline first-install/reload, or GPU frame-rate profiling has been performed from this development environment. OFFLINE-TEST.md records the manual offline test checklist.
