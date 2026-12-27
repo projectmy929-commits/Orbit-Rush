@@ -106,4 +106,14 @@ assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
 assert.ok(css.includes('.loadingScreen') && css.includes('#musicVolume'));
 assert.ok(css.includes('.loadingBar'));
 
+// A declared model must exist as a real GLB; never let an empty or fictional slot pass as installed.
+for (const name of modelManifest.available) exists('models/' + name + '.glb');
+assert.ok(modelManifest.available.length === 0 || modelManifest.available.every(name => allowedModels.has(name)), 'Only known, explicitly declared GLB models may be loaded');
+assert.ok(loader.includes("fetch('./models/manifest.json'"), 'Model manifest must be fetched before loading optional GLBs');
+assert.ok(loader.includes("status: 'fallback'"), 'Missing models must use an explicit fallback path');
+assert.ok(game.includes('new THREE.MeshStandardMaterial'), 'Environment materials must use PBR MeshStandardMaterial');
+assert.ok(game.includes('ACESFilmicToneMapping') && game.includes('shadowMap.enabled=true'), 'ACES tone mapping and shadow pipeline must remain enabled');
+assert.ok(game.includes('proceduralTexture(') && game.includes('roadTexture') && game.includes('wallTexture'), 'Road and wall textures must remain configured');
+assert.ok(game.includes('function setWeather()') && game.includes('weather%3') && game.includes('sun.intensity'), 'Day/sunset/night lighting states must remain configured');
+
 console.log('Lucknow Run QA PASS: required files, UI hooks, local modules, PWA manifests, audio/model integration and offline precache list.');
