@@ -139,7 +139,20 @@ function makeProceduralClips(model) {
     'Bip01 R Thigh': [[0.12,0,0], [0.08,0,0], [0.02,0,0], zero]
   }, { 'Bip01 Pelvis': [-0.16, -0.1, -0.03, 0] }, 0.72);
 
-  return Object.fromEntries([jump, slide, stumble, fall, caught, recovery].filter(Boolean).map(clip => [clip.name, clip]));
+  const turnLeft = once('turn_left', {
+    'Bip01 Spine': [zero, [0,-0.08,0.06], [0,-0.18,0.1], zero],
+    'Bip01 Spine1': [zero, [0,-0.1,0.04], [0,-0.2,0.08], zero],
+    'Bip01 L UpperArm': [zero, [0,0,-0.12], [0,0,-0.2], zero],
+    'Bip01 R UpperArm': [zero, [0,0,0.12], [0,0,0.2], zero]
+  });
+  const turnRight = once('turn_right', {
+    'Bip01 Spine': [zero, [0,0.08,-0.06], [0,0.18,-0.1], zero],
+    'Bip01 Spine1': [zero, [0,0.1,-0.04], [0,0.2,-0.08], zero],
+    'Bip01 L UpperArm': [zero, [0,0,0.12], [0,0,0.2], zero],
+    'Bip01 R UpperArm': [zero, [0,0,-0.12], [0,0,-0.2], zero]
+  });
+
+  return Object.fromEntries([jump, slide, stumble, fall, caught, recovery, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
 }
 
 export async function loadOptionalModels(onProgress = () => {}) {
