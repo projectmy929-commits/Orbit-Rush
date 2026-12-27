@@ -12,7 +12,7 @@ Swipe left/right to change lanes, up to jump, down to slide. Double-tap for Rush
 Easy / Normal / Hard, score and best score, coins and character unlocks, missions, three original character outfits, 3D procedural city traffic and pedestrians, cows, shops and stalls, day/evening/rain cycle, mini-map, goon runners and bike pursuer, main-road vs risky shortcut choices, sound cues, pause/restart and offline PWA.
 
 ## Map note
-Mini-map waypoints use approximate published coordinates for Charbagh (26.832343, 80.922989), Aminabad (26.8462576, 80.9263283), Chowk (26.863905, 80.902802), Rumi Darwaza (26.860556, 80.915833), Bara Imambara (26.8684472, 80.9127083), Hazratganj (26.8555511, 80.9429803), and Gomti Riverfront (26.8518687, 80.9713482). The in-game roads are simplified and are not for navigation; the final police chowki is fictional.
+Mini-map points use the approximate game coordinates specified for this build: Charbagh (26.831, 80.923), Aminabad (26.847, 80.928), Hazratganj (26.850, 80.949), Rumi Darwaza (26.861, 80.913), Bara Imambara (26.869, 80.913), Chowk (26.866, 80.907), and Gomti Nagar (26.850, 80.999). The police chowki is a fictional safe-zone point. The in-game roads are simplified and are not for navigation; the final police chowki is fictional.
 
 ## Local test
 Serve this directory over HTTP (not file://), e.g. python -m http.server 8000.
