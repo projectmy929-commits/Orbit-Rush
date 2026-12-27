@@ -8,6 +8,17 @@ Upload the repository root to GitHub Pages (Settings → Pages → Deploy from b
 ## Controls
 Swipe left/right to change lanes, up to jump, down to slide. Double-tap for Rush (two uses, then 15-second recharge). Use the Shield and Magnet buttons. Desktop: arrow keys, Space to jump, R for Rush, P/Escape to pause.
 
+## Updated story and gameplay rules
+
+- Story: Arjun finds a pen drive at Charbagh station containing evidence against a gang; Arjun, Meera and Kabir work to carry it to Gomti Nagar Police Station. The final cutscene confirms Bhura Bhai is arrested.
+- Short Hindi cutscenes appear at level start and at area transitions, each with a Skip button.
+- Character identities: Arjun (21, shirt/jeans/backpack, Rush), Meera (22, kurta/jeans/sneakers, Shield), Kabir (24, jacket/cargo/sneakers, Magnet). Distinct local rigged GLB slots are registered but no character GLB binaries are included yet.
+- Three visually configured gang profiles, a black-kurta Bhura Bhai boss profile, and a one-time 100-coin revive are wired into gameplay.
+- Speed starts at 12 m/s, accelerates by 0.25 m/s per run-second, and caps at 20/26/30 m/s for Easy/Normal/Hard. Obstacle rows have at least one open lane and are spaced by approximately speed × 1.1 + 0–5 m.
+- Cart/barrier require jump; hanging banner/bamboo require slide; cars/autos/cows require lane changes. A direct vehicle collision ends the run; two ordinary collisions within five seconds trigger capture.
+- Score is distance in metres plus 10 points per coin. Lane movement targets a 150 ms transition; swipe threshold is 25 px with a 150 ms input buffer and a 300 ms double-tap Rush gesture.
+- Gameplay utilities are split into player.js, enemy.js, map.js, ui.js, save.js and object-pool.js; existing audio-system.js remains intact. Coin groups are pooled and the main loop remains delta-time based.
+
 ## Features
 Easy / Normal / Hard, score and best score, coins and character unlocks, missions, three original character outfits, 3D procedural city traffic and pedestrians, cows, shops and stalls, day/evening/rain cycle, mini-map, goon runners and bike pursuer, main-road vs risky shortcut choices, sound cues, pause/restart and offline PWA.
 

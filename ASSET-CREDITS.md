@@ -24,6 +24,10 @@ These are possible additions only. They have not been downloaded into `models/` 
 
 Poly Haven states that its assets are CC0, usable commercially, need no attribution, and may be redistributed. The individual Street Lamp 01 and Covered Car pages list GLTF downloads and CC0. The Sketchfab cow page lists embedded-texture GLB and CC Attribution. Re-check the exact download page and licence at the time of download.
 
+## Character model files still required (NOT bundled)
+
+The following requested realistic, rigged human models are not yet available in this repository: arjun.glb, meera.glb, kabir.glb, goon-1.glb, goon-2.glb, goon-3.glb, boss-bhura.glb, and bike-rider.glb. No model is marked as available in models/manifest.json. Existing gameplay uses stylized procedural fallback geometry until genuine licensed models are added. Do not treat the fallback as final character art.
+
 ## Required local filenames
 
 Put only reviewed, licensed files in `models/`:

@@ -1,4 +1,25 @@
 {
   "available": [],
-  "note": "Add only license-verified GLB basenames here: hero, goon, bike, auto, car, cow, pedestrian, boss."
+  "note": "No rigged human GLB files are bundled yet. Add only license-verified files matching these optional model slots.",
+  "slots": [
+    "arjun",
+    "meera",
+    "kabir",
+    "goon-1",
+    "goon-2",
+    "goon-3",
+    "boss-bhura",
+    "bike-rider",
+    "bike",
+    "auto",
+    "car",
+    "cow",
+    "pedestrian"
+  ],
+  "expectedRigAnimations": [
+    "run",
+    "jump",
+    "slide",
+    "fall"
+  ]
 }

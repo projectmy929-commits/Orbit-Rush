@@ -2,7 +2,7 @@ import * as THREE from './three.module.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { clone as cloneSkeleton } from './SkeletonUtils.js';
 
-export const MODEL_KEYS = ['hero','goon','bike','auto','car','cow','pedestrian','boss'];
+export const MODEL_KEYS = ['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider'];
 const originals = new Map();
 const active = new Set();
 const loader = new GLTFLoader();
