@@ -64,7 +64,7 @@ assert.ok(loader.includes("setMeshoptDecoder(MeshoptDecoder)")&&loader.includes(
 assert.ok(decoder.includes('export { MeshoptDecoder }'),'Meshopt decoder must expose its ES module export');
 assert.ok(loader.includes('manifest.animations?.[gender]?.file')&&loader.includes('stripRootTravel'),'Manifest-declared male/female animation sets must be loaded and root travel stripped');
 for(const state of ['jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']) assert.ok(loader.includes("'" + state + "'")||loader.includes(state),'Missing procedural animation state: '+state);
-assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery':'run'"),'Gameplay must select the real/procedural state machine');
+assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery'")&&game.includes("laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right'):'run'"),'Gameplay must select the real/procedural state machine including lane turns');
 assert.ok(game.includes('getModelDebugInfo')&&game.includes('__LUCKNOW_QA_ANIMATE__'),'Browser QA must inspect model and animation state');
 const msLicense=fs.readFileSync(new URL('LICENSE-ROCKETBOX.md',base),'utf8');
 assert.ok(msLicense.includes('MIT License')&&msLicense.includes('Copyright (c) 2020 Microsoft'));
