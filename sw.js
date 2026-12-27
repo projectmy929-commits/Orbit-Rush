@@ -1,1 +1,49 @@
-const CACHE='lucknow-run-r7-step4-graphics';const FILES=['./','./index.html','./style.css','./game.js','./three.module.js','./manifest.webmanifest','./lucknow-run-icon.svg'];self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)));self.skipWaiting();});self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(a=>Promise.all(a.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim();});self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(v=>{if(v.ok&&new URL(e.request.url).origin===location.origin)caches.open(CACHE).then(c=>c.put(e.request,v.clone()));return v;}).catch(()=>caches.match('./index.html'))));});
+const CACHE='lucknow-run-r8-step4-part5-audio-models';
+const CORE_FILES=[
+ './','./index.html','./style.css','./game.js','./three.module.js',
+ './audio-system.js','./asset-loader.js','./GLTFLoader.js',
+ './BufferGeometryUtils.js','./SkeletonUtils.js',
+ './manifest.webmanifest','./sw.js','./lucknow-run-icon.svg',
+ './icon-192.png','./icon-512.png','./models/manifest.json','./models/README.md',
+ './README.md','./ASSET-CREDITS.md','./OFFLINE-TEST.md'
+];
+async function cacheRequiredFiles(){
+ const cache=await caches.open(CACHE);
+ for(const path of CORE_FILES){
+  const response=await fetch(path,{cache:'reload'});
+  if(!response.ok)throw new Error('Required offline file failed: '+path+' (HTTP '+response.status+')');
+  await cache.put(path,response.clone());
+ }
+ // Optional GLBs are cached only when declared in the local manifest and successfully fetched.
+ try{
+  const manifest=await cache.match('./models/manifest.json');
+  const data=manifest?await manifest.json():{available:[]};
+  const names=Array.isArray(data.available)?data.available:[];
+  for(const name of names){
+   if(!/^(hero|goon|bike|auto|car|cow|pedestrian|boss)$/.test(name))continue;
+   try{const path='./models/'+name+'.glb';const response=await fetch(path,{cache:'reload'});if(response.ok)await cache.put(path,response.clone());}
+   catch(error){console.warn('[Lucknow Run] Optional model not cached:',name,error);}
+  }
+ }catch(error){console.warn('[Lucknow Run] Optional model manifest unavailable:',error);}
+}
+self.addEventListener('install',event=>{event.waitUntil((async()=>{await cacheRequiredFiles();await self.skipWaiting();})());});
+self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith('lucknow-run-')&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})());});
+self.addEventListener('fetch',event=>{
+ const request=event.request;
+ if(request.method!=='GET'||new URL(request.url).origin!==self.location.origin)return;
+ event.respondWith((async()=>{
+  const cached=await caches.match(request);
+  if(cached)return cached;
+  try{
+   const response=await fetch(request);
+   if(response.ok){const cache=await caches.open(CACHE);await cache.put(request,response.clone());}
+   return response;
+  }catch(error){
+   if(request.mode==='navigate'){
+    const fallback=await caches.match('./index.html');
+    if(fallback)return fallback;
+   }
+   return new Response('Lucknow Run: यह फाइल अभी offline cache में उपलब्ध नहीं है।',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+  }
+ })());
+});
