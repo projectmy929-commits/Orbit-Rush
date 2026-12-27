@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const contentTypes = {
+  '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
+  '.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
+  '.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json',
+  '.svg':'image/svg+xml','.png':'image/png','.glb':'model/gltf-binary',
+  '.txt':'text/plain; charset=utf-8'
+};
+const server = http.createServer((req,res)=>{
+  try{
+    const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+    const relative=pathname==='/'?'index.html':pathname.replace(/^\/+/, '');
+    const file=path.resolve(root,relative);
+    if(!file.startsWith(root+path.sep)&&file!==path.join(root,'index.html')){res.writeHead(403);res.end('Forbidden');return;}
+    if(!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end('Not found: '+relative);return;}
+    res.writeHead(200,{'Content-Type':contentTypes[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
+    fs.createReadStream(file).pipe(res);
+  }catch(error){res.writeHead(500);res.end(String(error));}
+});
+await new Promise(resolve=>server.listen(4188,'127.0.0.1',resolve));
+
+let browser;
+try{
+  browser=await chromium.launch({headless:true,args:[
+    '--no-sandbox','--enable-webgl','--ignore-gpu-blocklist',
+    '--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'
+  ]});
+  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'allow'});
+  const page=await context.newPage();
+  const pageErrors=[],consoleErrors=[];
+  page.on('pageerror',error=>pageErrors.push(error.message));
+  page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
+
+  await page.goto('http://127.0.0.1:4188/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
+  await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
+  const modelStatus=await page.evaluate(async()=>{
+    const keys=['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
+    const result=[];
+    for(const key of keys){
+      const response=await fetch('./models/'+key+'.glb');
+      if(!response.ok){result.push({key,ok:false,status:response.status});continue;}
+      const bytes=new Uint8Array(await response.arrayBuffer());
+      result.push({key,ok:String.fromCharCode(...bytes.slice(0,4))==='glTF'&&bytes[4]===2&&new DataView(bytes.buffer).getUint32(8,true)===bytes.length,status:response.status,bytes:bytes.length});
+    }
+    return result;
+  });
+  assert.ok(modelStatus.every(item=>item.ok),'All eight same-origin GLB files must be served as valid GLB v2 binaries');
+  const swState=await page.evaluate(async()=>{
+    const registration=await navigator.serviceWorker.ready;
+    const cacheNames=await caches.keys();
+    const cacheName=cacheNames.find(name=>name==='lucknow-run-r12-rigged-cc0-characters');
+    if(!cacheName)return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName:null,modelKeys:[]};
+    const keys=await (await caches.open(cacheName)).keys();
+    return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName,modelKeys:keys.map(request=>new URL(request.url).pathname).filter(path=>path.endsWith('.glb'))};
+  });
+  assert.equal(swState.active,'activated','Service worker should be active');
+  assert.equal(swState.controlled,true,'Page should be controlled by the service worker');
+  assert.ok(swState.modelKeys.length>=8,'All declared GLB models should be in the offline cache');
+
+  // Start the real game; skip the first-time tutorial and Level 1 intro.
+  await page.locator('#start').click();
+  const skip=page.locator('[data-cutscene-skip]');
+  if(await skip.isVisible().catch(()=>false))await skip.click();
+  if(await skip.isVisible().catch(()=>false))await skip.click();
+  await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),{timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),{timeout:10000});
+  await page.waitForTimeout(500);
+  assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
+
+  // Full map pauses the game, close returns to the pause dialog, Resume returns to play.
+  await page.locator('#mapPanel').click();
+  await page.waitForSelector('#mapOverlay:not(.hidden)',{timeout:5000});
+  await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
+  await page.locator('#mapCloseBtn').click();
+  await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
+  await page.locator('#resumeBtn').click();
+  await page.waitForSelector('#pause.hidden',{timeout:5000});
+
+  // Exercise the three in-game power buttons and timers.
+  await page.locator('#rushBtn').click();
+  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),{timeout:3000});
+  await page.locator('#shieldBtn').click();
+  await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),{timeout:3000});
+  await page.locator('#magnetBtn').click();
+  await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),{timeout:3000});
+
+  await page.locator('#pauseBtn').click();
+  await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
+  await page.locator('#resumeBtn').click();
+  await page.waitForSelector('#pause.hidden',{timeout:5000});
+  await page.locator('#pauseBtn').click();
+  await page.locator('#pauseHome').click();
+  await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
+
+  // Check graphics preset changes and persisted preference.
+  for(const quality of ['low','medium','high'])await page.locator('#graphicsQuality').selectOption(quality);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(saved.settings?.graphics,'high','Graphics quality selection must persist');
+
+  // Offline reload: all models should already be served from the active SW cache.
+  const cdp=await context.newCDPSession(page);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+  await page.reload({waitUntil:'domcontentloaded',timeout:30000});
+  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
+  await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
+  const offlineModels=await page.evaluate(async()=>{
+    const keys=['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
+    const result=[];
+    for(const key of keys){const response=await fetch('./models/'+key+'.glb');result.push({key,ok:response.ok,status:response.status});}
+    return result;
+  });
+  assert.ok(offlineModels.every(item=>item.ok),'All eight model GLBs must load through the service-worker cache offline');
+  await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+
+  assert.equal(pageErrors.length,0,'No uncaught page errors: '+pageErrors.join(' | '));
+  console.log('Browser QA PASS: mobile viewport startup, GLB fetch, SW precache, tutorial/Level 1, full-map pause, map close/resume, Rush/Shield/Magnet timers, pause/home, graphics presets/save and offline reload.');
+  console.log('GLB checks:',JSON.stringify(modelStatus));
+  console.log('SW cache:',JSON.stringify(swState));
+  console.log('Offline GLB reload:',JSON.stringify(offlineModels));
+  console.log('Page errors:',JSON.stringify(pageErrors));
+  console.log('Console errors:',JSON.stringify(consoleErrors));
+  await context.close();
+}catch(error){
+  console.error('Browser QA FAILED:',error.stack||error);
+  if(browser)await browser.close();
+  server.close();
+  process.exitCode=1;
+}finally{
+  if(browser)await browser.close();
+  server.close();
+}
