@@ -1,25 +1,269 @@
 {
-  "available": [],
-  "note": "No rigged human GLB files are bundled yet. Add only license-verified files matching these optional model slots.",
-  "slots": [
+  "schemaVersion": 1,
+  "available": [
     "arjun",
     "meera",
     "kabir",
     "goon-1",
     "goon-2",
     "goon-3",
-    "boss-bhura",
     "bike-rider",
-    "bike",
-    "auto",
-    "car",
-    "cow",
-    "pedestrian"
+    "boss-bhura"
   ],
-  "expectedRigAnimations": [
+  "note": "Eight real GLB v2 files are bundled and validated. These are stylized blocky CC0 characters, not photorealistic Lucknow outfits. Role tints are applied at runtime.",
+  "creator": "Vuena",
+  "sourceRepository": "https://github.com/Vuena/free-low-poly-characters-cc0",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "rig": {
+    "type": "humanoid",
+    "jointCount": 22,
+    "meshCount": 1,
+    "textureImagesEmbedded": true
+  },
+  "clips": [
+    "idle",
+    "walk",
     "run",
     "jump",
-    "slide",
-    "fall"
+    "fall",
+    "wave",
+    "punch",
+    "death",
+    "cheer",
+    "dance"
+  ],
+  "runtimeStates": {
+    "run": "run",
+    "jump": "jump",
+    "slide": "procedural crouch transform with run clip continuing; no source slide clip",
+    "stumble": "fall",
+    "catch": "death"
+  },
+  "files": [
+    {
+      "key": "arjun",
+      "file": "arjun.glb",
+      "source": "GLB/blocky_01_hero.glb",
+      "character": "Hero",
+      "license": "CC0-1.0",
+      "creator": "Vuena",
+      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_01_hero.glb",
+      "verified": {
+        "glbVersion": 2,
+        "skins": 1,
+        "joints": 22,
+        "meshes": 1,
+        "embeddedImages": 2,
+        "clips": [
+          "idle",
+          "walk",
+          "run",
+          "jump",
+          "fall",
+          "wave",
+          "punch",
+          "death",
+          "cheer",
+          "dance"
+        ]
+      }
+    },
+    {
+      "key": "meera",
+      "file": "meera.glb",
+      "source": "GLB/blocky_19_princess.glb",
+      "character": "Princess",
+      "license": "CC0-1.0",
+      "creator": "Vuena",
+      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_19_princess.glb",
+      "verified": {
+        "glbVersion": 2,
+        "skins": 1,
+        "joints": 22,
+        "meshes": 1,
+        "embeddedImages": 2,
+        "clips": [
+          "idle",
+          "walk",
+          "run",
+          "jump",
+          "fall",
+          "wave",
+          "punch",
+          "death",
+          "cheer",
+          "dance"
+        ]
+      }
+    },
+    {
+      "key": "kabir",
+      "file": "kabir.glb",
+      "source": "GLB/blocky_06_pirate.glb",
+      "character": "Pirate",
+      "license": "CC0-1.0",
+      "creator": "Vuena",
+      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_06_pirate.glb",
+      "verified": {
+        "glbVersion": 2,
+        "skins": 1,
+        "joints": 22,
+        "meshes": 1,
+        "embeddedImages": 2,
+        "clips": [
+          "idle",
+          "walk",
+          "run",
+          "jump",
+          "fall",
+          "wave",
+          "punch",
+          "death",
+          "cheer",
+          "dance"
+        ]
+      }
+    },
+    {
+      "key": "goon-1",
+      "file": "goon-1.glb",
+      "source": "GLB/blocky_03_knight.glb",
+      "character": "Knight",
+      "license": "CC0-1.0",
+      "creator": "Vuena",
+      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_03_knight.glb",
+      "verified": {
+        "glbVersion": 2,
+        "skins": 1,
+        "joints": 22,
+        "meshes": 1,
+        "embeddedImages": 2,
+        "clips": [
+          "idle",
+          "walk",
+          "run",
+          "jump",
+          "fall",
+          "wave",
+          "punch",
+          "death",
+          "cheer",
+          "dance"
+        ]
+      }
+    },
+    {
+      "key": "goon-2",
+      "file": "goon-2.glb",
+      "source": "GLB/blocky_05_wizard.glb",
+      "character": "Wizard",
+      "license": "CC0-1.0",
+      "creator": "Vuena",
+      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_05_wizard.glb",
+      "verified": {
+        "glbVersion": 2,
+        "skins": 1,
+        "joints": 22,
+        "meshes": 1,
+        "embeddedImages": 2,
+        "clips": [
+          "idle",
+          "walk",
+          "run",
+          "jump",
+          "fall",
+          "wave",
+          "punch",
+          "death",
+          "cheer",
+          "dance"
+        ]
+      }
+    },
+    {
+      "key": "goon-3",
+      "file": "goon-3.glb",
+      "source": "GLB/blocky_09_zombie.glb",
+      "character": "Zombie",
+      "license": "CC0-1.0",
+      "creator": "Vuena",
+      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_09_zombie.glb",
+      "verified": {
+        "glbVersion": 2,
+        "skins": 1,
+        "joints": 22,
+        "meshes": 1,
+        "embeddedImages": 2,
+        "clips": [
+          "idle",
+          "walk",
+          "run",
+          "jump",
+          "fall",
+          "wave",
+          "punch",
+          "death",
+          "cheer",
+          "dance"
+        ]
+      }
+    },
+    {
+      "key": "bike-rider",
+      "file": "bike-rider.glb",
+      "source": "GLB/blocky_07_astronaut.glb",
+      "character": "Astronaut",
+      "license": "CC0-1.0",
+      "creator": "Vuena",
+      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_07_astronaut.glb",
+      "verified": {
+        "glbVersion": 2,
+        "skins": 1,
+        "joints": 22,
+        "meshes": 1,
+        "embeddedImages": 2,
+        "clips": [
+          "idle",
+          "walk",
+          "run",
+          "jump",
+          "fall",
+          "wave",
+          "punch",
+          "death",
+          "cheer",
+          "dance"
+        ]
+      }
+    },
+    {
+      "key": "boss-bhura",
+      "file": "boss-bhura.glb",
+      "source": "GLB/blocky_08_robot.glb",
+      "character": "Robot",
+      "license": "CC0-1.0",
+      "creator": "Vuena",
+      "sourceUrl": "https://github.com/Vuena/free-low-poly-characters-cc0/blob/main/GLB/blocky_08_robot.glb",
+      "verified": {
+        "glbVersion": 2,
+        "skins": 1,
+        "joints": 22,
+        "meshes": 1,
+        "embeddedImages": 2,
+        "clips": [
+          "idle",
+          "walk",
+          "run",
+          "jump",
+          "fall",
+          "wave",
+          "punch",
+          "death",
+          "cheer",
+          "dance"
+        ]
+      }
+    }
   ]
 }
