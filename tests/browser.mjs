@@ -106,6 +106,29 @@ try{
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
   assert.equal(saved.settings?.graphics,'high','Graphics quality selection must persist');
 
+  // Load each saved campaign level directly and verify its own localized intro appears.
+  const levelMoods=['सुबह','दिन','दोपहर','शाम','रात','बारिश'];
+  for(let level=1;level<=6;level++){
+    await page.evaluate(level=>{
+      const save=JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}');
+      save.level=level;save.tutorialSeen=true;
+      localStorage.setItem('lucknow-run-v1',JSON.stringify(save));
+    },level);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
+    await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
+    await page.locator('#start').click();
+    await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
+    const subtitle=await page.locator('[data-cutscene-subtitle]').textContent();
+    assert.ok(subtitle.includes(levelMoods[level-1]),'Level '+level+' should show its correct authored mood, got: '+subtitle);
+    await page.locator('[data-cutscene-skip]').click();
+    await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),{timeout:10000});
+    await page.locator('#pauseBtn').click();
+    await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
+    await page.locator('#pauseHome').click();
+    await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
+  }
+
   // Offline reload: all models should already be served from the active SW cache.
   const cdp=await context.newCDPSession(page);
   await cdp.send('Network.enable');
