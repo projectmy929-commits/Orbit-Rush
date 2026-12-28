@@ -123,6 +123,359 @@ function addCargoPocket(parentBone, endVector, material, name, radius) {
   return mesh;
 }
 
+
+function makeFabricTexture(base, fibre, seed, denim = false) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context unavailable for outfit fabric texture');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 512, 512);
+  let state = seed >>> 0;
+  const random = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  for (let i = 0; i < 6200; i++) {
+    const x = Math.floor(random() * 512);
+    const y = Math.floor(random() * 512);
+    const alpha = 0.025 + random() * (denim ? 0.075 : 0.045);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = fibre;
+    ctx.lineWidth = denim ? 1.4 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (denim ? 3 : 1), y + (denim ? 5 : 2));
+    ctx.stroke();
+  }
+  if (denim) {
+    ctx.globalAlpha = 0.12;
+    ctx.strokeStyle = '#d5e1e6';
+    ctx.lineWidth = 3;
+    for (let y = 28; y < 512; y += 62) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(512, y + 8);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 2);
+  texture.anisotropy = Math.min(4, 8);
+  return texture;
+}
+
+function makeSkullPrintTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D context unavailable for skull print');
+  ctx.clearRect(0, 0, 512, 512);
+  ctx.fillStyle = '#f4f2ec';
+  ctx.beginPath();
+  ctx.ellipse(256, 205, 145, 154, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(148, 292);
+  ctx.quadraticCurveTo(256, 344, 364, 292);
+  ctx.lineTo(346, 390);
+  ctx.quadraticCurveTo(256, 433, 166, 390);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#111214';
+  ctx.beginPath();
+  ctx.ellipse(194, 220, 52, 64, -0.14, 0, Math.PI * 2);
+  ctx.ellipse(318, 220, 52, 64, 0.14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(256, 267);
+  ctx.lineTo(226, 315);
+  ctx.lineTo(286, 315);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(182, 356, 148, 30);
+  ctx.fillStyle = '#f4f2ec';
+  for (let x = 198; x <= 310; x += 28) ctx.fillRect(x, 350, 8, 44);
+  ctx.fillStyle = '#111214';
+  ctx.fillRect(0, 0, 28, 512);
+  ctx.fillRect(484, 0, 28, 512);
+  ctx.fillRect(0, 0, 512, 24);
+  ctx.fillRect(0, 488, 512, 24);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = Math.min(4, 8);
+  return texture;
+}
+
+function addStreetSegment(parentBone, endVector, material, name, radiusStart, radiusEnd, depthScale = 0.9, widthScale = 1) {
+  const length = endVector.length();
+  if (!Number.isFinite(length) || length < 0.025) return null;
+  const geometry = new THREE.CylinderGeometry(radiusEnd, radiusStart, length + 0.035, 28, 8, false);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  mesh.position.copy(endVector).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), endVector.clone().normalize());
+  // CylinderGeometry's local X/Z axes become the depth/width of the garment cross-section.
+  mesh.scale.set(depthScale, 1, widthScale);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData.isCharacterOutfitMesh = true;
+  parentBone.add(mesh);
+  return mesh;
+}
+
+function addStreetCuff(parentBone, endVector, material, name, radius) {
+  const length = endVector.length();
+  if (length < 0.025) return null;
+  const geometry = new THREE.CylinderGeometry(radius * 0.99, radius * 1.01, 0.035, 24, 1, true);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  mesh.position.copy(endVector).multiplyScalar(0.92);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), endVector.clone().normalize());
+  mesh.scale.set(0.9, 1, 1);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData.isCharacterOutfitMesh = true;
+  parentBone.add(mesh);
+  return mesh;
+}
+
+function makePrintPlane(name, texture, width, height, outwardSign) {
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    transparent: true,
+    alphaTest: 0.025,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    toneMapped: false
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+  mesh.name = name;
+  mesh.renderOrder = 3;
+  mesh.userData.isCharacterOutfitMesh = true;
+  const xAxis = new THREE.Vector3(0, 0, outwardSign < 0 ? -1 : 1);
+  const yAxis = new THREE.Vector3(1, 0, 0);
+  const zAxis = new THREE.Vector3(0, outwardSign, 0);
+  const basis = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+  mesh.quaternion.setFromRotationMatrix(basis);
+  return mesh;
+}
+
+function addArjunStreetwear(bones, key) {
+  const bone = name => bones.get(CANONICAL(name)) || null;
+  const ownedMaterials = [];
+  const ownedTextures = [];
+  const meshes = [];
+  const keep = mesh => { if (mesh) meshes.push(mesh); return mesh; };
+  const ownTexture = texture => { ownedTextures.push(texture); return texture; };
+
+  const teeTexture = ownTexture(makeFabricTexture('#111214', '#777b80', 31));
+  const denimTexture = ownTexture(makeFabricTexture('#739bc4', '#d4e1ed', 73, true));
+  const tee = new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: teeTexture, roughness: 0.94, metalness: 0.01,
+    bumpMap: teeTexture, bumpScale: 0.012, side: THREE.DoubleSide
+  });
+  tee.name = 'Arjun oversized black cotton T-shirt';
+  const denim = new THREE.MeshStandardMaterial({
+    color: 0xffffff, map: denimTexture, roughness: 0.96, metalness: 0,
+    bumpMap: denimTexture, bumpScale: 0.022, side: THREE.DoubleSide
+  });
+  denim.name = 'Arjun faded light-blue washed denim';
+  const black = makeFabricMaterial(0x101113, 'Arjun black T-shirt trim');
+  const white = new THREE.MeshStandardMaterial({ color: 0xf5f4ef, roughness: 0.76, metalness: 0.02 });
+  white.name = 'Arjun white leather sneaker';
+  const soleMaterial = new THREE.MeshStandardMaterial({ color: 0xe8e7e0, roughness: 0.9 });
+  const silver = new THREE.MeshStandardMaterial({ color: 0xb9c0c8, roughness: 0.23, metalness: 0.86 });
+  const watchBlack = new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.32, metalness: 0.28 });
+  ownedMaterials.push(tee, denim, black, white, soleMaterial, silver, watchBlack);
+
+  // Oversized cotton tee: four fitted-but-loose torso panels and short, broad sleeves.
+  const torso = [
+    ['Bip01 Pelvis', 'Bip01 Spine', 0.205, 0.205],
+    ['Bip01 Spine', 'Bip01 Spine1', 0.205, 0.211],
+    ['Bip01 Spine1', 'Bip01 Spine2', 0.211, 0.205],
+    ['Bip01 Spine2', 'Bip01 Neck', 0.205, 0.176]
+  ];
+  for (let i = 0; i < torso.length; i++) {
+    const [fromName, toName, r0, r1] = torso[i];
+    const from = bone(fromName), to = bone(toName);
+    if (!from || !to) continue;
+    keep(addStreetSegment(from, to.position.clone(), tee,
+      'outfit-arjun-oversized-tee-torso-' + i, r0, r1, 0.9, 1.08));
+  }
+  const pelvis = bone('Bip01 Pelvis'), spine = bone('Bip01 Spine');
+  if (pelvis && spine) {
+    keep(addStreetCuff(pelvis, spine.position.clone(), black,
+      'outfit-arjun-tee-bottom-hem', 0.203));
+  }
+  for (const side of ['L', 'R']) {
+    const upper = bone('Bip01 ' + side + ' UpperArm');
+    const forearm = bone('Bip01 ' + side + ' Forearm');
+    if (upper && forearm) {
+      const shortSleeve = forearm.position.clone().multiplyScalar(0.53);
+      keep(addStreetSegment(upper, shortSleeve, tee,
+        'outfit-arjun-half-sleeve-' + side, 0.103, 0.087, 0.93, 1.02));
+      keep(addStreetCuff(upper, shortSleeve, black,
+        'outfit-arjun-sleeve-hem-' + side, 0.087));
+    }
+  }
+
+  // Large back print and compact front chest mark are flat print planes over the cloth surface.
+  const spine1 = bone('Bip01 Spine1');
+  const spine2 = bone('Bip01 Spine2');
+  const skullTexture = ownTexture(makeSkullPrintTexture());
+  if (spine1) {
+    const skull = makePrintPlane('outfit-arjun-large-white-skull-back-print', skullTexture, 0.255, 0.285, -1);
+    skull.position.set(0.025, -0.153, 0);
+    spine1.add(skull);
+    keep(skull);
+  }
+  if (spine2) {
+    const chestCanvas = document.createElement('canvas');
+    chestCanvas.width = chestCanvas.height = 256;
+    const ctx = chestCanvas.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, 256, 256);
+      ctx.fillStyle = '#f3f2ed';
+      ctx.font = 'bold 92px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('LR', 128, 132);
+    }
+    const chestTexture = ownTexture(new THREE.CanvasTexture(chestCanvas));
+    chestTexture.colorSpace = THREE.SRGBColorSpace;
+    const mark = makePrintPlane('outfit-arjun-small-front-chest-mark', chestTexture, 0.07, 0.045, 1);
+    mark.position.set(-0.025, 0.166, 0);
+    spine2.add(mark);
+    keep(mark);
+  }
+
+  // Loose washed denim jeans: wider thigh/calf panels, stitched hems and front utility pockets.
+  for (const side of ['L', 'R']) {
+    const thigh = bone('Bip01 ' + side + ' Thigh');
+    const calf = bone('Bip01 ' + side + ' Calf');
+    const foot = bone('Bip01 ' + side + ' Foot');
+    if (thigh && calf) {
+      const legVector = calf.position.clone();
+      keep(addStreetSegment(thigh, legVector, denim,
+        'outfit-arjun-baggy-jeans-' + side + '-thigh', 0.148, 0.137, 0.9, 1.12));
+      keep(addStreetCuff(thigh, legVector, black,
+        'outfit-arjun-jeans-thigh-seam-' + side, 0.139));
+      const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.095, 0.025), denim);
+      pocket.name = 'outfit-arjun-denim-front-pocket-' + side;
+      pocket.position.copy(legVector).multiplyScalar(0.42);
+      pocket.position.y += 0.075;
+      pocket.position.z += side === 'L' ? -0.105 : 0.105;
+      pocket.castShadow = true;
+      pocket.receiveShadow = true;
+      pocket.userData.isCharacterOutfitMesh = true;
+      thigh.add(pocket);
+      keep(pocket);
+    }
+    if (calf && foot) {
+      const calfVector = foot.position.clone();
+      keep(addStreetSegment(calf, calfVector, denim,
+        'outfit-arjun-baggy-jeans-' + side + '-calf', 0.137, 0.111, 0.88, 1.1));
+      keep(addStreetCuff(calf, calfVector, denim,
+        'outfit-arjun-wide-jeans-ankle-hem-' + side, 0.112));
+    }
+  }
+
+  // Chunky white trainers follow the foot/toe bones; the sculpted toe and rubber sole stay separate.
+  for (const side of ['L', 'R']) {
+    const foot = bone('Bip01 ' + side + ' Foot');
+    const toe = bone('Bip01 ' + side + ' Toe0');
+    if (!foot || !toe) continue;
+    const toeVector = toe.position.clone();
+    const direction = toeVector.clone().normalize();
+    const shoeGroup = new THREE.Group();
+    shoeGroup.name = 'outfit-arjun-white-trainer-' + side;
+    shoeGroup.position.copy(toeVector).multiplyScalar(0.48);
+    shoeGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
+    foot.add(shoeGroup);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.34, 0.045), soleMaterial);
+    sole.name = 'outfit-arjun-trainer-rubber-sole-' + side;
+    sole.position.z = -0.045;
+    sole.castShadow = true;
+    sole.receiveShadow = true;
+    shoeGroup.add(sole);
+    const upperShoe = new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.31, 0.105), white);
+    upperShoe.name = 'outfit-arjun-trainer-upper-' + side;
+    upperShoe.position.z = 0.012;
+    upperShoe.castShadow = true;
+    upperShoe.receiveShadow = true;
+    shoeGroup.add(upperShoe);
+    const toeCap = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), white);
+    toeCap.name = 'outfit-arjun-trainer-toe-cap-' + side;
+    toeCap.scale.set(0.9, 1.05, 0.62);
+    toeCap.position.y = 0.13;
+    toeCap.position.z = 0.02;
+    toeCap.castShadow = true;
+    shoeGroup.add(toeCap);
+    for (let lace = 0; lace < 4; lace++) {
+      const laceMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.085, 0.012, 0.009), soleMaterial
+      );
+      laceMesh.name = 'outfit-arjun-trainer-lace-' + side + '-' + lace;
+      laceMesh.position.set(0, 0.07 - lace * 0.045, 0.07);
+      shoeGroup.add(laceMesh);
+    }
+    meshes.push(sole, upperShoe, toeCap, ...shoeGroup.children.filter(mesh => mesh.name.includes('lace')));
+  }
+
+  // Minimal silver chain and a black metal wristwatch.
+  const neck = bone('Bip01 Neck');
+  if (neck) {
+    const chain = new THREE.Mesh(new THREE.TorusGeometry(0.083, 0.006, 8, 36), silver);
+    chain.name = 'outfit-arjun-silver-neck-chain';
+    chain.rotation.y = Math.PI / 2;
+    chain.position.x = -0.025;
+    chain.castShadow = true;
+    neck.add(chain);
+    keep(chain);
+    const pendant = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.034, 0.008), silver);
+    pendant.name = 'outfit-arjun-chain-pendant';
+    pendant.position.set(-0.075, 0, -0.082);
+    neck.add(pendant);
+    keep(pendant);
+  }
+  const leftForearm = bone('Bip01 L Forearm');
+  const leftHand = bone('Bip01 L Hand');
+  if (leftForearm && leftHand) {
+    const watch = new THREE.Group();
+    watch.name = 'outfit-arjun-black-wristwatch';
+    watch.position.copy(leftHand.position).multiplyScalar(0.8);
+    leftForearm.add(watch);
+    const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.052, 18, 1, true), watchBlack);
+    strap.name = 'outfit-arjun-watch-strap';
+    strap.rotation.z = Math.PI / 2;
+    watch.add(strap);
+    const caseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.075, 0.025), silver);
+    caseMesh.name = 'outfit-arjun-watch-case';
+    caseMesh.position.y = 0.01;
+    watch.add(caseMesh);
+    const dial = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.062, 0.009), watchBlack);
+    dial.name = 'outfit-arjun-watch-black-dial';
+    dial.position.z = 0.018;
+    watch.add(dial);
+    meshes.push(strap, caseMesh, dial);
+  }
+
+  return {
+    key,
+    label: 'Black oversized skull-back T-shirt, baggy washed light-blue jeans, chunky white sneakers, silver chain and black wristwatch',
+    meshCount: meshes.length,
+    meshNames: meshes.map(mesh => mesh.name),
+    meshes,
+    riggedToBones: meshes.every(mesh => mesh.parent?.isBone || mesh.parent?.isGroup),
+    ownedMaterials,
+    ownedTextures
+  };
+}
+
 /**
  * Adds separate, real Three.js garment meshes to the existing Rocketbox biped.
  * Each piece is parented to the matching deform bone, so it follows the source rig
@@ -130,12 +483,14 @@ function addCargoPocket(parentBone, endVector, material, name, radius) {
  */
 export function applyCharacterOutfit(modelRoot, key) {
   const style = OUTFITS[key];
-  if (!style || !modelRoot) return null;
-
+  if (!modelRoot) return null;
   const bones = new Map();
   modelRoot.traverse(node => {
     if (node.isBone) bones.set(CANONICAL(node.name), node);
   });
+  if (key === 'arjun') return addArjunStreetwear(bones, key);
+  if (!style) return null;
+
   const bone = name => bones.get(CANONICAL(name)) || null;
   const ownedMaterials = [
     makeFabricMaterial(style.top, key + ' fabric top'),
@@ -234,8 +589,10 @@ export function applyCharacterOutfit(modelRoot, key) {
     label: style.label,
     meshCount: meshes.length,
     meshNames: meshes.map(mesh => mesh.name),
+    meshes,
     riggedToBones: meshes.every(mesh => mesh.parent?.isBone),
-    ownedMaterials
+    ownedMaterials,
+    ownedTextures: []
   };
   return result;
 }
