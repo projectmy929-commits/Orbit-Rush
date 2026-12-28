@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { getObstacleCollisionBounds, overlapsRunner, canClearObstacle } from '../collision.js';
+import { getObstacleCollisionBounds, overlapsRunner, sweptOverlapsRunner, canClearObstacle } from '../collision.js';
 import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning } from '../enemy.js';
 import { SHADOW_POWER_DEFINITIONS, createShadowPowerState, activateShadowPower, tickShadowPowerState, getShadowPowerStatus } from '../shadow-powers.js';
 import {
@@ -203,6 +203,7 @@ assert.ok(loader.includes('getModelDebugInfo') && game.includes('__LUCKNOW_QA_AN
 assert.ok(game.includes('__LUCKNOW_QA_SPAWN_OBSTACLE__') && game.includes('__LUCKNOW_QA_SET_WALLET__'), 'QA-only collision triggers must exercise gameplay animation outcomes without changing normal controls');
 assert.ok(game.includes("caught?'catch':'fall'"), 'Caught runs must play the rigged catch action instead of a missing death state');
 assert.ok(game.includes('input.clear();'), 'Starting or restarting a run must clear buffered gestures');
+assert.ok(game.includes('sweptOverlapsRunner(') && game.includes('previousZ:o.userData.previousZ'), 'Live obstacle collision must detect swept intersections between frames');
 assert.ok(game.includes('__LUCKNOW_QA_SPAWN_COIN__') && game.includes('__LUCKNOW_QA_SPAWN_PICKUP__') && game.includes('__LUCKNOW_QA_SET_PROGRESS__') && game.includes('__LUCKNOW_QA_BOSS_PASS__'), 'Gameplay QA must expose deterministic coin, pickup, campaign and boss fixtures');
 assert.ok(player.includes('lastTap = 0') && player.includes('lastLane = -Infinity'), 'Input clear must reset double-tap timing and lane debounce state');
 assert.ok(loader.includes('activeActionRunning') && loader.includes('modelPoseBones') && loader.includes('bonePose'), 'Character diagnostics must expose live AnimationAction and bone-pose evidence');
@@ -230,6 +231,10 @@ assert.ok(overlapsRunner({obstacleX:0,obstacleZ:4.2,playerX:0,playerZ:4.2,bounds
 assert.ok(!overlapsRunner({obstacleX:2.5,obstacleZ:4.2,playerX:0,playerZ:4.2,bounds:sampleBounds}));
 assert.ok(canClearObstacle({kind:'jump',height:1.2,jumpHeight:1.0,jumpActive:true}));
 assert.ok(!canClearObstacle({kind:'jump',height:1.2,jumpHeight:.2,jumpActive:true}));
+const thinBranchBounds=getObstacleCollisionBounds({x:1.8,y:.38,z:.34},0);
+assert.ok(sweptOverlapsRunner({obstacleX:0,previousZ:4.2,obstacleZ:4.75,playerX:0,playerZ:4.2,bounds:thinBranchBounds}), 'Swept collision must catch a thin obstacle crossing between frames');
+assert.ok(!sweptOverlapsRunner({obstacleX:5,previousZ:4.2,obstacleZ:4.75,playerX:0,playerZ:4.2,bounds:thinBranchBounds}), 'Swept collision must still respect horizontal bounds');
+assert.ok(!sweptOverlapsRunner({obstacleX:0,previousZ:2.5,obstacleZ:3.0,playerX:0,playerZ:4.2,bounds:thinBranchBounds}), 'Swept collision must ignore obstacles that do not reach the player depth');
 assert.ok(canClearObstacle({kind:'slide',height:2.1,slideActive:true}));
 assert.ok(canClearObstacle({kind:'dodge',height:1.5,rushActive:true}));
 console.log('Lucknow Run QA PASS: campaign, controls, powers, boss, graphics, PWA, measured collision bounds and GLB manifest. Binary checks run in tests/models.mjs.');
