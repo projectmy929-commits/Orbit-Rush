@@ -23,6 +23,8 @@ jobs:
         run: |
           node --check game.js
           node --check collision.js
+          node --check shadow-powers.js
+          node --check cinematic-scenes.js
           node --check audio-system.js
           node --check asset-loader.js
           node --check character-outfits.js
