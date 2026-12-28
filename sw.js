@@ -1,7 +1,7 @@
-const CACHE='lucknow-run-r29-free-pbr-environment';
+const CACHE='lucknow-run-r30-auto-updates';
 const OPTIONAL_MODEL_KEYS=new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
 const CORE_FILES=[
- './','./index.html','./style.css','./game.js','./collision.js','./three.module.js',
+ './','./index.html','./style.css','./game.js','./update-manager.js','./app-version.json','./collision.js','./three.module.js',
  './audio-system.js','./graphics-pipeline.js','./environment-textures.js','./retry-logic.js','./asset-loader.js','./character-outfits.js','./player.js','./enemy.js','./map.js','./ui.js','./save.js','./object-pool.js','./shadow-powers.js','./cinematic-scenes.js','./GLTFLoader.js',
  './BufferGeometryUtils.js','./SkeletonUtils.js',
  './manifest.webmanifest','./sw.js','./lucknow-run-icon.svg',
@@ -44,11 +44,29 @@ async function cacheRequiredFiles(){
   }
  }catch(error){console.warn('[Lucknow Run] Optional model manifest unavailable:',error);}
 }
-self.addEventListener('install',event=>{event.waitUntil((async()=>{await cacheRequiredFiles();await self.skipWaiting();})());});
+self.addEventListener('install',event=>{event.waitUntil((async()=>{await cacheRequiredFiles();})());});
+self.addEventListener('message',event=>{
+ if(event.data?.type === 'SKIP_WAITING')self.skipWaiting();
+});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith('lucknow-run-')&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})());});
 self.addEventListener('fetch',event=>{
  const request=event.request;
  if(request.method!=='GET'||new URL(request.url).origin!==self.location.origin)return;
+ const url=new URL(request.url);
+ if(url.pathname.endsWith('/app-version.json')){
+  event.respondWith((async()=>{
+   try{
+    const response=await fetchWithRetry(request,2,'no-store');
+    if(response.ok){const cache=await caches.open(CACHE);await cache.put(request,response.clone());}
+    return response;
+   }catch(error){
+    const cached=await caches.match(request);
+    if(cached)return cached;
+    return new Response('Version information is unavailable offline.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+   }
+  })());
+  return;
+ }
  event.respondWith((async()=>{
   const cached=await caches.match(request);
   if(cached)return cached;

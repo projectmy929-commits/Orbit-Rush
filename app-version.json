@@ -1,0 +1,5 @@
+{
+  "version": "1.0.1",
+  "build": "r30-auto-updates",
+  "releaseNotes": "Adds automatic update checks, a player-controlled update prompt and safer PWA cache activation."
+}

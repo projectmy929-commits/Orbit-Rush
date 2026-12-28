@@ -141,3 +141,11 @@ html,body{width:100vw;height:100%;min-height:100%;margin:0;overflow:hidden}
 
 /* Phone safe-area and non-blocking gameplay notices. */
 @media(max-width:430px){.powers{width:calc(100vw - 20px);left:50%;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.power{height:48px}.hint{max-width:48vw;font-size:9px}.toast{max-width:calc(100vw - 32px);white-space:normal;text-align:center}.junction{width:min(92vw,360px);font-size:10px}}
+
+
+/* PWA update notice and manual update check. */
+.updateBanner{position:absolute;z-index:12;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(94vw,480px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #f3d39b;border-radius:14px;background:linear-gradient(145deg,#234b38f5,#0c2119f5);box-shadow:0 12px 36px #0009;backdrop-filter:blur(10px)}
+.updateBannerCopy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.updateBannerCopy strong{font-size:13px;color:#ffda91}.updateBannerCopy span{font-size:11px;line-height:1.35;color:#e6eadf}
+.updateBannerActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.updateBannerActions button{min-height:36px;padding:7px 10px;font-size:11px;white-space:nowrap}.updateBannerActions .secondary{background:#ffffff18;border:1px solid #ffffff3b;border-radius:10px}
+#checkUpdatesBtn{margin-top:7px}#appVersion{font-variant-numeric:tabular-nums;color:#f5d194}
+@media(max-width:430px){.updateBanner{align-items:flex-start;flex-direction:column;gap:8px}.updateBannerActions{width:100%;justify-content:flex-start}.updateBannerActions button{flex:1}}
