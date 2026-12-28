@@ -159,7 +159,8 @@ func return_to_menu() -> void:
 	paused = false
 	player.set_active(false)
 	spawner.set_active(false)
-	_update_missions()
+	if game_mode == "endless":
+		_update_missions()
 	store_progress()
 	hud.show_mode_selection(best_distance, wallet_coins, story_completed_chapter)
 	audio_manager.pause_run()
