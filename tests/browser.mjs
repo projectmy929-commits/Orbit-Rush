@@ -364,6 +364,17 @@ try{
   await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:3000});
   await page.locator('#magnetBtn').click();
   await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),null,{timeout:3000});
+  // HUD audio settings must work while the pause/menu overlays are closed.
+  await page.locator('#musicVolume').evaluate(element=>{element.value='0.31';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  let audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
+  assert.ok(Math.abs(audioSettings.musicVolume-.31)<.001,'Music volume setting must persist');
+  await page.locator('#muteAudioBtn').click();
+  audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
+  assert.equal(audioSettings.muted,true,'Mute toggle must persist its state');
+  assert.equal(await page.locator('#muteAudioBtn').getAttribute('aria-label'),'Unmute game audio');
+  await page.locator('#muteAudioBtn').click();
+  audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
+  assert.equal(audioSettings.muted,false,'Unmute toggle must persist its state');
 
   // All four Shadow abilities must activate in the live run and enter cooldown.
   const gapBeforePulse=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.().__runtime.enemyGap);
@@ -415,16 +426,7 @@ try{
   for(const quality of ['low','medium','high'])await page.locator('#graphicsQuality').selectOption(quality);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
   assert.equal(saved.settings?.graphics,'high','Graphics quality selection must persist');
-  await page.locator('#musicVolume').evaluate(element=>{element.value='0.31';element.dispatchEvent(new Event('input',{bubbles:true}));});
-  let audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
-  assert.ok(Math.abs(audioSettings.musicVolume-.31)<.001,'Music volume setting must persist');
-  await page.locator('#muteAudioBtn').click();
-  audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
-  assert.equal(audioSettings.muted,true,'Mute toggle must persist its state');
-  assert.equal(await page.locator('#muteAudioBtn').getAttribute('aria-label'),'Unmute game audio');
-  await page.locator('#muteAudioBtn').click();
-  audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
-  assert.equal(audioSettings.muted,false,'Unmute toggle must persist its state');
+
 
   // Complete Level 1 through the live distance/update loop and verify saved progression.
   await page.locator('#start').click();
