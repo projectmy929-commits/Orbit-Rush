@@ -412,6 +412,8 @@ export function getModelDebugInfo(root) {
     modelMinY: root.userData.modelMinY,
     modelBounds: root.userData.modelBounds,
     resolvedClipName: root.userData.modelResolvedClip || '',
+    characterBodyBuild: root.userData.characterBodyBuild || 'standard',
+    characterBodyScale: root.userData.characterBodyScale || { x: 1, y: 1, z: 1 },
     nativeAnimations: (root.userData.modelClips || []).map(clip => clip.name),
     proceduralAnimations: Object.keys(root.userData.proceduralClips || {}),
     proceduralTrackCounts: Object.fromEntries(Object.entries(root.userData.proceduralClips || {}).map(([name, clip]) => [name, clip.tracks.length])),
