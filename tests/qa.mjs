@@ -125,6 +125,11 @@ assert.ok(loader.includes("once('victory'") && loader.includes("'victory'") && g
 assert.ok(loader.includes("'arjun'") && loader.includes("'meera'") && loader.includes("'kabir'"));
 assert.ok(player.includes('Arjun') && player.includes('Meera') && player.includes('Kabir'));
 assert.ok(enemy.includes('Pappu') && enemy.includes('Raghu') && enemy.includes('Nadeem') && enemy.includes('Bhura Bhai'));
+const pursuitA=getChaseFormation(0,0,10,3),pursuitB=getChaseFormation(1,0,3,3);
+assert.equal(pursuitA.laneIndex,0,'Pursuit formation starts with a deterministic lane slot');
+assert.ok(pursuitB.zOffset<2.4&&pursuitB.runScale>1.05,'Goons tighten their stagger and increase run intensity as they approach');
+assert.equal(getChaseWarning(7),'near');assert.equal(getChaseWarning(5),'close');assert.equal(getChaseWarning(2),'critical');
+assert.ok(game.includes('getChaseFormation')&&game.includes('getChaseWarning'),'Runtime must use the escalating rigged goon pursuit formation');
 assert.ok(ui.includes('data-cutscene-skip'));
 assert.ok(ui.includes('activeCutscene') && ui.includes('clearTimeout(timer)') && ui.includes('cancelCutscene'), 'Cutscene framework must prevent duplicate timers and support clean cancellation');
 assert.ok(map.includes('duration: 10000') && map.includes('corrupt-police-reveal') && map.includes('evidence-on-tv'), 'Level intros must provide ten-second story beats including the L5 corrupt-police twist and TV evidence ending');
