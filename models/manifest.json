@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "available": [
     "arjun",
     "meera",
@@ -89,6 +89,26 @@
       "extensions": [
         "EXT_meshopt_compression"
       ]
+    },
+    "run": {
+      "type": "procedural humanoid bone animation",
+      "source": "custom 5-keyframe cyclic run gait",
+      "tracks": [
+        "Bip01 Spine",
+        "Bip01 L Thigh",
+        "Bip01 R Thigh",
+        "Bip01 L Calf",
+        "Bip01 R Calf",
+        "Bip01 L UpperArm",
+        "Bip01 R UpperArm",
+        "Bip01 L Forearm",
+        "Bip01 R Forearm"
+      ]
+    },
+    "actions": {
+      "jump": "procedural humanoid bone animation",
+      "slide": "procedural humanoid bone animation",
+      "stumble": "procedural humanoid bone animation"
     }
   },
   "files": [
@@ -253,5 +273,59 @@
     ],
     "textures": "procedural 512x512 fabric and print textures; not 4K scanned PBR maps",
     "faceAndHair": "uses the original Rocketbox source face and hair; no custom facial sculpt or hair-card replacement"
+  },
+  "runtimeAssignments": {
+    "player": {
+      "modelKey": "arjun",
+      "preset": "casual-man",
+      "file": "models/arjun.glb"
+    },
+    "meera": {
+      "modelKey": "meera",
+      "preset": "casual-woman",
+      "file": "models/meera.glb"
+    },
+    "kabir": {
+      "modelKey": "kabir",
+      "preset": "business-man",
+      "file": "models/kabir.glb"
+    },
+    "goons": {
+      "modelKey": "arjun",
+      "preset": "casual-man",
+      "outfitOverlay": false,
+      "variants": [
+        {
+          "id": "goon-1",
+          "tint": "0x9b5260",
+          "scale": 0.94
+        },
+        {
+          "id": "goon-2",
+          "tint": "0x557b9c",
+          "scale": 1.08
+        },
+        {
+          "id": "goon-3",
+          "tint": "0x696969",
+          "scale": 1.02
+        }
+      ]
+    },
+    "boss": {
+      "modelKey": "arjun",
+      "preset": "casual-man",
+      "outfitOverlay": false,
+      "tint": "0x454545",
+      "scale": 1.3
+    }
+  },
+  "credits": {
+    "additional3DAssetCredit": {
+      "creator": "vinish.dev",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "creatorUrl": "https://vinish.dev"
+    }
   }
 }
