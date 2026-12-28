@@ -363,7 +363,7 @@ try{
   assert.ok(repeatedPerf.rendererMemory.textures<=memoryBaseline.rendererMemory.textures+1,'Repeated paused viewport resize must not keep allocating GPU textures: '+JSON.stringify({before:memoryBaseline.rendererMemory.textures,after:repeatedPerf.rendererMemory.textures}));
   console.log('Repeated paused-resize GPU memory stability:',JSON.stringify({before:{geometries:memoryBaseline.rendererMemory.geometries,textures:memoryBaseline.rendererMemory.textures},after:{geometries:repeatedPerf.rendererMemory.geometries,textures:repeatedPerf.rendererMemory.textures}}));
   await page.locator('#resumeBtn').click();
-  await page.waitForSelector('#pause.hidden',{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
   console.log('Mobile viewport performance samples (Playwright Chromium + SwiftShader software renderer; not physical devices):',JSON.stringify(viewportSamples));
 
   // Full map pauses the game, close returns to the pause dialog, Resume returns to play.
