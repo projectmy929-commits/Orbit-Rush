@@ -5,13 +5,13 @@ export const PLAYER_PROFILES = {
     cloth: 0x111214, pants: 0x739bc4, backpack: false
   },
   shield: {
-    id: "meera", name: "Meera", age: 22, modelKey: "arjun",
-    power: "SHIELD", outfit: "Black oversized skull-back T-shirt, baggy light-blue denim, white trainers",
+    id: "meera", name: "Meera", age: 22, modelKey: "meera",
+    power: "SHIELD", outfit: "Casual-woman GLB character",
     cloth: 0x111214, pants: 0x739bc4, backpack: false
   },
   magnet: {
-    id: "kabir", name: "Kabir", age: 24, modelKey: "arjun",
-    power: "MAGNET", outfit: "Black oversized skull-back T-shirt, baggy light-blue denim, white trainers",
+    id: "kabir", name: "Kabir", age: 24, modelKey: "kabir",
+    power: "MAGNET", outfit: "Business-man GLB character",
     cloth: 0x111214, pants: 0x739bc4, backpack: false
   }
 };
