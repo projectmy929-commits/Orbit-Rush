@@ -230,7 +230,7 @@ func set_skin(character_id: String) -> void:
 			rig_manager.set_animation("run")
 		else:
 			rig_load_error = "; ".join(rig_manager.rig_errors)
-		if is_instance_valid(cloth_material):
+		if rig_manager.is_rigged():
 			match selected_skin:
 				"meera": rig_manager.set_cloth_tint(Color(0.12, 0.40, 0.39))
 				"kabir": rig_manager.set_cloth_tint(Color(0.20, 0.24, 0.31))
