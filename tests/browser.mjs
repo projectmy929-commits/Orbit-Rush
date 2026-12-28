@@ -385,7 +385,7 @@ try{
   assert.ok((blendSettled?.animationActions?.run?.weight??1)<.02&&(blendSettled?.animationActions?.jump?.weight??0)>.98,'Cross-fade must settle to jump after all prior actions fade out: '+JSON.stringify(blendSettled?.animationActions));
   await page.evaluate(()=>window.__LUCKNOW_QA_AUTO_ANIMATE__?.());
   const viewportSamples=[];
-  for(const viewport of [{name:'360×800 portrait',width:360,height:800},{name:'390×844 portrait',width:390,height:844},{name:'844×390 landscape',width:844,height:390}]){
+  for(const viewport of [{name:'360×800 portrait',width:360,height:800},{name:'390×844 portrait',width:390,height:844},{name:'844×390 landscape',width:844,height:390},{name:'1280×800 desktop',width:1280,height:800}]){
     await page.setViewportSize({width:viewport.width,height:viewport.height});
     await page.waitForTimeout(1250); // collect at least one complete one-second FPS window after resize
     const sample=await page.evaluate(()=>{const rect=element=>{const r=element.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};return {perf:window.__LUCKNOW_QA_PERF__?.(),canvas:rect(document.querySelector('#game')),hud:rect(document.querySelector('.hud')),tray:rect(document.querySelector('.powers')),buttons:[...document.querySelectorAll('.powers .power')].map(rect),viewport:{width:innerWidth,height:innerHeight}};});
@@ -420,7 +420,7 @@ try{
   console.log('Repeated paused-resize GPU memory stability:',JSON.stringify({before:{geometries:memoryBaseline.rendererMemory.geometries,textures:memoryBaseline.rendererMemory.textures},after:{geometries:repeatedPerf.rendererMemory.geometries,textures:repeatedPerf.rendererMemory.textures}}));
   await page.locator('#resumeBtn').click();
   await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
-  console.log('Mobile viewport performance samples (Playwright Chromium + SwiftShader software renderer; not physical devices):',JSON.stringify(viewportSamples));
+  console.log('Portrait, landscape and desktop viewport performance samples (Playwright Chromium + SwiftShader software renderer; not physical devices):',JSON.stringify(viewportSamples));
 
   // Full map pauses the game, close returns to the pause dialog, Resume returns to play.
   await page.locator('#mapPanel').click();
