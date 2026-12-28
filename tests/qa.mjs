@@ -77,6 +77,10 @@ assert.ok(getLevelIntro(1).subtitle.includes('सुबह'));
 assert.ok(getLevelIntro(6).subtitle.includes('बारिश'));
 assert.ok(getTutorial().text.includes('1.5 सेकंड'));
 assert.ok(getEndingCutscene().text.includes('भूरा भाई'));
+assert.equal(getLevelIntro(5).storyBeat, 'corrupt-police-reveal', 'Level 5 must reveal the corrupt police officer');
+assert.equal(getLevelIntro(6).storyBeat, 'evidence-on-tv', 'Final level must show the pen-drive evidence on TV');
+assert.equal(getLevelIntro(1).duration, 10000, 'Every level intro must request a ten-second cinematic');
+assert.ok(getEndingCutscene().text.includes('TV पर दिखाते हैं'), 'Campaign ending must explicitly reveal evidence on TV');
 
 assert.ok(game.includes('levelStartDistance') && game.includes('currentLevelLength()'));
 assert.ok(!game.includes('LEVEL_LENGTH') && !game.includes('dist>=5000') && !game.includes('routeDistance()>=4200'));
