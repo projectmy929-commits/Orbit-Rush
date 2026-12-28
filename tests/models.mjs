@@ -62,7 +62,7 @@ const heroSource = game.slice(heroStart, heroEnd);
 assert.ok(heroSource.includes('makeModelInstance(profile.modelKey'), 'The playable hero must instantiate the selected profile GLB');
 assert.ok(!heroSource.includes('CapsuleGeometry'), 'The old cartoon hero fallback must be removed');
 
-const canonicalBoneName = name => String(name || '').replace(/_/g,' ').replace(/\\s+/g,' ').trim().toLowerCase();
+const canonicalBoneName = name => String(name || '').replace(/_/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
 const animationTargetsByGender = {};
 for(const gender of ['male','female']){
   const {document} = readGlb('animations/rocketbox-anims-'+gender+'.glb');
