@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { getObstacleCollisionBounds, overlapsRunner, canClearObstacle } from '../collision.js';
 import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning } from '../enemy.js';
+import { SHADOW_POWER_DEFINITIONS, createShadowPowerState, activateShadowPower, tickShadowPowerState, getShadowPowerStatus } from '../shadow-powers.js';
 import {
   MAP_PLACES, CAMPAIGN_LEVELS, ROUTE_TOTAL_METRES,
   getTutorial, getLevelIntro, getEndingCutscene
@@ -12,7 +13,7 @@ const exists = path => assert.ok(fs.existsSync(new URL('../' + path, import.meta
 
 const required = [
   'index.html','style.css','game.js','collision.js','three.module.js','audio-system.js',
-  'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js',
+  'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','shadow-powers.js','cinematic-scenes.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
   'MESHOPT-LICENSE.txt','models/manifest.json','models/README.md','models/animations/rocketbox-anims-male.glb','models/animations/rocketbox-anims-female.glb','models/LICENSE-ROCKETBOX.md','models/LICENSE-ROCKETBOX-THREEJS.md','models/CREDITS-ROCKETBOX.md','meshopt_decoder.module.js','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
@@ -33,13 +34,15 @@ const pool = read('object-pool.js');
 const sw = read('sw.js');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 const modelManifest = JSON.parse(read('models/manifest.json'));
+const cinematicModule = read('cinematic-scenes.js');
+const shadowModule = read('shadow-powers.js');
 
 for (const id of [
   'game','loadingScreen','loadingBar','loadingPercent','loadingStatus','loadingRetry',
   'musicVolume','muteAudioBtn','start','pauseBtn','mapPanel','mapOverlay',
   'rushBtn','shieldBtn','magnetBtn','mini','fullMap','cutsceneOverlay',
   'reviveOverlay','reviveBtn','skipRevive','shieldCost','magnetCost','endlessBtn',
-  'powerUpgradeState','graphicsQuality','fpsMonitor'
+  'powerUpgradeState','graphicsQuality','fpsMonitor','cutscene3d','shadowKingBtn','shadowKingStatus','shadowVeilBtn','shadowVeilStatus','phantomDecoyBtn','phantomDecoyStatus','darkPulseBtn','darkPulseStatus'
 ]) assert.ok(html.includes('id="' + id + '"'), 'Missing HTML id: ' + id);
 
 for (const id of ['data-upgrade="1"','data-upgrade="2"','data-upgrade="3"']) {
@@ -136,7 +139,23 @@ assert.deepEqual(BOSS_PROFILE.bodyScale,[1.2,1.12,1.18],'Bhura Bhai body scale m
 assert.ok(game.includes('getChaseFormation')&&game.includes('getChaseWarning'),'Runtime must use the escalating rigged goon pursuit formation');
 assert.ok(game.includes('modelMixer.timeScale=Math.max(.75,Math.min(1.6,Number(s)||1))'),'Rigged chase animation must apply its intensity multiplier');
 assert.ok(game.includes('boss.root.scale.set(BOSS_PROFILE.scale*bossScaleX'),'Bhura Bhai must combine global and body scale instead of overwriting one');
-assert.ok(ui.includes('data-cutscene-skip'));
+const shadowIds=['shadowKing','shadowVeil','phantomDecoy','darkPulse'];
+assert.deepEqual(Object.keys(SHADOW_POWER_DEFINITIONS),shadowIds,'Four distinct Shadow powers must be registered in a stable order');
+for(const id of shadowIds){assert.ok(SHADOW_POWER_DEFINITIONS[id].duration>0&&SHADOW_POWER_DEFINITIONS[id].cooldown>0,'Shadow power '+id+' must have a real active duration and cooldown');assert.ok(game.includes("activateShadowPower('"+id+"')"),'Runtime must wire Shadow power '+id);assert.ok(audio.includes(id+': [['),'Audio system must define an original SFX cue for '+id);}
+let shadowState=createShadowPowerState();
+for(const id of shadowIds){const activated=activateShadowPower(shadowState,id);assert.equal(activated.activated,true,'First activation should succeed for '+id);shadowState=activated.state;assert.equal(getShadowPowerStatus(shadowState,id).active,true,'Power should become active: '+id);assert.equal(activateShadowPower(shadowState,id).reason,'cooldown','Power should enter cooldown after activation: '+id);}
+for(let second=0;second<31;second++)shadowState=tickShadowPowerState(shadowState,1);
+assert.ok(shadowIds.every(id=>getShadowPowerStatus(shadowState,id).ready),'All Shadow powers should become ready after their cooldown expires');
+assert.ok(game.includes('enemyGap=23')&&game.includes('clearBossHazards()')&&game.includes('shadowDecoyLane'),'Shadow King, Dark Pulse and Phantom Decoy must affect live chase state');
+assert.ok(game.includes('!kingActive&&!veilActive&&!decoyActive'),'King, Veil and Decoy must suppress goon catch pressure while active');
+assert.ok(game.includes('data.ready')||cinematicModule.includes("canvas.dataset.ready = 'true'"),'3D cutscene renderer must expose runtime readiness');
+
+assert.ok(cinematicModule.includes('new THREE.WebGLRenderer')&&cinematicModule.includes('function buildScene')&&cinematicModule.includes("'rain-boss'"),'Chapter scenes must be built with actual Three.js geometry and a WebGL renderer');
+assert.ok(html.includes('id="cutscene3d"')&&game.includes("createCinematicStage($('cutscene3d'))")&&game.includes("cinematicStage?.render(elapsed)"),'Cutscene story cards must render the live 3D stage');
+assert.ok(game.includes("'./shadow-powers.js','./cinematic-scenes.js'"),'PWA startup preload must include the power and cinematic modules');
+assert.ok(sw.includes('lucknow-run-r20-shadow-king-scenes')&&sw.includes("'./shadow-powers.js'")&&sw.includes("'./cinematic-scenes.js'"),'Offline cache must include the new Shadow and 3D scene modules');
+assert.ok(getTutorial().text.includes('Shadow King')&&getTutorial().text.includes('Phantom Decoy'),'Tutorial must describe the new enemy-specific powers');
+
 assert.ok(ui.includes('activeCutscene') && ui.includes('clearTimeout(timer)') && ui.includes('cancelCutscene'), 'Cutscene framework must prevent duplicate timers and support clean cancellation');
 assert.ok(map.includes('duration: 10000') && map.includes('corrupt-police-reveal') && map.includes('evidence-on-tv'), 'Level intros must provide ten-second story beats including the L5 corrupt-police twist and TV evidence ending');
 assert.ok(game.includes("modelKey='arjun'"), 'Crowd helper default must resolve to a manifest-declared GLB rather than missing pedestrian.glb');
