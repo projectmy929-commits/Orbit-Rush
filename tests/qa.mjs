@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { getObstacleCollisionBounds, overlapsRunner, canClearObstacle } from '../collision.js';
+import { getObstacleCollisionBounds, overlapsRunner, overlapsRunnerSwept, canClearObstacle } from '../collision.js';
 import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning } from '../enemy.js';
 import { SHADOW_POWER_DEFINITIONS, createShadowPowerState, activateShadowPower, tickShadowPowerState, getShadowPowerStatus } from '../shadow-powers.js';
 import {
@@ -132,6 +132,7 @@ assert.ok(game.includes('Fog(0x91b6a0,110,180)') && game.includes('PerspectiveCa
 assert.ok(game.includes("scene.fog.near=graphicsQuality==='low'?105:115") && game.includes("scene.fog.far=graphicsQuality==='low'?165:180"), 'Level weather must not overwrite the short, light fog range');
 assert.ok(game.includes('shopSignLabels') && game.includes('अमीनाबाद बाजार') && game.includes('चौक चिकनकारी') && game.includes('shopSignMaterials') && game.includes('shopArchGeometry'), 'Street storefronts must carry readable Lucknow Hindi signs');
 assert.ok(game.includes('getObstacleCollisionBounds') && game.includes('overlapsRunner') && game.includes('canClearObstacle'), 'Obstacle collision must use measured visual bounds and action clearance');
+assert.ok(game.includes('overlapsRunnerSwept') && collision.includes('export function overlapsRunnerSwept'), 'Obstacle collision must use swept-Z bounds so fast frames cannot tunnel through obstacles');
 assert.ok(game.includes("trafficSide=oncoming?'oncoming-right':'same-direction-left'") && game.includes('g.rotation.y=oncoming?Math.PI:0'), 'Vehicle orientation must follow left-hand traffic flow');
 assert.ok(game.includes('torso.position.y=0') && game.includes('hero.model.position.y=0'), 'Player model pivot and feet must stay on the road');
 assert.ok(game.includes('laneDirection=Math.sign') && game.includes('Math.sin(Math.min(1,laneMoveT/.15)*Math.PI)'), 'Lane transitions must include smooth directional lean');
@@ -228,6 +229,8 @@ assert.ok(css.includes('100dvh') && css.includes('safe-area-inset-bottom') && cs
 const sampleBounds=getObstacleCollisionBounds({x:1.4,y:1.2,z:2.1},0);
 assert.ok(overlapsRunner({obstacleX:0,obstacleZ:4.2,playerX:0,playerZ:4.2,bounds:sampleBounds}));
 assert.ok(!overlapsRunner({obstacleX:2.5,obstacleZ:4.2,playerX:0,playerZ:4.2,bounds:sampleBounds}));
+assert.ok(overlapsRunnerSwept({obstacleX:0,previousObstacleZ:4.2,obstacleZ:4.72,playerX:0,playerZ:4.2,bounds:{halfWidth:.5,halfDepth:.17}}),'Swept collision must detect a narrow obstacle crossed between low-frame-rate updates');
+assert.ok(!overlapsRunnerSwept({obstacleX:2.5,previousObstacleZ:4.2,obstacleZ:4.72,playerX:0,playerZ:4.2,bounds:{halfWidth:.5,halfDepth:.17}}),'Swept collision must still respect lateral collision bounds');
 assert.ok(canClearObstacle({kind:'jump',height:1.2,jumpHeight:1.0,jumpActive:true}));
 assert.ok(!canClearObstacle({kind:'jump',height:1.2,jumpHeight:.2,jumpActive:true}));
 assert.ok(canClearObstacle({kind:'slide',height:2.1,slideActive:true}));
