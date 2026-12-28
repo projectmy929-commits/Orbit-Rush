@@ -156,12 +156,18 @@ try{
   const wetGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
   assert.ok(rainyGraphics?.reflectionEnabled&&wetGraphics?.rainVisible&&wetGraphics?.wetRoad,'Rain must enable rain particles and wet PBR road response: '+JSON.stringify(wetGraphics));
   assert.ok(wetGraphics.reflectionFrames>0&&!wetGraphics.reflectionPending,'Rain transition must immediately complete a first planar reflection refresh: '+JSON.stringify(wetGraphics));
+  assert.equal(wetGraphics.sceneTargetWidth,Math.floor(wetGraphics.renderWidth*.56),'Rain transition must immediately downscale the scene render target');
+  assert.equal(wetGraphics.reflectionTargetWidth,Math.floor(wetGraphics.sceneTargetWidth*.52),'Rain transition must resize the planar reflection target with the scene target');
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
   const dryGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
   assert.equal(dryGraphics.weather,0,'Weather reset must restore the dry state');
+  assert.equal(dryGraphics.sceneTargetWidth,Math.floor(dryGraphics.renderWidth*.68),'Dry transition must restore the normal scene render-target scale');
+  assert.equal(dryGraphics.reflectionTargetWidth,Math.floor(dryGraphics.sceneTargetWidth*.52),'Dry transition must resize the planar reflection target with the scene target');
   const previousReflectionFrames=dryGraphics.reflectionFrames;
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
   await page.waitForFunction(previous=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>previous,previousReflectionFrames,{timeout:5000});
+  const wetAgainGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
+  assert.equal(wetAgainGraphics.sceneTargetWidth,Math.floor(wetAgainGraphics.renderWidth*.56),'A second rain transition must reapply the wet render-target scale');
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
 
   // The player must remain inside the portrait camera frustum in all three lanes.
