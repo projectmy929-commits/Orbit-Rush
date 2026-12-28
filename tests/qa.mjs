@@ -12,12 +12,12 @@ const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'ut
 const exists = path => assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), 'Missing file: ' + path);
 
 const required = [
-  'index.html','style.css','game.js','graphics-pipeline.js','environment-textures.js','retry-logic.js','collision.js','three.module.js','audio-system.js',
+  'index.html','style.css','game.js','update-manager.js','app-version.json','graphics-pipeline.js','environment-textures.js','retry-logic.js','collision.js','three.module.js','audio-system.js',
   'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','shadow-powers.js','cinematic-scenes.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
   'MESHOPT-LICENSE.txt','models/manifest.json','models/README.md','models/animations/rocketbox-anims-male.glb','models/animations/rocketbox-anims-female.glb','models/LICENSE-ROCKETBOX.md','models/LICENSE-ROCKETBOX-THREEJS.md','models/CREDITS-ROCKETBOX.md','meshopt_decoder.module.js','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
-  'tests/input.mjs','tests/pool.mjs','tests/save.mjs','tests/models.mjs','tests/retry.mjs'
+  'tests/input.mjs','tests/pool.mjs','tests/save.mjs','tests/models.mjs','tests/retry.mjs','tests/updates.mjs'
 ];
 for (const path of required) exists(path);
 
@@ -44,7 +44,7 @@ const cinematicModule = read('cinematic-scenes.js');
 const shadowModule = read('shadow-powers.js');
 
 for (const id of [
-  'game','loadingScreen','loadingBar','loadingPercent','loadingStatus','loadingRetry',
+  'game','updateBanner','updateMessage','applyUpdateBtn','dismissUpdateBtn','checkUpdatesBtn','appVersion','loadingScreen','loadingBar','loadingPercent','loadingStatus','loadingRetry',
   'musicVolume','muteAudioBtn','start','pauseBtn','mapPanel','mapOverlay',
   'rushBtn','shieldBtn','magnetBtn','mini','fullMap','cutsceneOverlay',
   'reviveOverlay','reviveBtn','skipRevive','shieldCost','magnetCost','endlessBtn',
