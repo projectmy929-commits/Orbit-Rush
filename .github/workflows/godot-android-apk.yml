@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches:
+      - main
       - feature/godot4-native-runner-20261229
     paths:
       - 'godot/**'
