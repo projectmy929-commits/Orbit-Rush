@@ -24,7 +24,7 @@ The garments and accessory meshes follow the existing arm, spine, leg, foot, nec
 - male: models/animations/rocketbox-anims-male.glb — 25 clips (idle, idle_breathe, idle_look_around, yawn, walk, stroll, walk_start, walk_stop, turn_left_90, turn_right_90, sit_down_chair, sit_chair_idle, stand_up_chair, sit_down_table, sit_table_idle, stand_up_table, talk, listen, wave, phone_talk, phone_text, drink, newspaper, knock_door, work_table).
 - female: models/animations/rocketbox-anims-female.glb — 25 clips (idle, idle_breathe, idle_look_around, yawn, walk, stroll, walk_start, walk_stop, turn_left_90, turn_right_90, sit_down_chair, sit_chair_idle, stand_up_chair, sit_down_table, sit_table_idle, stand_up_table, talk, listen, wave, phone_talk, phone_text, drink, newspaper, knock_door, work_table).
 
-The original models do not exactly reproduce the uploaded reference photograph or the custom Arjun/Meera/Kabir outfits. Arjun uses a casual Rocketbox adult male, Meera uses a Rocketbox female adult model, and Bhura Bhai uses a dark-uniform Security model rather than a custom black kurta. These differences are explicit; there is no claim of exact outfit matching.
+The Rocketbox source avatars are generic adult human avatars, not specifically Indian facial scans. Runtime clothing overlays add the requested streetwear, kurta and jacket silhouettes; they do not alter the source facial identity or create custom Indian facial sculpts. Arjun uses a casual Rocketbox adult male, Meera uses a Rocketbox female adult model, and Bhura Bhai uses a dark-uniform Security model rather than a custom black kurta. These differences are explicit; there is no claim of exact outfit matching.
 
 ## Licence and provenance
 
@@ -36,6 +36,6 @@ The original Microsoft Rocketbox human models and animations are MIT licensed. K
 - Arjun: `arjun.glb` — casual-man.
 - Meera: `meera.glb` — casual-woman.
 - Kabir: `kabir.glb` — business-man.
-- Three goons and Bhura Bhai reuse the casual-man rig with distinct body-material tints and scale variants; their instances skip Arjun's streetwear overlay.
+- Three goons and Bhura Bhai use their own distinct Rocketbox GLBs, individual body-material tints and scale variants. Their separate rig-attached street clothing overlays are enabled; Bhura Bhai receives a black long-kurta silhouette and a broader body scale.
 - The game uses a dedicated five-keyframe bone-driven run loop. Jump, slide and stumble are also bone-driven procedural clips.
 - Additional 3D asset attribution: **vinish.dev**, CC BY 4.0. See the About / Credits panel and `ASSET-CREDITS.md`.
