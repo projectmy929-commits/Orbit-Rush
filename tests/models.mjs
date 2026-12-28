@@ -73,7 +73,7 @@ for(const key of required){
   assert.ok(document.meshes?.length>=1,key+': skinned mesh missing');
   assert.ok(document.materials?.length>=2,key+': PBR body/head materials missing');
   assert.equal(document.animations?.length||0,0,key+': source character GLB should rely on the shared male/female animation sets');
-  const boneNames=skins[0].joints.map(index=>document.nodes[index]?.name||'');
+  const boneNames=document.skins[0].joints.map(index=>document.nodes[index]?.name||'');
   for(const bone of ['Bip01 Pelvis','Bip01 Spine','Bip01 Spine1','Bip01 Spine2','Bip01 Neck','Bip01 Head','Bip01 L Thigh','Bip01 R Thigh','Bip01 L Calf','Bip01 R Calf','Bip01 L Foot','Bip01 R Foot','Bip01 L UpperArm','Bip01 R UpperArm','Bip01 L Forearm','Bip01 R Forearm']) assert.ok(boneNames.includes(bone),key+': missing required articulated bone '+bone);
   const parentIndex=document.nodes.findIndex(node=>(node.children||[]).includes(document.nodes.findIndex(n=>n.name==='Bip01 Pelvis')));
   assert.ok(parentIndex>=0,key+': pelvis must be part of a connected bone hierarchy');
