@@ -397,19 +397,19 @@ function addArjunStreetwear(bones, key) {
     shoeGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
     foot.add(shoeGroup);
     const sole = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.34, 0.045), soleMaterial);
-    sole.name = 'outfit-arjun-trainer-rubber-sole-' + side;
+    sole.name = 'outfit-arjun-white-trainer-rubber-sole-' + side;
     sole.position.z = -0.045;
     sole.castShadow = true;
     sole.receiveShadow = true;
     shoeGroup.add(sole);
     const upperShoe = new THREE.Mesh(new THREE.BoxGeometry(0.175, 0.31, 0.105), white);
-    upperShoe.name = 'outfit-arjun-trainer-upper-' + side;
+    upperShoe.name = 'outfit-arjun-white-trainer-upper-' + side;
     upperShoe.position.z = 0.012;
     upperShoe.castShadow = true;
     upperShoe.receiveShadow = true;
     shoeGroup.add(upperShoe);
     const toeCap = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), white);
-    toeCap.name = 'outfit-arjun-trainer-toe-cap-' + side;
+    toeCap.name = 'outfit-arjun-white-trainer-toe-cap-' + side;
     toeCap.scale.set(0.9, 1.05, 0.62);
     toeCap.position.y = 0.13;
     toeCap.position.z = 0.02;
@@ -419,7 +419,7 @@ function addArjunStreetwear(bones, key) {
       const laceMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.085, 0.012, 0.009), soleMaterial
       );
-      laceMesh.name = 'outfit-arjun-trainer-lace-' + side + '-' + lace;
+      laceMesh.name = 'outfit-arjun-white-trainer-lace-' + side + '-' + lace;
       laceMesh.position.set(0, 0.07 - lace * 0.045, 0.07);
       shoeGroup.add(laceMesh);
     }
@@ -450,15 +450,15 @@ function addArjunStreetwear(bones, key) {
     watch.position.copy(leftHand.position).multiplyScalar(0.8);
     leftForearm.add(watch);
     const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.052, 18, 1, true), watchBlack);
-    strap.name = 'outfit-arjun-watch-strap';
+    strap.name = 'outfit-arjun-wristwatch-strap';
     strap.rotation.z = Math.PI / 2;
     watch.add(strap);
     const caseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.075, 0.025), silver);
-    caseMesh.name = 'outfit-arjun-watch-case';
+    caseMesh.name = 'outfit-arjun-wristwatch-case';
     caseMesh.position.y = 0.01;
     watch.add(caseMesh);
     const dial = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.062, 0.009), watchBlack);
-    dial.name = 'outfit-arjun-watch-black-dial';
+    dial.name = 'outfit-arjun-wristwatch-black-dial';
     dial.position.z = 0.018;
     watch.add(dial);
     meshes.push(strap, caseMesh, dial);
@@ -470,7 +470,11 @@ function addArjunStreetwear(bones, key) {
     meshCount: meshes.length,
     meshNames: meshes.map(mesh => mesh.name),
     meshes,
-    riggedToBones: meshes.every(mesh => mesh.parent?.isBone || mesh.parent?.isGroup),
+    riggedToBones: meshes.every(mesh => {
+      let parent = mesh.parent;
+      while (parent && !parent.isBone) parent = parent.parent;
+      return !!parent;
+    }),
     ownedMaterials,
     ownedTextures
   };
