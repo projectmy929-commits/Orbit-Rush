@@ -36,6 +36,7 @@ const saveModule = read('save.js');
 const pool = read('object-pool.js');
 const sw = read('sw.js');
 const workflow = read('.github/workflows/lucknow-run-qa.yml');
+const importWorkflow = read('.github/workflows/import-rocketbox-characters.yml');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 const modelManifest = JSON.parse(read('models/manifest.json'));
 const cinematicModule = read('cinematic-scenes.js');
@@ -120,7 +121,15 @@ assert.ok(retry.includes('RETRYABLE_HTTP_STATUS') && retry.includes('Math.min(5'
 assert.ok(game.includes('fetchWithRetry(path') && game.includes("'./retry-logic.js'"), 'Startup files must use bounded retry and precache the helper');
 assert.ok(loader.includes('fetchWithRetry') && loader.includes('loadGlbWithRetry'), 'GLB and animation downloads must use bounded retry before parsing');
 assert.ok(sw.includes('fetchWithRetry') && sw.includes('lucknow-run-r26-cinematic-rain-fog'), 'Service worker must retry transient failures and use the new cache namespace');
-assert.ok(workflow.includes('actions/checkout@v6') && workflow.includes('actions/setup-node@v7') && workflow.includes('actions/upload-artifact@v6'), 'QA workflow actions must use Node 24-compatible majors');
+const pinnedCheckout = 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6';
+const pinnedSetupNode = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7';
+const pinnedUploadArtifact = 'actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6';
+assert.ok(workflow.includes(pinnedCheckout) && workflow.includes(pinnedSetupNode) && workflow.includes(pinnedUploadArtifact), 'QA workflow actions must retain the reviewed Node 24-compatible major versions using immutable full-SHA pins');
+assert.ok(importWorkflow.includes(pinnedCheckout), 'Rocketbox import workflow must retain the reviewed immutable checkout SHA pin');
+for (const source of [workflow, importWorkflow]) {
+  const refs = [...source.matchAll(/^\\s*uses:\\s*([^\\s#]+)/gm)].map(match => match[1]);
+  assert.ok(refs.every(ref => /^[^@]+@[0-9a-f]{40}$/.test(ref)), 'Every external GitHub Action must be pinned to a full commit SHA');
+}
 assert.ok(graphics.includes('createPuddleMaterial') && graphics.includes('uReflectionMatrix') && graphics.includes('reflectionTarget'), 'Wet-road puddles must use a camera-projected planar reflection target');
 assert.ok(graphics.includes('uBloomStrength') && graphics.includes('bright(vec3 c)') && graphics.includes('uContrast') && graphics.includes('uSaturation'), 'Selective emissive bloom and cinematic color grading must be active');
 assert.ok(graphics.includes('makeFogLayer(-22') && graphics.includes('createVolumetricBeam') && graphics.includes('uDensity') && graphics.includes('uDepth') && graphics.includes('smoothstep(12.0, 92.0, uDepth)'), 'Layered atmospheric fog must blend by scene depth and height with streetlight scattering beams');
