@@ -195,6 +195,9 @@ try{
   assert.ok(graphicsInitial.fogEnabled&&graphicsInitial.fogLayers>=3&&graphicsInitial.volumetricBeams>=12,'Atmospheric fog layers and streetlight scattering beams must be active: '+JSON.stringify(graphicsInitial));
    assert.deepEqual(graphicsInitial.fogDepths,[22,49,76],'Atmospheric fog density must be layered by increasing camera depth');
   assert.ok(graphicsInitial.postFrames>0,'The game must render through the post-processing pipeline: '+JSON.stringify(graphicsInitial));
+  const environmentSurfaces=graphicsInitial.environmentSurfaces||{};
+  assert.deepEqual(Object.keys(environmentSurfaces).sort(),['asphalt','brick','concrete','plaster','timber'],'All five free procedural environment surfaces must initialize: '+JSON.stringify(environmentSurfaces));
+  for(const [name,maps] of Object.entries(environmentSurfaces))assert.ok(maps.albedo&&maps.roughness&&maps.normal,'Every '+name+' surface must have albedo, roughness and normal maps: '+JSON.stringify(maps));
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_GRAPHICS__?.('high'));
   const rainyGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>0,null,{timeout:5000});
