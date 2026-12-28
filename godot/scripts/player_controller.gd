@@ -131,11 +131,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			swipe_tracking = true
 		else:
 			if swipe_tracking:
-				var delta := event.position - swipe_origin
-				if delta.length() > 28.0:
-					if absf(delta.x) > absf(delta.y):
-						change_lane(1 if delta.x > 0.0 else -1)
-					elif delta.y < 0.0:
+				var swipe_delta: Vector2 = (event as InputEventScreenTouch).position - swipe_origin
+				if swipe_delta.length() > 28.0:
+					if absf(swipe_delta.x) > absf(swipe_delta.y):
+						change_lane(1 if swipe_delta.x > 0.0 else -1)
+					elif swipe_delta.y < 0.0:
 						jump()
 					else:
 						slide()
