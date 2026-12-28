@@ -269,7 +269,8 @@
       "baggy washed light-blue denim jeans",
       "chunky white trainers",
       "silver neck chain",
-      "black wristwatch"
+      "black wristwatch",
+      "rig-mounted dark canvas backpack with shoulder straps"
     ],
     "textures": "procedural 512x512 fabric and print textures; not 4K scanned PBR maps",
     "faceAndHair": "uses the original Rocketbox source face and hair; no custom facial sculpt or hair-card replacement"
@@ -278,7 +279,8 @@
     "player": {
       "modelKey": "arjun",
       "preset": "casual-man",
-      "file": "models/arjun.glb"
+      "file": "models/arjun.glb",
+      "backpack": true
     },
     "meera": {
       "modelKey": "meera",
@@ -291,9 +293,13 @@
       "file": "models/kabir.glb"
     },
     "goons": {
-      "modelKeys": ["goon-1", "goon-2", "goon-3"],
+      "modelKeys": [
+        "goon-1",
+        "goon-2",
+        "goon-3"
+      ],
       "preset": "distinct-casual-men",
-      "outfitOverlay": false,
+      "outfitOverlay": true,
       "variants": [
         {
           "id": "goon-1",
@@ -315,9 +321,15 @@
     "boss": {
       "modelKey": "boss-bhura",
       "preset": "security-man",
-      "outfitOverlay": false,
+      "outfitOverlay": true,
       "tint": "0x454545",
-      "scale": 1.3
+      "scale": 1.3,
+      "bodyScale": [
+        1.2,
+        1.12,
+        1.18
+      ],
+      "outfit": "black long kurta and black trousers"
     }
   },
   "credits": {
