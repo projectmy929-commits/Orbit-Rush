@@ -466,7 +466,7 @@ function addArjunStreetwear(bones, key) {
 
   return {
     key,
-    label: 'Black oversized skull-back T-shirt, baggy washed light-blue jeans, chunky white sneakers, silver chain and black wristwatch',
+    label: 'Black oversized skull-back T-shirt, baggy washed light-blue denim jeans, chunky white sneakers, silver chain and black wristwatch',
     meshCount: meshes.length,
     meshNames: meshes.map(mesh => mesh.name),
     meshes,
