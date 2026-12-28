@@ -206,6 +206,7 @@ assert.ok(game.includes('__LUCKNOW_QA_SPAWN_OBSTACLE__') && game.includes('__LUC
 assert.ok(game.includes("caught?'catch':'fall'"), 'The caught outcome must play the rigged catch action instead of an unsupported death state');
 assert.ok(game.includes('input.clear()') && player.includes('lastTap = 0; lastLane = -Infinity'), 'Run and pause transitions must clear buffered gestures and double-tap state');
 assert.ok(game.includes('__LUCKNOW_QA_SPAWN_COIN__') && game.includes('__LUCKNOW_QA_SPAWN_PICKUP__') && game.includes('__LUCKNOW_QA_GAMEPLAY__'), 'Gameplay QA must expose deterministic coin, pickup and live system diagnostics');
+assert.ok(game.includes('const laneX=lanePosition(c.userData.lane)') && game.includes('else c.position.x=laneX'), 'Magnet attraction must accumulate across frames instead of resetting coin positions to their lane each frame');
 assert.ok(game.includes('__LUCKNOW_QA_SET_DISTANCE__') && game.includes('bossWarnings:bossWarnings.length'), 'Boss encounter QA must be able to reach and inspect the real level-six encounter');
 assert.ok(game.includes('__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__') && game.includes('if(!qaDisableRandomSpawns)'), 'Deterministic QA runs must be able to suppress only the random spawn clock while keeping injected gameplay collisions live');
 assert.ok(loader.includes('activeActionRunning') && loader.includes('modelPoseBones') && loader.includes('bonePose'), 'Character diagnostics must expose live AnimationAction and bone-pose evidence');
