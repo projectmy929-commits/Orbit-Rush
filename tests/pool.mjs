@@ -33,7 +33,7 @@ assert.equal(pool.stats.available, 1, 'Duplicate release must not insert the sam
 const reused = pool.acquire();
 assert.equal(reused, first, 'Acquire should reuse the most recently released object');
 assert.equal(reused.visible, true);
-assert.equal(reused.reset, 1);
+assert.equal(reused.reset, 2, 'Reset callback must run again when an item is reused');
 assert.equal(pool.stats.available, 0);
 
 const overflow = pool.acquire();
