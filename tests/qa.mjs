@@ -201,6 +201,10 @@ assert.ok(loader.includes('manifest.animations?.[gender]?.file') && loader.inclu
 assert.ok(loader.includes('canonicalBoneName') && loader.includes('Bip01[ _]Pelvis\\.position'), 'Rocketbox bone names must survive GLTFLoader sanitization and root-motion stripping');
 assert.ok(loader.includes('getModelDebugInfo') && game.includes('__LUCKNOW_QA_ANIMATE__') && game.includes('__LUCKNOW_QA_MODELS__') && game.includes('__LUCKNOW_QA_CREATE_MODEL__'));
 assert.ok(game.includes('__LUCKNOW_QA_SPAWN_OBSTACLE__') && game.includes('__LUCKNOW_QA_SET_WALLET__'), 'QA-only collision triggers must exercise gameplay animation outcomes without changing normal controls');
+assert.ok(game.includes("caught?'catch':'fall'"), 'The caught outcome must play the rigged catch action instead of an unsupported death state');
+assert.ok(game.includes('input.clear()') && player.includes('lastTap = 0; lastLane = -Infinity'), 'Run and pause transitions must clear buffered gestures and double-tap state');
+assert.ok(game.includes('__LUCKNOW_QA_SPAWN_COIN__') && game.includes('__LUCKNOW_QA_SPAWN_PICKUP__') && game.includes('__LUCKNOW_QA_GAMEPLAY__'), 'Gameplay QA must expose deterministic coin, pickup and live system diagnostics');
+assert.ok(game.includes('__LUCKNOW_QA_SET_DISTANCE__') && game.includes('bossWarnings:bossWarnings.length'), 'Boss encounter QA must be able to reach and inspect the real level-six encounter');
 assert.ok(loader.includes('activeActionRunning') && loader.includes('modelPoseBones') && loader.includes('bonePose'), 'Character diagnostics must expose live AnimationAction and bone-pose evidence');
 assert.ok(loader.includes('inspectSkinBindings') && loader.includes('invalidInfluences') && loader.includes('modelSkinBinding'), 'Runtime loader must validate skinned vertex weights and skeleton joint indices');
 assert.ok(loader.includes("once('turn_left'") && loader.includes("once('turn_right'"), 'Both lane-turn animation clips must exist');
