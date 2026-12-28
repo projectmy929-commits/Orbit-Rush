@@ -69,7 +69,10 @@ function inspectSkinBindings(root) {
     meshCount: 0,
     vertexCount: 0,
     invalidInfluences: 0,
+    invalidWeights: 0,
+    negativeWeights: 0,
     unweightedVertices: 0,
+    nonNormalizedVertices: 0,
     maxJointIndex: 0,
     minWeightSum: Infinity,
     maxWeightSum: 0
@@ -98,6 +101,14 @@ function inspectSkinBindings(root) {
       for (let influence = 0; influence < 4; influence++) {
         const joint = component(skinIndex, vertex, influence);
         const weight = component(skinWeight, vertex, influence);
+        if (!Number.isFinite(weight)) {
+          report.invalidWeights++;
+          continue;
+        }
+        if (weight < -0.000001) {
+          report.negativeWeights++;
+          continue;
+        }
         if (weight > 0.000001) {
           if (!Number.isInteger(joint) || joint < 0 || joint >= boneCount) report.invalidInfluences++;
           report.maxJointIndex = Math.max(report.maxJointIndex, joint);
@@ -105,14 +116,15 @@ function inspectSkinBindings(root) {
         }
       }
       if (weightSum <= 0.000001) report.unweightedVertices++;
+      if (Math.abs(weightSum - 1) > 0.01) report.nonNormalizedVertices++;
       report.minWeightSum = Math.min(report.minWeightSum, weightSum);
       report.maxWeightSum = Math.max(report.maxWeightSum, weightSum);
     }
   });
-  if (!report.meshCount || report.invalidInfluences) {
-    throw new Error('Invalid mesh-to-skeleton bindings: '+JSON.stringify(report));
-  }
   if (!Number.isFinite(report.minWeightSum)) report.minWeightSum = 0;
+  if (!report.meshCount || report.invalidInfluences || report.invalidWeights || report.negativeWeights || report.unweightedVertices || report.nonNormalizedVertices) {
+    throw new Error('Invalid mesh-to-skeleton bindings or skin weights: '+JSON.stringify(report));
+  }
   return report;
 }
 

@@ -234,7 +234,7 @@ assert.ok(game.includes('if(!qaDisableRandomSpawns){spawn-=dt;') && game.include
 assert.ok(game.includes('__LUCKNOW_QA_GAMEPLAY__') && game.includes('warnings:bossWarnings.length') && game.includes('__LUCKNOW_QA_SET_DISTANCE__'), 'Gameplay QA exposes live boss warning and distance state');
 assert.ok(game.includes('const laneX=lanePosition(c.userData.lane)') && game.includes('else c.position.x=laneX'), 'Magnet attraction accumulates across frames and resets only when inactive');
 assert.ok(loader.includes('activeActionRunning') && loader.includes('modelPoseBones') && loader.includes('bonePose'), 'Character diagnostics must expose live AnimationAction and bone-pose evidence');
-assert.ok(loader.includes('inspectSkinBindings') && loader.includes('invalidInfluences') && loader.includes('modelSkinBinding'), 'Runtime loader must validate skinned vertex weights and skeleton joint indices');
+assert.ok(loader.includes('inspectSkinBindings') && loader.includes('invalidInfluences') && loader.includes('invalidWeights') && loader.includes('negativeWeights') && loader.includes('nonNormalizedVertices') && loader.includes('modelSkinBinding'), 'Runtime loader must reject invalid joints, non-finite/negative weights, unweighted vertices and non-normalized skin weights');
 assert.ok(loader.includes("once('turn_left'") && loader.includes("once('turn_right'"), 'Both lane-turn animation clips must exist');
 assert.ok(game.includes('laneTurnT=.72') && game.includes("laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right')"), 'Lane changes must drive real turn animation states');
 const allowedModels = new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);

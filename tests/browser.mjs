@@ -69,6 +69,11 @@ try{
     assert.ok(instance.modelMinY>=-.02&&instance.modelMinY<.08,'Every active character must be grounded after outfit fitting: '+JSON.stringify({role:instance.role,minY:instance.modelMinY}));
     assert.ok(instance.skinBinding?.meshCount>=1&&instance.skinBinding.vertexCount>0,'Every active character must expose inspected mesh-to-skeleton bindings: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
     assert.equal(instance.skinBinding.invalidInfluences,0,'Skin weights must not reference joints outside the skeleton: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
+    assert.equal(instance.skinBinding.invalidWeights,0,'Skin weights must be finite: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
+    assert.equal(instance.skinBinding.negativeWeights,0,'Skin weights must be non-negative: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
+    assert.equal(instance.skinBinding.unweightedVertices,0,'Every skinned vertex must have a valid joint influence: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
+    assert.equal(instance.skinBinding.nonNormalizedVertices,0,'Every skinned vertex must have normalized weights: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
+    assert.ok(instance.skinBinding.minWeightSum>=.99&&instance.skinBinding.maxWeightSum<=1.01,'Skin weight sums must stay within 1% of one: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
     assert.ok(instance.skinBinding.maxJointIndex<instance.jointCount,'Maximum weighted joint index must be within the character rig: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding,jointCount:instance.jointCount}));
   }
   const goonTints=runtimeModels.instances.filter(item=>['goon-1','goon-2','goon-3'].includes(item.role)).map(item=>item.variantTint);
