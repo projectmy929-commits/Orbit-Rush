@@ -125,7 +125,7 @@ func _on_primary() -> void:
 
 func _on_secondary() -> void:
 	if mode == "menu":
-		selected_quality = "high" if selected_quality == "low" else ("low" if selected_quality == "high" else "medium")
+		selected_quality = "medium" if selected_quality == "low" else ("high" if selected_quality == "medium" else "low")
 		secondary_button.text = "GRAPHICS: " + selected_quality.to_upper()
 		quality_changed.emit(selected_quality)
 	elif mode in ["pause", "game_over"]:
