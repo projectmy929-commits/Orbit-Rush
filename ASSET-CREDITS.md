@@ -12,7 +12,8 @@ Eight genuine human GLB v2 models from the Microsoft Rocketbox Avatar Library ar
 - Original Microsoft licence: `models/LICENSE-ROCKETBOX.md`
 - Converter/loader MIT licence: `models/LICENSE-ROCKETBOX-THREEJS.md`
 - Converter credits and research citation: `models/CREDITS-ROCKETBOX.md`
-- Mobile GLB compression: Meshopt geometry and WebP textures; local decoder `meshopt_decoder.module.js`
+- Mobile GLB compression: Meshopt geometry and WebP textures; local decoder `meshopt_decoder.module.js`.
+- Meshoptimizer decoder license: MIT; full notice is preserved in `MESHOPT-LICENSE.txt` (Copyright (c) 2016–2024 Arseny Kapoulkine).
 
 | Local file | Microsoft Rocketbox source | Game role | Size | Rig |
 |---|---|---|---:|---:|
