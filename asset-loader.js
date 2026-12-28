@@ -64,6 +64,58 @@ function fitToRunner(scene, targetHeight = 1.86) {
   });
 }
 
+function inspectSkinBindings(root) {
+  const report = {
+    meshCount: 0,
+    vertexCount: 0,
+    invalidInfluences: 0,
+    unweightedVertices: 0,
+    maxJointIndex: 0,
+    minWeightSum: Infinity,
+    maxWeightSum: 0
+  };
+  const component = (attribute, vertex, index) => {
+    if (index === 0) return attribute.getX(vertex);
+    if (index === 1) return attribute.getY(vertex);
+    if (index === 2) return attribute.getZ(vertex);
+    return attribute.getW(vertex);
+  };
+  root.traverse(node => {
+    if (!node.isSkinnedMesh) return;
+    report.meshCount++;
+    const skinIndex = node.geometry?.getAttribute('skinIndex');
+    const skinWeight = node.geometry?.getAttribute('skinWeight');
+    const boneCount = node.skeleton?.bones?.length || 0;
+    if (!skinIndex || !skinWeight || skinIndex.itemSize !== 4 || skinWeight.itemSize !== 4) {
+      throw new Error('Skinned mesh '+node.name+' is missing four-component skinIndex/skinWeight bindings');
+    }
+    if (!boneCount || skinIndex.count !== skinWeight.count) {
+      throw new Error('Skinned mesh '+node.name+' has an invalid skeleton or mismatched joint/weight vertex counts');
+    }
+    report.vertexCount += skinIndex.count;
+    for (let vertex = 0; vertex < skinIndex.count; vertex++) {
+      let weightSum = 0;
+      for (let influence = 0; influence < 4; influence++) {
+        const joint = component(skinIndex, vertex, influence);
+        const weight = component(skinWeight, vertex, influence);
+        if (weight > 0.000001) {
+          if (!Number.isInteger(joint) || joint < 0 || joint >= boneCount) report.invalidInfluences++;
+          report.maxJointIndex = Math.max(report.maxJointIndex, joint);
+          weightSum += weight;
+        }
+      }
+      if (weightSum <= 0.000001) report.unweightedVertices++;
+      report.minWeightSum = Math.min(report.minWeightSum, weightSum);
+      report.maxWeightSum = Math.max(report.maxWeightSum, weightSum);
+    }
+  });
+  if (!report.meshCount || report.invalidInfluences) {
+    throw new Error('Invalid mesh-to-skeleton bindings: '+JSON.stringify(report));
+  }
+  if (!Number.isFinite(report.minWeightSum)) report.minWeightSum = 0;
+  return report;
+}
+
 function stripRootTravel(clip) {
   const copy = clip.clone();
   for (const track of copy.tracks) {
@@ -263,6 +315,7 @@ export async function loadOptionalModels(onProgress = () => {}) {
       const expectedJoints = Number(manifest.rig?.minJointCount) || 80;
       if (rigNodes.length < expectedJoints) throw new Error('Expected at least ' + expectedJoints + ' rig bones, found ' + rigNodes.length);
       if (!skinnedMeshCount) throw new Error('No skinned meshes found in GLB');
+      const skinBinding = inspectSkinBindings(gltf.scene);
       const fittedBounds = new THREE.Box3().setFromObject(gltf.scene);
       const fittedSize = fittedBounds.getSize(new THREE.Vector3());
       const info = fileInfo.get(key);
@@ -274,6 +327,7 @@ export async function loadOptionalModels(onProgress = () => {}) {
         jointCount: rigNodes.length,
         meshCount: gltf.scene.children.length,
         skinnedMeshCount,
+        skinBinding,
         materialCount: info?.materials || 0,
         fittedHeight: fittedSize.y,
         fittedMinY: fittedBounds.min.y
@@ -337,6 +391,10 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
   const ownedOutfitGeometries = (outfit?.meshes || []).map(mesh => mesh.geometry).filter(Boolean);
   const bones = [];
   model.traverse(node => { if (node.isBone) bones.push(node); });
+  const poseBoneNames = ['Bip01_Pelvis','Bip01_Spine','Bip01_L_Thigh','Bip01_R_Thigh','Bip01_L_UpperArm','Bip01_R_UpperArm'];
+  root.userData.modelPoseBones = Object.fromEntries(
+    poseBoneNames.map(name => [name, bones.find(bone => bone.name === name)]).filter(([, bone]) => !!bone)
+  );
   root.userData.modelMixer = new THREE.AnimationMixer(model);
   root.userData.modelClips = source.animations || [];
   root.userData.proceduralClips = makeProceduralClips(model);
@@ -350,6 +408,7 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
   root.userData.modelBoneNames = bones.map(bone => bone.name);
   root.userData.modelMeshCount = source.meshCount;
   root.userData.modelMaterialCount = source.materialCount;
+  root.userData.modelSkinBinding = source.skinBinding;
   root.userData.modelHeight = fittedSize.y;
   root.userData.modelMinY = fittedBounds.min.y;
   root.userData.modelBounds = { min: fittedBounds.min.toArray(), max: fittedBounds.max.toArray() };
@@ -410,6 +469,13 @@ export function setModelAnimation(root, name = 'run') {
 
 export function getModelDebugInfo(root) {
   if (!root?.userData?.modelMixer) return null;
+  const currentAction = root.userData.modelActions.get(root.userData.modelCurrentAction);
+  const bonePose = Object.fromEntries(
+    Object.entries(root.userData.modelPoseBones || {}).map(([name, bone]) => [
+      name,
+      [bone.quaternion.x, bone.quaternion.y, bone.quaternion.z, bone.quaternion.w]
+    ])
+  );
   return {
     key: root.userData.modelKey,
     scale: root.scale.toArray(),
@@ -419,10 +485,14 @@ export function getModelDebugInfo(root) {
     boneNames: root.userData.modelBoneNames || [],
     meshCount: root.userData.modelMeshCount,
     materialCount: root.userData.modelMaterialCount,
+    skinBinding: root.userData.modelSkinBinding,
     modelHeight: root.userData.modelHeight,
     modelMinY: root.userData.modelMinY,
     modelBounds: root.userData.modelBounds,
     resolvedClipName: root.userData.modelResolvedClip || '',
+    activeActionRunning: currentAction?.isRunning() || false,
+    activeActionTime: currentAction?.time ?? 0,
+    bonePose,
     characterBodyBuild: root.userData.characterBodyBuild || 'standard',
     characterBodyScale: root.userData.characterBodyScale || { x: 1, y: 1, z: 1 },
     nativeAnimations: (root.userData.modelClips || []).map(clip => clip.name),

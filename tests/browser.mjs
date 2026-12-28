@@ -64,6 +64,19 @@ try{
   assert.ok(runtimeModels.animationSets.includes('male')&&runtimeModels.animationSets.includes('female'),'Both shared male and female animation sets must load');
   const activeKeys=runtimeModels.instances.map(item=>item.key);
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(runtimeModels.instances.some(item=>item.role===role),'Gameplay must instantiate role '+role+': '+JSON.stringify(runtimeModels.instances));
+  for(const instance of runtimeModels.instances){
+    assert.ok(instance.modelHeight>=1.6&&instance.modelHeight<=2.1,'Every active character must fit the expected human height range: '+JSON.stringify({role:instance.role,height:instance.modelHeight}));
+    assert.ok(instance.modelMinY>=-.02&&instance.modelMinY<.08,'Every active character must be grounded after outfit fitting: '+JSON.stringify({role:instance.role,minY:instance.modelMinY}));
+    assert.ok(instance.skinBinding?.meshCount>=1&&instance.skinBinding.vertexCount>0,'Every active character must expose inspected mesh-to-skeleton bindings: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
+    assert.equal(instance.skinBinding.invalidInfluences,0,'Skin weights must not reference joints outside the skeleton: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
+    assert.ok(instance.skinBinding.maxJointIndex<instance.jointCount,'Maximum weighted joint index must be within the character rig: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding,jointCount:instance.jointCount}));
+  }
+  const goonTints=runtimeModels.instances.filter(item=>['goon-1','goon-2','goon-3'].includes(item.role)).map(item=>item.variantTint);
+  assert.equal(new Set(goonTints).size,3,'Each goon must retain a distinct material tint');
+  const menuPlayer=runtimeModels.instances.find(item=>item.role==='player');
+  assert.equal(menuPlayer.currentAnimation,'idle','Player must enter the real idle state in the menu');
+  assert.equal(menuPlayer.resolvedClipName,'idle','Idle must resolve to the shared native clip');
+  assert.equal(menuPlayer.activeActionRunning,true,'Idle AnimationAction must be live, not just listed in diagnostics');
   const bossInstance=runtimeModels.instances.find(item=>item.role==='boss-bhura');
   assert.ok(bossInstance.scale&&Math.abs(bossInstance.scale[0]-1.296)<0.002&&Math.abs(bossInstance.scale[1]-1.2096)<0.002&&Math.abs(bossInstance.scale[2]-1.2744)<0.002,'Bhura Bhai runtime scale must honour the profile and manifest body-scale settings: '+JSON.stringify(bossInstance.scale));
   for(const instance of runtimeModels.instances){
@@ -124,6 +137,8 @@ try{
     const selected=await page.evaluate(()=>window.__LUCKNOW_QA__?.());
     assert.equal(selected.modelKey,key,'Selecting '+button+' must rebuild the player with '+key+'.');
     assert.equal(selected.profileModelKey,key,'Profile model mapping must match the selected character.');
+    assert.ok(selected.modelLoaded&&selected.jointCount>=80,'Selected '+key+' must instantiate its full rig in the live player slot: '+JSON.stringify(selected));
+    assert.ok(selected.feetY>=-.02&&selected.feetY<.08,'Selected '+key+' must remain grounded: '+JSON.stringify(selected));
   }
 
   // Start the real game; skip the first-time tutorial and Level 1 intro.
@@ -206,6 +221,58 @@ try{
   const returnCenter=await projection();
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:2000});
+
+  // Gameplay-driven animation verification: these are real input/collision paths, not forced animation overrides.
+  const livePlayer=()=>page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player'));
+  const changedPose=(before,after)=>Object.keys(before||{}).some(name=>{
+    const a=before[name],b=after?.[name];
+    return Array.isArray(a)&&Array.isArray(b)&&a.some((value,index)=>Math.abs(value-b[index])>0.0001);
+  });
+  let liveAction=await livePlayer();
+  assert.equal(liveAction.currentAnimation,'run','Gameplay must switch the player to run');
+  assert.equal(liveAction.resolvedClipName,'walk','Run must resolve to the native Rocketbox walk clip');
+  assert.equal(liveAction.activeActionRunning,true,'Native walk action must be actively evaluated during gameplay');
+  const runPose=liveAction.bonePose;
+  await page.waitForTimeout(180);
+  liveAction=await livePlayer();
+  assert.ok(changedPose(runPose,liveAction.bonePose),'Native walk/run must visibly animate the rig bones over time');
+
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='jump',null,{timeout:1500});
+  const jumpPose=(await livePlayer()).bonePose;
+  await page.waitForTimeout(500);
+  assert.ok(changedPose(jumpPose,(await livePlayer()).bonePose),'Gameplay jump input must move the rig, not only change the state label');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
+
+  await page.keyboard.press('ArrowDown');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='slide',null,{timeout:1500});
+  const slidePose=(await livePlayer()).bonePose;
+  await page.waitForTimeout(500);
+  assert.ok(changedPose(slidePose,(await livePlayer()).bonePose),'Gameplay slide input must move the rig, not only change the state label');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
+
+  await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('branch'));
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='stumble',null,{timeout:2000});
+  const stumblePose=(await livePlayer()).bonePose;
+  await page.waitForTimeout(500);
+  assert.ok(changedPose(stumblePose,(await livePlayer()).bonePose),'Collision-driven stumble must deform the live rig');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='recovery',null,{timeout:8000});
+  assert.equal((await livePlayer()).activeActionRunning,true,'Collision recovery must run as an active AnimationAction');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
+
+  // A second collision inside the five-second hit window must take the gameplay catch path.
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(0));
+  await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('branch'));
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='catch',null,{timeout:2500});
+  assert.equal((await livePlayer()).resolvedClipName,'catch','A caught run must resolve to the catch clip');
+  await page.locator('#restart').click();
+  await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
+  const restartSkip=page.locator('[data-cutscene-skip]');
+  if(await restartSkip.isVisible().catch(()=>false))await restartSkip.click();
+  await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+
   // Exercise native and procedural states through the QA-only override, independent of collision/game-over timing.
   // Exercise every native and procedural animation state on the 80-joint player rig.
   for(const name of ['idle','walk','run','jump','slide','stumble','fall','catch','recovery','victory','turn_left','turn_right']){
@@ -337,6 +404,19 @@ try{
   assert.ok(offlineSupport.every(item=>item.ok),'Decoder, animation GLBs and Microsoft licence must load offline: '+JSON.stringify(offlineSupport));
   await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
 
+  // Exercise the fall state through a real traffic collision in a fresh run.
+  await page.locator('#start').click();
+  await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
+  const finalSkip=page.locator('[data-cutscene-skip]');
+  if(await finalSkip.isVisible().catch(()=>false))await finalSkip.click();
+  await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(0));
+  await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('auto'));
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='fall',null,{timeout:3000});
+  const fallPlayer=await livePlayer();
+  assert.equal(fallPlayer.resolvedClipName,'fall','Traffic collision must resolve to the fall clip');
+
   assert.equal(pageErrors.length,0,'No uncaught page errors: '+pageErrors.join(' | '));
   assert.equal(consoleErrors.length,0,'No browser console errors: '+consoleErrors.join(' | '));
   assert.equal(requestFailures.length,0,'No failed browser requests: '+JSON.stringify(requestFailures));
@@ -344,10 +424,12 @@ try{
   console.log('Browser QA PASS: mobile viewport startup, GLB fetch, SW precache, tutorial/Level 1, full-map pause, map close/resume, Rush/Shield/Magnet timers, pause/home, graphics presets/save and offline reload.');
   console.log('Console/resource diagnostics:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));
   console.log('GLB checks:',JSON.stringify(modelStatus));
+  console.log('Live skin binding checks:',JSON.stringify(runtimeModels.instances.map(item=>({role:item.role,key:item.key,skinBinding:item.skinBinding}))));
   console.log('SW cache:',JSON.stringify(swState));
   console.log('Offline GLB reload:',JSON.stringify(offlineModels));
   console.log('Offline decoder/animation/licence:',JSON.stringify(offlineSupport));
   console.log('Player animation states:',JSON.stringify(['idle','walk','run','jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']));
+  console.log('Gameplay-driven transitions PASS: idle → run/walk, jump, slide, stumble → recovery, catch and fall.');
   console.log('360×800 and 844×390 viewport framing: PASS');
   console.log('Page errors:',JSON.stringify(pageErrors));
   console.log('Console errors:',JSON.stringify(consoleErrors));

@@ -62,6 +62,34 @@ const heroSource = game.slice(heroStart, heroEnd);
 assert.ok(heroSource.includes('makeModelInstance(profile.modelKey'), 'The playable hero must instantiate the selected profile GLB');
 assert.ok(!heroSource.includes('CapsuleGeometry'), 'The old cartoon hero fallback must be removed');
 
+const canonicalBoneName = name => String(name || '').replace(/_/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+const animationTargetsByGender = {};
+for(const gender of ['male','female']){
+  const {document} = readGlb('animations/rocketbox-anims-'+gender+'.glb');
+  const targets = new Set();
+  for(const animation of document.animations || []){
+    assert.ok(animation.channels?.length>0,gender+': animation '+animation.name+' must contain channels');
+    for(const channel of animation.channels){
+      assert.ok(Number.isInteger(channel.target?.node)&&channel.target.node>=0&&channel.target.node<document.nodes.length,gender+': '+animation.name+' has an invalid target node');
+      assert.ok(['translation','rotation','scale','weights'].includes(channel.target.path),gender+': '+animation.name+' has an unsupported target path');
+      assert.ok(Number.isInteger(channel.sampler)&&channel.sampler>=0&&channel.sampler<animation.samplers.length,gender+': '+animation.name+' has an invalid sampler index');
+      const sampler=animation.samplers[channel.sampler];
+      assert.ok(Number.isInteger(sampler.input)&&document.accessors[sampler.input],gender+': '+animation.name+' has a missing input accessor');
+      assert.ok(Number.isInteger(sampler.output)&&document.accessors[sampler.output],gender+': '+animation.name+' has a missing output accessor');
+      const input=document.accessors[sampler.input],output=document.accessors[sampler.output];
+      assert.equal(input.type,'SCALAR',gender+': '+animation.name+' keyframe times must be SCALAR');
+      assert.ok(input.count>=2,gender+': '+animation.name+' must have at least two keyframes');
+      assert.ok(output.count>0,gender+': '+animation.name+' output accessor must not be empty');
+      const targetName=document.nodes[channel.target.node]?.name;
+      assert.ok(targetName,gender+': '+animation.name+' target node must have a name');
+      targets.add(canonicalBoneName(targetName));
+    }
+  }
+  const requiredTargets=['bip01 pelvis','bip01 spine','bip01 l thigh','bip01 r thigh','bip01 l upperarm','bip01 r upperarm'];
+  for(const target of requiredTargets)assert.ok(targets.has(target),gender+': shared animation pack does not target required rig bone '+target);
+  animationTargetsByGender[gender]=targets;
+}
+
 const output=[];
 for(const key of required){
   const item=manifest.files.find(file=>file.key===key);
@@ -73,10 +101,56 @@ for(const key of required){
   assert.ok(document.meshes?.length>=1,key+': skinned mesh missing');
   assert.ok(document.materials?.length>=2,key+': PBR body/head materials missing');
   assert.equal(document.animations?.length||0,0,key+': source character GLB should rely on the shared male/female animation sets');
+  const nodeParents=new Array(document.nodes.length).fill(-1);
+  document.nodes.forEach((node,parent)=>{for(const child of node.children||[]){assert.ok(Number.isInteger(child)&&child>=0&&child<document.nodes.length,key+': skeleton hierarchy has an invalid child node');assert.equal(nodeParents[child],-1,key+': node '+child+' has more than one parent');nodeParents[child]=parent;}});
+  const sceneIndex=Number.isInteger(document.scene)?document.scene:0;
+  const sceneRoots=document.scenes?.[sceneIndex]?.nodes||[];
+  assert.ok(sceneRoots.length>0,key+': default glTF scene must have root nodes');
+  const skinNodes=document.nodes.map((node,index)=>({node,index})).filter(entry=>Number.isInteger(entry.node.skin));
+  assert.ok(skinNodes.length>0,key+': no scene node binds a skin');
+  let skinnedPrimitiveCount=0;
+  for(const {node,index} of skinNodes){
+    assert.ok(document.skins[node.skin],key+': node '+index+' references a missing skin');
+    assert.ok(Number.isInteger(node.mesh)&&document.meshes[node.mesh],key+': skinned node '+index+' has no valid mesh');
+    const skin=document.skins[node.skin];
+    assert.ok(skin.joints?.length>=80,key+': node '+index+' uses an incomplete skin');
+    assert.equal(new Set(skin.joints).size,skin.joints.length,key+': skin '+node.skin+' contains duplicate joints');
+    for(const joint of skin.joints)assert.ok(Number.isInteger(joint)&&joint>=0&&joint<document.nodes.length,key+': skin '+node.skin+' references an invalid joint node');
+    if(skin.skeleton!==undefined)assert.ok(Number.isInteger(skin.skeleton)&&skin.skeleton>=0&&skin.skeleton<document.nodes.length,key+': skin '+node.skin+' has an invalid skeleton root');
+    if(skin.inverseBindMatrices!==undefined){
+      const inverse=document.accessors[skin.inverseBindMatrices];
+      assert.ok(inverse,key+': skin '+node.skin+' has a missing inverse-bind accessor');
+      assert.equal(inverse.type,'MAT4',key+': inverse-bind matrices must be MAT4');
+      assert.equal(inverse.count,skin.joints.length,key+': inverse-bind matrix count must match joint count');
+    }
+    for(const joint of skin.joints){
+      let cursor=joint;const seen=new Set();
+      while(nodeParents[cursor]!==-1){assert.ok(!seen.has(cursor),key+': cyclic skeleton hierarchy');seen.add(cursor);cursor=nodeParents[cursor];}
+      assert.ok(sceneRoots.includes(cursor),key+': joint '+joint+' is detached from the default scene hierarchy');
+      if(skin.skeleton!==undefined){let ancestor=joint,found=false;while(ancestor!==-1){if(ancestor===skin.skeleton){found=true;break;}ancestor=nodeParents[ancestor];}assert.ok(found,key+': skin '+node.skin+' skeleton root is not an ancestor of every joint');}
+    }
+    const mesh=document.meshes[node.mesh];
+    assert.ok(mesh.primitives?.length>0,key+': skinned mesh '+node.mesh+' has no primitives');
+    for(const primitive of mesh.primitives){
+      const attributes=primitive.attributes||{};
+      assert.ok(Number.isInteger(attributes.JOINTS_0)&&Number.isInteger(attributes.WEIGHTS_0),key+': skinned primitive must bind JOINTS_0 and WEIGHTS_0');
+      const jointAccessor=document.accessors[attributes.JOINTS_0],weightAccessor=document.accessors[attributes.WEIGHTS_0];
+      assert.ok(jointAccessor&&weightAccessor,key+': skinned primitive references a missing joint/weight accessor');
+      assert.equal(jointAccessor.type,'VEC4',key+': JOINTS_0 must be VEC4');
+      assert.equal(weightAccessor.type,'VEC4',key+': WEIGHTS_0 must be VEC4');
+      assert.equal(jointAccessor.count,weightAccessor.count,key+': joint and weight vertex counts must match');
+      assert.ok([5121,5123].includes(jointAccessor.componentType),key+': JOINTS_0 must use unsigned byte or unsigned short indices');
+      assert.ok([5121,5123,5126].includes(weightAccessor.componentType),key+': WEIGHTS_0 must use a supported numeric component type');
+      assert.ok(jointAccessor.count>0,key+': skinned primitive must contain vertices');
+      if(attributes.JOINTS_1!==undefined||attributes.WEIGHTS_1!==undefined)assert.ok(attributes.JOINTS_1!==undefined&&attributes.WEIGHTS_1!==undefined,key+': secondary joint/weight attributes must be paired');
+      skinnedPrimitiveCount++;
+    }
+  }
+  assert.ok(skinnedPrimitiveCount>0,key+': no mesh primitive has valid skin weights');
   const boneNames=document.skins[0].joints.map(index=>document.nodes[index]?.name||'');
   for(const bone of ['Bip01 Pelvis','Bip01 Spine','Bip01 Spine1','Bip01 Spine2','Bip01 Neck','Bip01 Head','Bip01 L Thigh','Bip01 R Thigh','Bip01 L Calf','Bip01 R Calf','Bip01 L Foot','Bip01 R Foot','Bip01 L UpperArm','Bip01 R UpperArm','Bip01 L Forearm','Bip01 R Forearm']) assert.ok(boneNames.includes(bone),key+': missing required articulated bone '+bone);
-  const parentIndex=document.nodes.findIndex(node=>(node.children||[]).includes(document.nodes.findIndex(n=>n.name==='Bip01 Pelvis')));
-  assert.ok(parentIndex>=0,key+': pelvis must be part of a connected bone hierarchy');
+  const matchingTargets=[...animationTargetsByGender[manifest.files.find(file=>file.key===key)?.gender||'male']].filter(name=>boneNames.some(bone=>canonicalBoneName(bone)===name));
+  assert.ok(matchingTargets.length>=16,key+': shared '+(manifest.files.find(file=>file.key===key)?.gender||'male')+' animation set has too few targets in common with this rig ('+matchingTargets.length+')');
   assert.ok(document.images?.length>=5,key+': detailed character textures missing');
   assert.ok((document.extensionsUsed||[]).includes('EXT_meshopt_compression'),key+': Meshopt compression missing');
   assert.ok((document.extensionsUsed||[]).includes('EXT_texture_webp'),key+': WebP texture compression missing');
