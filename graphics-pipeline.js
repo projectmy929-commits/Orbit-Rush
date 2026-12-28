@@ -125,7 +125,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
         color = mix(vec3(luminance), color, uSaturation);
         color = (color - 0.5) * uContrast + 0.5;
         color *= vec3(1.018, 1.004, 0.982);
-        float vignette = smoothstep(0.92, 0.22, length((vUv - 0.5) * vec2(1.0, 0.82)));
+        float vignette = 1.0 - smoothstep(0.22, 0.92, length((vUv - 0.5) * vec2(1.0, 0.82)));
         color *= mix(0.91, 1.0, vignette);
         float grain = fract(sin(dot(vUv * uResolution + uTime, vec2(12.9898, 78.233))) * 43758.5453);
         color += (grain - 0.5) * 0.008;
