@@ -171,7 +171,7 @@ assert.equal(getChaseWarning(7),'near');assert.equal(getChaseWarning(5),'close')
 assert.deepEqual(BOSS_PROFILE.bodyScale,[1.2,1.12,1.18],'Bhura Bhai body scale must match the declared character profile');
 assert.ok(game.includes('getChaseFormation')&&game.includes('getChaseWarning'),'Runtime must use the escalating rigged goon pursuit formation');
 assert.ok(game.includes("e.root.visible=false;setModelAnimation(e.root,'run')"),'Goon rigs must start hidden until the chase update and receive a run animation before appearing');
-assert.ok(game.includes("setModelAnimation(instance,'run')")&&game.includes("animateHuman(o,elapsed,.82+(o.userData.phase%4)*.04,'run')"),'Roadside NPCs must stay on the shared run animation controller, not switch to missing idle clips');
+assert.ok(game.includes("setModelAnimation(instance,ambientAnimation)")&&game.includes("o.userData.ambientAnimation||'idle'"),'Roadside NPCs must use supported native idle/walk/social animations assigned per crowd instance');
 assert.ok(game.includes('arcCount>1?Math.sin((arcIndex/(arcCount-1))*Math.PI)*.78:0')&&game.includes('c.userData.baseY??1.1'),'Coin rows must use a smooth vertical arc with stable pooled-coin reset data');
 assert.ok(css.includes('bottom:calc(env(safe-area-inset-bottom) + 14px)')&&css.includes('top:max(72px,calc(env(safe-area-inset-top) + 62px))'),'Power tray and hints must respect mobile safe areas and avoid occupying the same bottom strip');
 assert.ok(css.includes('top:max(19%,calc(env(safe-area-inset-top) + 82px))')&&css.includes('top:max(29%,calc(env(safe-area-inset-top) + 142px))'),'Toast and route prompt must occupy separate non-blocking vertical bands');
@@ -218,6 +218,7 @@ assert.ok(loader.includes('manifest.animations?.[gender]?.file') && loader.inclu
 assert.ok(loader.includes('canonicalBoneName') && loader.includes('Bip01[ _]Pelvis\\.position'), 'Rocketbox bone names must survive GLTFLoader sanitization and root-motion stripping');
 assert.ok(loader.includes('getModelDebugInfo') && game.includes('__LUCKNOW_QA_ANIMATE__') && game.includes('__LUCKNOW_QA_MODELS__') && game.includes('__LUCKNOW_QA_CREATE_MODEL__'));
 assert.ok(game.includes("const crowdAnimations=['idle','idle_breathe','idle_look_around','walk','phone_text','talk','wave']") && game.includes('setModelAnimation(instance,ambientAnimation)') && game.includes("o.userData.ambientAnimation||'idle'"), 'Roadside crowd must use varied native ambient clips instead of synchronized run cycles');
+assert.ok(!game.includes("setModelAnimation(instance,'run')") && !game.includes("o.userData.phase%4)*.04,'run'"), 'Crowd ambient animation must not be overwritten by the retired run-only controller');
 assert.ok(game.includes('lastTurnLane:index') && game.includes('e.turnTimer=.72') && game.includes("e.turnDirection<0?'turn_left':'turn_right'"), 'Goons must blend into turn clips when pursuit lanes change');
 assert.ok(game.includes("setModelAnimation(boss.root,'throw')") && game.includes("bossActionT>0?'throw':'run'") && game.includes("setModelAnimation(boss.root,'victory')"), 'Boss must animate its throw, return to run and finish with a visible victory pose');
 assert.ok(game.includes('scene.remove(w.mesh);w.mesh.geometry.dispose();w.mesh.material.dispose();'), 'Boss victory must dispose warning meshes through their mesh child safely');
