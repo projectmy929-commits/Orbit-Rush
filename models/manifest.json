@@ -331,8 +331,13 @@
       "modelKey": "boss-bhura",
       "file": "models/boss-bhura.glb",
       "outfitKey": "boss-bhura",
-      "appearance": "heavy adult male; dark-tinted base and black long kurta",
-      "scale": 1.18
+      "appearance": "heavy adult male; dedicated Security_Male_01 GLB with broad black kurta silhouette",
+      "scale": 1.08,
+      "bodyScale": [
+        1.2,
+        1.12,
+        1.18
+      ]
     }
   },
   "credits": {
