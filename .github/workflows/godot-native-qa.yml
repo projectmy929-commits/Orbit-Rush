@@ -35,4 +35,4 @@ jobs:
       - name: Import project and parse all scripts
         run: godot --headless --editor --path godot --quit
       - name: Run native gameplay smoke test
-        run: godot --headless --path godot --script res://tests/smoke_test.gd
+        run: timeout 30s godot --headless --path godot res://tests/smoke_test.tscn
