@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "available": [
     "arjun",
     "meera",
@@ -10,7 +10,7 @@
     "bike-rider",
     "boss-bhura"
   ],
-  "note": "Eight genuine rigged Microsoft Rocketbox human base avatars plus shared male/female animation GLBs. Arjun's playable streetwear is a separate runtime-generated garment overlay attached to his 80-joint rig; the source base avatar and its face/hair remain Rocketbox.",
+  "note": "All eight inspected adult Microsoft Rocketbox GLB v2 human avatars are loaded as required runtime characters. Hero and enemy clothing overlays are created from Three.js garment meshes and parented to the 80-joint Biped rig. Male/female shared animation packs supply native idle and walk clips; missing runner actions are generated from skeleton bone tracks.",
   "creator": "Microsoft Rocketbox Avatar Library",
   "sourceRepository": "https://github.com/microsoft/Microsoft-Rocketbox",
   "convertedSource": "https://github.com/ch-bas/rocketbox-threejs",
@@ -91,24 +91,23 @@
       ]
     },
     "run": {
-      "type": "procedural humanoid bone animation",
-      "source": "custom 5-keyframe cyclic run gait",
-      "tracks": [
-        "Bip01 Spine",
-        "Bip01 L Thigh",
-        "Bip01 R Thigh",
-        "Bip01 L Calf",
-        "Bip01 R Calf",
-        "Bip01 L UpperArm",
-        "Bip01 R UpperArm",
-        "Bip01 L Forearm",
-        "Bip01 R Forearm"
-      ]
+      "type": "native walk clip used as run",
+      "source": "shared male/female Rocketbox animation GLB",
+      "nativeClip": "walk",
+      "actionTimeScale": 1.32,
+      "fallback": "procedural five-keyframe bone-driven run",
+      "rootMotion": "Pelvis X/Z root travel is removed at runtime; pelvis vertical motion is retained"
     },
     "actions": {
+      "idle": "native shared idle clip",
+      "run": "native walk clip at 1.32x; procedural gait fallback",
       "jump": "procedural humanoid bone animation",
       "slide": "procedural humanoid bone animation",
-      "stumble": "procedural humanoid bone animation"
+      "stumble": "procedural humanoid bone animation",
+      "catch": "procedural humanoid bone animation",
+      "victory": "procedural humanoid bone animation",
+      "recovery": "procedural humanoid bone animation",
+      "turn": "native left/right turn clips"
     }
   },
   "files": [
@@ -116,7 +115,7 @@
       "key": "arjun",
       "source": "Male_Adult_01",
       "gender": "male",
-      "role": "Main player",
+      "role": "Playable hero · Arjun",
       "file": "models/arjun.glb",
       "bytes": 553100,
       "joints": 80,
@@ -134,7 +133,7 @@
       "key": "meera",
       "source": "Female_Adult_01",
       "gender": "female",
-      "role": "Story character",
+      "role": "Playable hero · Meera",
       "file": "models/meera.glb",
       "bytes": 577888,
       "joints": 80,
@@ -152,7 +151,7 @@
       "key": "kabir",
       "source": "Male_Adult_02",
       "gender": "male",
-      "role": "Story character",
+      "role": "Playable hero · Kabir",
       "file": "models/kabir.glb",
       "bytes": 488212,
       "joints": 80,
@@ -170,7 +169,7 @@
       "key": "goon-1",
       "source": "Male_Adult_04",
       "gender": "male",
-      "role": "Chaser",
+      "role": "Goon 1 · Pappu",
       "file": "models/goon-1.glb",
       "bytes": 551536,
       "joints": 80,
@@ -188,7 +187,7 @@
       "key": "goon-2",
       "source": "Male_Adult_07",
       "gender": "male",
-      "role": "Chaser",
+      "role": "Goon 2 · Raghu",
       "file": "models/goon-2.glb",
       "bytes": 465012,
       "joints": 80,
@@ -206,7 +205,7 @@
       "key": "goon-3",
       "source": "Male_Adult_11",
       "gender": "male",
-      "role": "Chaser",
+      "role": "Goon 3 · Nadeem",
       "file": "models/goon-3.glb",
       "bytes": 392280,
       "joints": 80,
@@ -224,7 +223,7 @@
       "key": "bike-rider",
       "source": "Delivery_Male_01",
       "gender": "male",
-      "role": "Bike rider",
+      "role": "Bike pursuer",
       "file": "models/bike-rider.glb",
       "bytes": 462252,
       "joints": 80,
@@ -242,7 +241,7 @@
       "key": "boss-bhura",
       "source": "Security_Male_01",
       "gender": "male",
-      "role": "Final boss",
+      "role": "Boss · Bhura Bhai",
       "file": "models/boss-bhura.glb",
       "bytes": 500756,
       "joints": 80,
@@ -262,62 +261,78 @@
     "baseModel": "models/arjun.glb",
     "module": "character-outfits.js",
     "generatedAtRuntime": true,
-    "geometry": "separate Three.js garment meshes and accessory meshes parented to the Rocketbox humanoid skeleton",
+    "geometry": "Separate Three.js garments and accessories parented to deform bones",
     "garments": [
-      "oversized black cotton T-shirt",
-      "white skull back print",
-      "baggy washed light-blue denim jeans",
-      "chunky white trainers",
+      "black shirt",
+      "baggy light-blue washed denim jeans",
+      "chunky white sneakers",
+      "charcoal backpack",
       "silver neck chain",
-      "black wristwatch"
+      "black wristwatch",
+      "white skull back print"
     ],
-    "textures": "procedural 512x512 fabric and print textures; not 4K scanned PBR maps",
-    "faceAndHair": "uses the original Rocketbox source face and hair; no custom facial sculpt or hair-card replacement"
+    "textures": "procedural 512x512 fabric, denim and print canvas textures",
+    "faceAndHair": "original Rocketbox source face and hair"
   },
   "runtimeAssignments": {
     "player": {
       "modelKey": "arjun",
       "preset": "casual-man",
-      "file": "models/arjun.glb"
+      "file": "models/arjun.glb",
+      "outfitKey": "arjun"
     },
     "meera": {
       "modelKey": "meera",
       "preset": "casual-woman",
-      "file": "models/meera.glb"
+      "file": "models/meera.glb",
+      "outfitKey": "meera"
     },
     "kabir": {
       "modelKey": "kabir",
       "preset": "business-man",
-      "file": "models/kabir.glb"
+      "file": "models/kabir.glb",
+      "outfitKey": "kabir"
     },
-    "goons": {
-      "modelKey": "arjun",
-      "preset": "casual-man",
-      "outfitOverlay": false,
-      "variants": [
-        {
-          "id": "goon-1",
-          "tint": "0x9b5260",
-          "scale": 0.94
-        },
-        {
-          "id": "goon-2",
-          "tint": "0x557b9c",
-          "scale": 1.08
-        },
-        {
-          "id": "goon-3",
-          "tint": "0x696969",
-          "scale": 1.02
-        }
-      ]
+    "goons": [
+      {
+        "id": "goon-1",
+        "name": "Pappu",
+        "modelKey": "goon-1",
+        "file": "models/goon-1.glb",
+        "outfitKey": "goon-1",
+        "scale": 0.96,
+        "tint": "0x9b5260"
+      },
+      {
+        "id": "goon-2",
+        "name": "Raghu",
+        "modelKey": "goon-2",
+        "file": "models/goon-2.glb",
+        "outfitKey": "goon-2",
+        "scale": 1.08,
+        "tint": "0x557b9c"
+      },
+      {
+        "id": "goon-3",
+        "name": "Nadeem",
+        "modelKey": "goon-3",
+        "file": "models/goon-3.glb",
+        "outfitKey": "goon-3",
+        "scale": 1.02,
+        "tint": "0x696969"
+      }
+    ],
+    "bikeRider": {
+      "modelKey": "bike-rider",
+      "file": "models/bike-rider.glb",
+      "outfitKey": "bike-rider"
     },
     "boss": {
-      "modelKey": "arjun",
-      "preset": "casual-man",
-      "outfitOverlay": false,
-      "tint": "0x454545",
-      "scale": 1.3
+      "modelKey": "boss-bhura",
+      "file": "models/boss-bhura.glb",
+      "outfitKey": "boss-bhura",
+      "appearance": "heavy adult male; dark-tinted base and black long kurta",
+      "scale": 1.18
     }
   },
   "credits": {
@@ -327,5 +342,38 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "creatorUrl": "https://vinish.dev"
     }
+  },
+  "runtimeValidation": {
+    "requiredModels": [
+      "arjun",
+      "meera",
+      "kabir",
+      "goon-1",
+      "goon-2",
+      "goon-3",
+      "bike-rider",
+      "boss-bhura"
+    ],
+    "requiredNativeAnimationSets": [
+      "male",
+      "female"
+    ],
+    "minimumJoints": 80,
+    "requiredAnimationClips": [
+      "idle",
+      "walk",
+      "turn_left_90",
+      "turn_right_90"
+    ],
+    "proceduralActions": [
+      "run-fallback",
+      "jump",
+      "slide",
+      "stumble",
+      "catch",
+      "victory",
+      "recovery"
+    ],
+    "rootMotionPolicy": "strip pelvis horizontal translation tracks before applying shared clips"
   }
 }
