@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { getObstacleCollisionBounds, overlapsRunner, canClearObstacle } from '../collision.js';
-import { getChaseFormation, getChaseWarning } from '../enemy.js';
+import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning } from '../enemy.js';
 import {
   MAP_PLACES, CAMPAIGN_LEVELS, ROUTE_TOTAL_METRES,
   getTutorial, getLevelIntro, getEndingCutscene
@@ -129,8 +129,13 @@ assert.ok(enemy.includes('Pappu') && enemy.includes('Raghu') && enemy.includes('
 const pursuitA=getChaseFormation(0,0,10,3),pursuitB=getChaseFormation(1,0,3,3);
 assert.equal(pursuitA.laneIndex,0,'Pursuit formation starts with a deterministic lane slot');
 assert.ok(pursuitB.zOffset<2.4&&pursuitB.runScale>1.05,'Goons tighten their stagger and increase run intensity as they approach');
+const chaseBefore=getChaseFormation(0,74.9,3,3),chaseAfter=getChaseFormation(0,75.1,3,3);
+assert.ok(Math.abs(chaseAfter.laneIndex-chaseBefore.laneIndex)<0.02,'Pursuit lane phase boundaries must not teleport the goons');
 assert.equal(getChaseWarning(7),'near');assert.equal(getChaseWarning(5),'close');assert.equal(getChaseWarning(2),'critical');
+assert.deepEqual(BOSS_PROFILE.bodyScale,[1.2,1.12,1.18],'Bhura Bhai body scale must match the declared character profile');
 assert.ok(game.includes('getChaseFormation')&&game.includes('getChaseWarning'),'Runtime must use the escalating rigged goon pursuit formation');
+assert.ok(game.includes('modelMixer.timeScale=Math.max(.75,Math.min(1.6,Number(s)||1))'),'Rigged chase animation must apply its intensity multiplier');
+assert.ok(game.includes('boss.root.scale.set(BOSS_PROFILE.scale*bossScaleX'),'Bhura Bhai must combine global and body scale instead of overwriting one');
 assert.ok(ui.includes('data-cutscene-skip'));
 assert.ok(ui.includes('activeCutscene') && ui.includes('clearTimeout(timer)') && ui.includes('cancelCutscene'), 'Cutscene framework must prevent duplicate timers and support clean cancellation');
 assert.ok(map.includes('duration: 10000') && map.includes('corrupt-police-reveal') && map.includes('evidence-on-tv'), 'Level intros must provide ten-second story beats including the L5 corrupt-police twist and TV evidence ending');
