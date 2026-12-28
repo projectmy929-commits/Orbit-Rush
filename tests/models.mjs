@@ -21,6 +21,7 @@ function readGlb(path) {
   return {file,document};
 }
 
+const game = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
 const outfitModule = fs.readFileSync(new URL('../character-outfits.js', import.meta.url), 'utf8');
 assert.ok(outfitModule.includes('CylinderGeometry'), 'Custom clothing must be actual 3D garment geometry');
 assert.ok(outfitModule.includes('MeshStandardMaterial'), 'Clothing must use PBR fabric materials');
@@ -74,7 +75,6 @@ for(const gender of ['male','female']){
 }
 
 const loader=fs.readFileSync(new URL('../asset-loader.js',import.meta.url),'utf8');
-const game=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8');
 const decoder=fs.readFileSync(new URL('../meshopt_decoder.module.js',import.meta.url),'utf8');
 for(const key of ['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura']) {
   assert.ok(loader.includes("models/")||loader.includes("'./models/'"),'Loader should use local model paths');
