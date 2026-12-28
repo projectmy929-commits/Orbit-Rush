@@ -3,6 +3,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
     weather: 0,
     frame: 0,
     postFrames: 0,
+    quality: 'medium',
     reflectionFrames: 0,
     reflectionDirty: false,
     width: 1,
@@ -255,11 +256,22 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
     if (state.puddleMaterial) state.puddleMaterial.uniforms.uWetness.value = wet ? 1 : 0;
   }
 
+  function setQuality(preset) {
+    state.quality = ['low', 'medium', 'high'].includes(preset) ? preset : 'medium';
+    // Keep the existing single-pass bright-neighbour bloom, but scale its
+    // strength with the user's graphics preset rather than charging every tier
+    // the same post-process cost.
+    postMaterial.uniforms.uBloomStrength.value =
+      state.quality === 'low' ? 0.14 : state.quality === 'high' ? 0.46 : 0.32;
+    resize();
+  }
+
   function resize() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     state.width = Math.max(1, size.x);
     state.height = Math.max(1, size.y);
-    const qualityScale = state.weather === 5 ? 0.56 : 0.68;
+    const baseScale = state.quality === 'low' ? 0.50 : state.quality === 'high' ? 0.74 : 0.66;
+    const qualityScale = state.weather === 5 ? baseScale * 0.84 : baseScale;
     const width = Math.max(1, Math.floor(state.width * qualityScale));
     const height = Math.max(1, Math.floor(state.height * qualityScale));
     sceneTarget.setSize(width, height);
@@ -325,6 +337,8 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
   function getDiagnostics() {
     return {
       ready: true,
+      quality: state.quality,
+      bloomStrength: postMaterial.uniforms.uBloomStrength.value,
       bloomEnabled: true,
       colorGradeEnabled: true,
       fogEnabled: true,
@@ -371,6 +385,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
   resize();
   return {
     createPuddleMaterial,
+    setQuality,
     createVolumetricBeam,
     setWeather,
     resize,

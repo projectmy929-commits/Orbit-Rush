@@ -235,5 +235,33 @@ export function createEnvironmentTextures(THREE, renderer) {
     }
   });
 
-  return { asphalt, plaster, brick, timber, concrete };
+  const metal = makeSurface({
+    size: 256, seed: 113, base: [104, 114, 116], variation: 18,
+    repeat: [2, 5], roughness: 188, normalStrength: 1.25,
+    details(color, height, random, size) {
+      // Fine, directional brushed-metal grain and a restrained scratch field.
+      for (let i = 0; i < 46; i++) {
+        const x = random() * size;
+        const y = random() * size;
+        const length = 8 + random() * 68;
+        const darkness = 0.08 + random() * 0.18;
+        color.strokeStyle = i % 3 === 0
+          ? `rgba(225,232,230,${darkness})`
+          : `rgba(18,25,27,${darkness})`;
+        color.lineWidth = 0.35 + random() * 0.85;
+        color.beginPath();
+        color.moveTo(x, y);
+        color.lineTo(x + (random() - 0.5) * 2.2, y + length);
+        color.stroke();
+        height.strokeStyle = i % 3 === 0 ? 'rgba(178,178,178,0.18)' : 'rgba(72,72,72,0.22)';
+        height.lineWidth = 0.8;
+        height.beginPath();
+        height.moveTo(x, y);
+        height.lineTo(x + (random() - 0.5) * 2.2, y + length);
+        height.stroke();
+      }
+    }
+  });
+
+  return { asphalt, plaster, brick, timber, concrete, metal };
 }

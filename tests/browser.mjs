@@ -202,7 +202,7 @@ try{
    assert.deepEqual(graphicsInitial.fogDepths,[22,49,76],'Atmospheric fog density must be layered by increasing camera depth');
   assert.ok(graphicsInitial.postFrames>0,'The game must render through the post-processing pipeline: '+JSON.stringify(graphicsInitial));
   const environmentSurfaces=graphicsInitial.environmentSurfaces||{};
-  assert.deepEqual(Object.keys(environmentSurfaces).sort(),['asphalt','brick','concrete','plaster','timber'],'All five free procedural environment surfaces must initialize: '+JSON.stringify(environmentSurfaces));
+  assert.deepEqual(Object.keys(environmentSurfaces).sort(),['asphalt','brick','concrete','metal','plaster','timber'],'All six free procedural environment surfaces, including brushed metal, must initialize: '+JSON.stringify(environmentSurfaces));
   for(const [name,maps] of Object.entries(environmentSurfaces))assert.ok(maps.albedo&&maps.roughness&&maps.normal,'Every '+name+' surface must have albedo, roughness and normal maps: '+JSON.stringify(maps));
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_GRAPHICS__?.('high'));
   const rainyGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
@@ -213,24 +213,33 @@ try{
    assert.equal(wetGraphics.rainStyle,'screen-space-streaks','Rain particles must render as tapered streaks rather than round point sprites');
    assert.ok(wetGraphics.rainParticleCount>=260,'Rain streak system must allocate the quality-tier particle budget: '+JSON.stringify(wetGraphics));
   assert.ok(wetGraphics.reflectionFrames>0&&!wetGraphics.reflectionPending,'Rain transition must immediately complete a first planar reflection refresh: '+JSON.stringify(wetGraphics));
-  assert.equal(wetGraphics.sceneTargetWidth,Math.floor(wetGraphics.renderWidth*.56),'Rain transition must immediately downscale the scene render target');
+  assert.equal(wetGraphics.sceneTargetWidth,Math.floor(wetGraphics.renderWidth*.74*.84),'High-quality rain must use the quality-scaled wet scene target');
   assert.equal(wetGraphics.reflectionTargetWidth,Math.floor(wetGraphics.sceneTargetWidth*.52),'Rain transition must resize the planar reflection target with the scene target');
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
   const dryGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
   assert.equal(dryGraphics.weather,0,'Weather reset must restore the dry state');
-  assert.equal(dryGraphics.sceneTargetWidth,Math.floor(dryGraphics.renderWidth*.68),'Dry transition must restore the normal scene render-target scale');
+  assert.equal(dryGraphics.sceneTargetWidth,Math.floor(dryGraphics.renderWidth*.74),'High-quality dry mode must use the high-tier scene target');
   assert.equal(dryGraphics.reflectionTargetWidth,Math.floor(dryGraphics.sceneTargetWidth*.52),'Dry transition must resize the planar reflection target with the scene target');
   const previousReflectionFrames=dryGraphics.reflectionFrames;
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
   await page.waitForFunction(previous=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>previous,previousReflectionFrames,{timeout:5000});
   const wetAgainGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
-  assert.equal(wetAgainGraphics.sceneTargetWidth,Math.floor(wetAgainGraphics.renderWidth*.56),'A second rain transition must reapply the wet render-target scale');
+  assert.equal(wetAgainGraphics.sceneTargetWidth,Math.floor(wetAgainGraphics.renderWidth*.74*.84),'A second rain transition must reapply the high-tier wet scene target');
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
   const mediumGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_SET_GRAPHICS__?.('medium'));
   const mediumWet=await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
   assert.equal(mediumWet.wetRoadPhysicalMaterial,false,'Medium quality must use the lighter MeshStandardMaterial path');
   assert.equal(mediumWet.wetRoadClearcoat,0,'Medium quality must avoid the premium clearcoat shader cost while retaining wet asphalt');
   assert.ok(mediumWet.wetRoad&&mediumWet.wetRoadMetalness<=.06&&mediumWet.reflectionEnabled,'Medium quality must retain normal/roughness maps, wet response and planar reflections');
+  assert.equal(mediumWet.quality,'medium','Medium preset must reach the bloom renderer');
+  assert.equal(mediumWet.sceneTargetWidth,Math.floor(mediumWet.renderWidth*.66*.84),'Medium preset must use its quality-scaled wet target');
+  assert.ok(mediumWet.bloomStrength>0&&mediumWet.bloomStrength<.46,'Medium bloom must be restrained below High');
+  assert.ok(mediumWet.windowEmission.every(value=>value>0)&&mediumWet.signboardEmission.every(value=>value>0),'Night stage must emissively light existing windows and Hindi shop signs');
+  const lowGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_SET_GRAPHICS__?.('low'));
+  assert.equal(lowGraphics.quality,'low','Low preset must reach the post-process renderer');
+  assert.equal(lowGraphics.sceneTargetWidth,Math.floor(lowGraphics.renderWidth*.50*.84),'Low preset must use the lowest wet render target scale');
+  assert.equal(lowGraphics.bloomStrength,.14,'Low preset must use minimal bloom strength');
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_GRAPHICS__?.('medium'));
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
 
   // The player must remain inside the portrait camera frustum in all three lanes.
@@ -409,7 +418,7 @@ try{
     assert.ok(sample.perf.fps>0&&sample.perf.frameTimeMs>0,viewport.name+' must expose measured FPS/frame time: '+JSON.stringify(sample.perf));
     assert.ok(sample.perf.drawCalls>0&&sample.perf.triangles>0,viewport.name+' must report real Three.js draw/triangle counters: '+JSON.stringify(sample.perf));
     assert.ok(sample.perf.shaderPrograms>0,viewport.name+' must report active compiled shader programs: '+JSON.stringify(sample.perf));
-    assert.ok(Math.abs(sample.perf.renderTargets.sceneWidth-Math.floor(sample.perf.drawingBufferWidth*.68))<=1,viewport.name+' scene render target must resize with the drawing buffer: '+JSON.stringify(sample.perf.renderTargets));
+    assert.ok(Math.abs(sample.perf.renderTargets.sceneWidth-Math.floor(sample.perf.drawingBufferWidth*.66))<=1,viewport.name+' scene render target must resize with the drawing buffer: '+JSON.stringify(sample.perf.renderTargets));
     assert.ok(Math.abs(sample.perf.renderTargets.reflectionWidth-Math.floor(sample.perf.renderTargets.sceneWidth*.52))<=1,viewport.name+' reflection target must resize with the scene target: '+JSON.stringify(sample.perf.renderTargets));
     const projectionState=await projection();
     assert.ok(Math.abs(projectionState.x)<0.12&&Math.abs(projectionState.y)<0.95,viewport.name+' camera framing must keep player visible: '+JSON.stringify(projectionState));
