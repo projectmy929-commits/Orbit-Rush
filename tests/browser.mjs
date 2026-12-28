@@ -140,15 +140,6 @@ try{
   await page.locator('[data-mode="hard"]').click();
   assert.equal(await page.locator('[data-mode="hard"]').evaluate(el=>el.classList.contains('selected')),true,'Difficulty setting must respond to touch UI selection');
   await page.locator('[data-mode="normal"]').click();
-  await page.locator('#musicVolume').evaluate(el=>{el.value='0.35';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  menuSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
-  assert.equal(menuSave.settings.musicVolume,0.35,'Music volume setting must persist');
-  await page.locator('#muteAudioBtn').click();
-  menuSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
-  assert.equal(menuSave.settings.muted,true,'Mute setting must persist');
-  await page.locator('#muteAudioBtn').click();
-  menuSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
-  assert.equal(menuSave.settings.muted,false,'Unmute setting must persist');
 
   const touchButton=async id=>{
     const rect=await page.locator('#'+id).boundingBox();
@@ -176,6 +167,18 @@ try{
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
   await page.screenshot({path:'lucknow-run-mobile-smoke.png',fullPage:false});
+
+  // Audio settings live in the HUD and are exercised while gameplay is active, not behind the menu overlay.
+  await page.locator('#musicVolume').evaluate(el=>{el.value='0.35';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  menuSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(menuSave.settings.musicVolume,0.35,'Music volume setting must persist');
+  await page.locator('#muteAudioBtn').click();
+  menuSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(menuSave.settings.muted,true,'Mute setting must persist while running');
+  await page.locator('#muteAudioBtn').click();
+  menuSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(menuSave.settings.muted,false,'Unmute setting must persist');
+
   await page.waitForTimeout(500);
   const crowdAfterStart=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.filter(item=>item.role.startsWith('crowd-'))||[]);
   assert.equal(crowdAfterStart.length,12,'All twelve roadside NPCs should instantiate as rigged human models');
