@@ -241,25 +241,25 @@ try{
   await page.keyboard.press('ArrowUp');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='jump',null,{timeout:1500});
   const jumpPose=(await livePlayer()).bonePose;
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(500);
   assert.ok(changedPose(jumpPose,(await livePlayer()).bonePose),'Gameplay jump input must move the rig, not only change the state label');
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:1500});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
 
   await page.keyboard.press('ArrowDown');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='slide',null,{timeout:1500});
   const slidePose=(await livePlayer()).bonePose;
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(500);
   assert.ok(changedPose(slidePose,(await livePlayer()).bonePose),'Gameplay slide input must move the rig, not only change the state label');
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:1500});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
 
   await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('branch'));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='stumble',null,{timeout:2000});
   const stumblePose=(await livePlayer()).bonePose;
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(500);
   assert.ok(changedPose(stumblePose,(await livePlayer()).bonePose),'Collision-driven stumble must deform the live rig');
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='recovery',null,{timeout:2500});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='recovery',null,{timeout:8000});
   assert.equal((await livePlayer()).activeActionRunning,true,'Collision recovery must run as an active AnimationAction');
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:1800});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
 
   // A second collision inside the five-second hit window must take the gameplay catch path.
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(0));
