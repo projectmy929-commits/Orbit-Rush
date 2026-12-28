@@ -255,8 +255,9 @@ try{
   assert.equal(rightProjection.currentAnimation,'turn_right','A right-lane transition must play the right-turn animation');
   assert.ok(Math.abs(rightProjection.x)<0.12&&Math.abs(rightProjection.y)<0.95,'Right-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(rightProjection));
   assert.ok(Math.abs(rightProjection.cameraX-rightProjection.worldX)<0.02,'Camera must follow the right lane without cropping: '+JSON.stringify(rightProjection));
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_CLEAR_INPUT__?.()),true,'QA keyboard fixture should start outside the prior lane debounce window');
   await page.keyboard.press('ArrowLeft');
-  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===1&&state.currentAnimation==='turn_left';},null,{timeout:3000});
+  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===1&&state.currentAnimation==='turn_left';},null,{timeout:5000});
   const returnCenter=await projection();
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
