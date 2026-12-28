@@ -166,7 +166,11 @@ export function createAudioSystem() {
       victory: [[523,.18,'triangle',.06,659],[659,.18,'triangle',.06,784],[784,.34,'sine',.07,1046]],
       footstep: [[88,.055,'triangle',.018,58]],
       splash: [[520,.13,'sine',.035,180]],
-      spark: [[1480,.06,'sawtooth',.018,700]]
+      spark: [[1480,.06,'sawtooth',.018,700]],
+      shadowKing: [[92,.28,'sine',.11,180],[184,.42,'triangle',.065,368],[368,.24,'sine',.045,736]],
+      shadowVeil: [[520,.22,'sine',.055,260],[780,.32,'triangle',.04,1040]],
+      phantomDecoy: [[310,.16,'triangle',.05,620],[620,.28,'sine',.04,930]],
+      darkPulse: [[72,.22,'sawtooth',.11,42],[144,.3,'triangle',.07,880]]
     };
     const notes = presets[kind] || presets.power;
     notes.forEach((n, i) => tone(sfxBus, n[0], n[1], n[2], n[3], n[4], now + i * 0.07));
