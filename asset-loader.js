@@ -1,4 +1,5 @@
 import * as THREE from './three.module.js';
+import { fetchWithRetry } from './retry-logic.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { clone as cloneSkeleton } from './SkeletonUtils.js';
 import { MeshoptDecoder } from './meshopt_decoder.module.js';
@@ -9,6 +10,22 @@ const originals = new Map();
 const active = new Set();
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
+
+async function loadGlbWithRetry(path) {
+  const response = await fetchWithRetry(path, { cache: 'default' }, {
+    attempts: 3,
+    timeoutMs: 30000,
+    baseDelayMs: 250,
+    maxDelayMs: 2000,
+    onRetry: (error, attempt, maxAttempts) => {
+      console.warn('[Lucknow Run] Retrying GLB request', path, attempt + 1, 'of', maxAttempts, error);
+    }
+  });
+  if (!response.ok) throw new Error(path + ' HTTP ' + response.status);
+  const data = await response.arrayBuffer();
+  const basePath = new URL('.', new URL(path, document.baseURI)).href;
+  return new Promise((resolve, reject) => loader.parse(data, basePath, resolve, reject));
+}
 
 function targetHeightFor(key) {
   return key === 'boss-bhura' ? 1.98 : key === 'bike-rider' ? 1.82 : key === 'meera' ? 1.74 : 1.86;
@@ -207,7 +224,13 @@ export async function loadOptionalModels(onProgress = () => {}) {
   const result = { loaded: [], fallback: [], errors: [], animationSets: [] };
   let manifest = { available: [] };
   try {
-    const response = await fetch('./models/manifest.json', { cache: 'no-cache' });
+    const response = await fetchWithRetry('./models/manifest.json', { cache: 'no-cache' }, {
+      attempts: 3,
+      timeoutMs: 12000,
+      baseDelayMs: 200,
+      maxDelayMs: 1200,
+      onRetry: (error, attempt, maxAttempts) => console.warn('[Lucknow Run] Retrying model manifest', attempt + 1, 'of', maxAttempts, error)
+    });
     if (!response.ok) throw new Error('models/manifest.json HTTP ' + response.status);
     manifest = await response.json();
   } catch (error) {
@@ -228,18 +251,8 @@ export async function loadOptionalModels(onProgress = () => {}) {
     }
     const path = './models/' + key + '.glb';
     try {
-      const gltf = await new Promise((resolve, reject) => {
-        loader.load(path, resolve, event => {
-          onProgress({
-            done,
-            total,
-            key,
-            status: 'downloading',
-            loadedBytes: event.loaded || 0,
-            totalBytes: event.total || 0
-          });
-        }, reject);
-      });
+      onProgress({ done, total, key, status: 'downloading', loadedBytes: 0, totalBytes: 0 });
+      const gltf = await loadGlbWithRetry(path);
       fitToRunner(gltf.scene, targetHeightFor(key));
       const rigNodes = [];
       let skinnedMeshCount = 0;
@@ -284,11 +297,8 @@ export async function loadOptionalModels(onProgress = () => {}) {
       continue;
     }
     try {
-      const gltf = await new Promise((resolve, reject) => {
-        loader.load('./' + path, resolve, event => {
-          onProgress({ done, total, key: gender + '-animations', status: 'downloading', loadedBytes: event.loaded || 0, totalBytes: event.total || 0 });
-        }, reject);
-      });
+      onProgress({ done, total, key: gender + '-animations', status: 'downloading', loadedBytes: 0, totalBytes: 0 });
+      const gltf = await loadGlbWithRetry('./' + path);
       const clips = gltf.animations.map(stripRootTravel);
       const requiredClips = ['idle','walk','turn_left_90','turn_right_90'];
       const missingClips = requiredClips.filter(name => !clips.some(clip => clip.name.toLowerCase() === name));
