@@ -12,7 +12,7 @@ const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'ut
 const exists = path => assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), 'Missing file: ' + path);
 
 const required = [
-  'index.html','style.css','game.js','collision.js','three.module.js','audio-system.js',
+  'index.html','style.css','game.js','graphics-pipeline.js','collision.js','three.module.js','audio-system.js',
   'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','shadow-powers.js','cinematic-scenes.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
@@ -24,6 +24,7 @@ for (const path of required) exists(path);
 const html = read('index.html');
 const css = read('style.css');
 const game = read('game.js');
+const graphics = read('graphics-pipeline.js');
 const audio = read('audio-system.js');
 const loader = read('asset-loader.js');
 const player = read('player.js');
@@ -109,6 +110,14 @@ assert.ok(game.includes('function spawnBurst') && game.includes('updateFx(dt)'))
 assert.ok(game.includes('puddleMeshes.forEach(p=>p.visible=w===5)'), 'Rain stage must show wet-road puddles');
 assert.ok(game.includes('headlightMaterial') && game.includes('neonMaterial'), 'Vehicle headlights and storefront glow must exist');
 assert.ok(game.includes('ACESFilmicToneMapping') && game.includes('shadowMap.enabled=true'));
+assert.ok(game.includes("from './graphics-pipeline.js'") && game.includes('createCinematicGraphics(THREE,renderer,scene,camera)'), 'The existing renderer must use the cinematic graphics pipeline');
+assert.ok(graphics.includes('createPuddleMaterial') && graphics.includes('uReflectionMatrix') && graphics.includes('reflectionTarget'), 'Wet-road puddles must use a camera-projected planar reflection target');
+assert.ok(graphics.includes('uBloomStrength') && graphics.includes('bright(vec3 c)') && graphics.includes('uContrast') && graphics.includes('uSaturation'), 'Selective emissive bloom and cinematic color grading must be active');
+assert.ok(graphics.includes('makeFogLayer(-22') && graphics.includes('createVolumetricBeam') && graphics.includes('uDensity'), 'Layered atmospheric fog and streetlight scattering beams must be present');
+assert.ok(game.includes('proceduralNormalTexture') && game.includes('roughnessMap=roadRoughness') && game.includes('normalMap=roadNormal') && game.includes('bumpMap=roadRoughness'), 'Road and architecture materials must use procedural PBR roughness, normal and height maps');
+assert.ok(game.includes('rainSplashes') && game.includes('lightningFlash') && game.includes('graphics.render({wet:weather===5'), 'Rain must include ground splashes, lightning and the wet reflection render path');
+assert.ok(game.includes('__LUCKNOW_QA_GRAPHICS__') && game.includes('__LUCKNOW_QA_SET_WEATHER__'), 'Graphics pipeline must expose deterministic QA diagnostics');
+assert.ok(sw.includes('lucknow-run-r22-cinematic-graphics') && sw.includes("'./graphics-pipeline.js'"), 'PWA must precache the cinematic graphics pipeline and bump its cache version');
 assert.ok(game.includes('adaptivePixelScale') && game.includes('fpsWindowTime') && game.includes('frameTimeAverage') && game.includes('q.pixel*adaptivePixelScale'), 'Adaptive pixel ratio and FPS/frame-time monitoring must be active');
 assert.ok(game.includes('adaptiveShadows') && game.includes('Math.max(.42,adaptivePixelScale-.12)') && game.includes('fpsAverage<28') && game.includes('q.shadows&&adaptiveShadows'), 'Low-frame-rate fallback must reduce render scale and temporarily disable shadows without changing the selected quality preset');
 assert.ok(game.includes('MeshStandardMaterial') && game.includes('proceduralTexture') && game.includes('roadTexture') && game.includes('wallTexture'));
@@ -159,7 +168,7 @@ assert.ok(game.includes('data.ready')||cinematicModule.includes("canvas.dataset.
 assert.ok(cinematicModule.includes('new THREE.WebGLRenderer')&&cinematicModule.includes('function buildScene')&&cinematicModule.includes("'rain-boss'"),'Chapter scenes must be built with actual Three.js geometry and a WebGL renderer');
 assert.ok(html.includes('id="cutscene3d"')&&game.includes("createCinematicStage($('cutscene3d'))")&&game.includes("cinematicStage?.render(elapsed)"),'Cutscene story cards must render the live 3D stage');
 assert.ok(game.includes("'./shadow-powers.js','./cinematic-scenes.js'"),'PWA startup preload must include the power and cinematic modules');
-assert.ok(sw.includes('lucknow-run-r21-runner-layout-fixes')&&sw.includes("'./shadow-powers.js'")&&sw.includes("'./cinematic-scenes.js'"),'Offline cache must include the new Shadow and 3D scene modules');
+assert.ok(sw.includes('lucknow-run-r22-cinematic-graphics')&&sw.includes("'./shadow-powers.js'")&&sw.includes("'./cinematic-scenes.js'"),'Offline cache must include the new Shadow and 3D scene modules');
 assert.ok(getTutorial().text.includes('Shadow King')&&getTutorial().text.includes('Phantom Decoy'),'Tutorial must describe the new enemy-specific powers');
 
 assert.ok(ui.includes('activeCutscene') && ui.includes('clearTimeout(timer)') && ui.includes('cancelCutscene'), 'Cutscene framework must prevent duplicate timers and support clean cancellation');
@@ -195,7 +204,7 @@ for (const name of allowedModels) assert.ok(sw.includes("'" + name + "'"), 'Serv
 for (const path of ['audio-system.js','asset-loader.js','character-outfits.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js','three.module.js','icon-192.png','icon-512.png','manifest.webmanifest','models/manifest.json']) {
   assert.ok(sw.includes('./' + path), 'Not precached: ' + path);
 }
-assert.ok(sw.includes('lucknow-run-r21-runner-layout-fixes'), 'PWA cache version must bump when collision and human assets change');
+assert.ok(sw.includes('lucknow-run-r22-cinematic-graphics'), 'PWA cache version must bump when collision, human assets and graphics pipeline change');
 assert.ok(sw.includes("'./collision.js'"), 'Offline PWA must precache the collision module');
 for (const path of ['./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md']) assert.ok(sw.includes(path), 'Offline PWA must cache: '+path);
 assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
