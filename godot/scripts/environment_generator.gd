@@ -212,11 +212,15 @@ func _build_segment(index: int) -> Node3D:
 	_add_box(root, Vector3(5.65, -0.05, 0), Vector3(1.25, 0.22, SEGMENT_LENGTH), _mat(Color(0.52, 0.49, 0.42)))
 	# Brushed-steel curb rails add restrained metallic highlights without
 	# narrowing the collision road or changing the runner's lane geometry.
+	var rail_instances: Array = []
 	for side: float in [-1.0, 1.0]:
-		_add_box(root, Vector3(side * 6.15, 0.43, 0.0), Vector3(0.075, 0.48, SEGMENT_LENGTH - 2.0), metal_material)
+		rail_instances.append(Transform3D(Basis.from_scale(Vector3(0.075, 0.48, SEGMENT_LENGTH - 2.0)), Vector3(side * 6.15, 0.43, 0.0)))
 	for lane_mark in [-1.67, 1.67]:
 		for dash in range(7):
 			_add_box(root, Vector3(lane_mark, 0.012, -16.0 + float(dash) * 5.0), Vector3(0.075, 0.025, 2.2), _mat(Color(0.88, 0.83, 0.66)))
+	var window_instances: Array = [[], [], []]
+	var sign_instances: Array = [[], [], []]
+	var sign_frame_instances: Array = []
 	for side: float in [-1.0, 1.0]:
 		for building_index in range(3):
 			var z := -14.0 + float(building_index) * 14.0 + rng.randf_range(-2.0, 2.0)
@@ -228,17 +232,43 @@ func _build_segment(index: int) -> Node3D:
 			for floor_index in range(1, int(height / 2.3)):
 				for window_index in [-1, 1]:
 					var variant: int = abs(index * 11 + building_index * 5 + floor_index * 3 + int(side)) % window_materials.size()
-					_add_box(root, Vector3(x + float(window_index) * width * 0.25, float(floor_index) * 2.2, z + 4.27), Vector3(0.62, 0.78, 0.045), window_materials[variant])
+					var window_position := Vector3(x + float(window_index) * width * 0.25, float(floor_index) * 2.2, z + 4.27)
+					window_instances[variant].append(Transform3D(Basis.from_scale(Vector3(0.62, 0.78, 0.045)), window_position))
 			# A glowing sign fascia is deliberately material-only: the web edition
 			# retains the existing Hindi-labelled canvases; native font shaping
 			# stays untouched until a bundled Devanagari font is added.
 			var sign_variant: int = abs(index + building_index * 2 + int(side)) % sign_materials.size()
-			_add_box(root, Vector3(x, 1.70, z + 4.34), Vector3(width * 0.68, 0.58, 0.07), metal_trim_material)
-			_add_box(root, Vector3(x, 1.70, z + 4.39), Vector3(width * 0.62, 0.46, 0.035), sign_materials[sign_variant])
+			sign_frame_instances.append(Transform3D(Basis.from_scale(Vector3(width * 0.68, 0.58, 0.07)), Vector3(x, 1.70, z + 4.34)))
+		sign_instances[sign_variant].append(Transform3D(Basis.from_scale(Vector3(width * 0.62, 0.46, 0.035)), Vector3(x, 1.70, z + 4.39)))
 			_add_streetlight(root, side, z + 5.0, side > 0.0 and building_index == 1)
 			if building_index % 2 == 0:
 				_add_tree(root, side * 6.8, z - 3.0)
+	# Batch repeated decorative city pieces by shared material. This keeps the
+	# new rails, glazing and signboards to a small number of draw submissions.
+	_add_box_instances(root, rail_instances, metal_material, "MetalRailBatch")
+	for variant in range(window_materials.size()):
+		_add_box_instances(root, window_instances[variant], window_materials[variant], "WindowBatch_%d" % variant)
+	for variant in range(sign_materials.size()):
+		_add_box_instances(root, sign_instances[variant], sign_materials[variant], "SignBatch_%d" % variant)
+	_add_box_instances(root, sign_frame_instances, metal_trim_material, "SignFrameBatch")
 	return root
+
+func _add_box_instances(parent: Node3D, transforms: Array, material: StandardMaterial3D, node_name: String) -> void:
+	if transforms.is_empty():
+		return
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = BoxMesh.new()
+	multimesh.instance_count = transforms.size()
+	for instance_index in range(transforms.size()):
+		var transform: Transform3D = transforms[instance_index]
+		multimesh.set_instance_transform(instance_index, transform)
+	var instance := MultiMeshInstance3D.new()
+	instance.name = node_name
+	instance.multimesh = multimesh
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
 
 func _add_streetlight(parent: Node3D, side: float, z: float, add_dynamic_light: bool = false) -> void:
 	_add_box(parent, Vector3(side * 6.25, 2.25, z), Vector3(0.12, 4.5, 0.12), metal_material)
