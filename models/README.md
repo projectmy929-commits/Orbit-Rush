@@ -29,3 +29,13 @@ The original models do not exactly reproduce the uploaded reference photograph o
 ## Licence and provenance
 
 The original Microsoft Rocketbox human models and animations are MIT licensed. Keep LICENSE-ROCKETBOX.md with the assets. The Three.js conversion and loader source are separately MIT licensed; see LICENSE-ROCKETBOX-THREEJS.md and CREDITS-ROCKETBOX.md.
+
+
+## Runtime character assignments
+
+- Arjun: `arjun.glb` — casual-man.
+- Meera: `meera.glb` — casual-woman.
+- Kabir: `kabir.glb` — business-man.
+- Three goons and Bhura Bhai reuse the casual-man rig with distinct body-material tints and scale variants; their instances skip Arjun's streetwear overlay.
+- The game uses a dedicated five-keyframe bone-driven run loop. Jump, slide and stumble are also bone-driven procedural clips.
+- Additional 3D asset attribution: **vinish.dev**, CC BY 4.0. See the About / Credits panel and `ASSET-CREDITS.md`.
