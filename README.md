@@ -6,6 +6,10 @@ An original portrait-first 3D runner through a simplified Lucknow route. Built w
 
 Open the GitHub Pages HTTPS site. In Android Chrome, use **⋮ → Install app / Add to Home screen**. The service worker precaches the local game shell and assets for later offline launches. The first installation still needs an online load.
 
+## Automatic game updates
+
+The PWA checks for a new service-worker release when it opens, when the app returns to the foreground, and when the player taps **अपडेट जाँचें** in the menu. A ready update is held until the player taps **अभी अपडेट करें**; **बाद में** keeps the current run/session intact. Applying an update activates the new offline cache and reloads the game once. Version metadata is fetched network-first and falls back to the cached copy offline. The first install needs an online connection.
+
 ## Controls
 
 Swipe left/right to change lane, up to jump and down to slide. Double-tap to activate Rush. The map can be tapped to open the full route map and pause the run. Desktop: arrow keys, Space, R and P/Escape.
