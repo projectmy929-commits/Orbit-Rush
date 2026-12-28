@@ -61,7 +61,7 @@ func _build_segment(index: int) -> Node3D:
 	for lane_mark in [-1.67, 1.67]:
 		for dash in range(7):
 			_add_box(root, Vector3(lane_mark, 0.012, -16.0 + float(dash) * 5.0), Vector3(0.075, 0.025, 2.2), _mat(Color(0.88, 0.83, 0.66)))
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		for building_index in range(3):
 			var z := -14.0 + float(building_index) * 14.0 + rng.randf_range(-2.0, 2.0)
 			var width := rng.randf_range(3.0, 5.2)
