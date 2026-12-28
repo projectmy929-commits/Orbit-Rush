@@ -229,6 +229,7 @@ try{
     send('pointerdown',x,71);send('pointerup',x-55,71);
   });
   await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===0,null,{timeout:5000});
+  await page.waitForTimeout(220); // Let the 60ms lane debounce expire before the opposite swipe.
   await page.evaluate(()=>{
     const canvas=document.querySelector('#game'),rect=canvas.getBoundingClientRect();
     const x=rect.left+rect.width*.5,y=rect.top+rect.height*.58;
