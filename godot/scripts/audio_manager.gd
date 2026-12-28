@@ -1,4 +1,5 @@
 extends Node
+class_name RunnerAudio
 
 var stream_player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
