@@ -344,6 +344,13 @@ func _refresh_emission_levels() -> void:
 	if lamp_material != null:
 		lamp_material.emission_energy_multiplier = intensity * 1.10
 
+func _count_visible_night_lights() -> int:
+	var count := 0
+	for light in night_lights:
+		if light.visible:
+			count += 1
+	return count
+
 func get_graphics_diagnostics() -> Dictionary:
 	return {
 		"metallic": metal_material.metallic if metal_material != null else 0.0,
@@ -352,7 +359,7 @@ func get_graphics_diagnostics() -> Dictionary:
 		"windowVariants": window_materials.size(),
 		"signVariants": sign_materials.size(),
 		"nightLightCount": night_lights.size(),
-		"nightLightVisibleCount": night_lights.filter(func(light: OmniLight3D) -> bool: return light.visible).size(),
+		"nightLightVisibleCount": _count_visible_night_lights(),
 		"windowEmission": window_materials[0].emission_energy_multiplier if not window_materials.is_empty() else 0.0,
 		"signEmission": sign_materials[0].emission_energy_multiplier if not sign_materials.is_empty() else 0.0,
 		"glowEnabled": sky_environment.glow_enabled if sky_environment != null else false,
