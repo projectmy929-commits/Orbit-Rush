@@ -239,6 +239,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
       layer.material.uniforms.uDensity.value = wet ? 1.25 : state.weather >= 3 ? 0.72 : 0.38;
     }
     for (const beam of state.beams) {
+      beam.visible = state.weather >= 3;
       beam.material.uniforms.uIntensity.value = state.weather >= 3 ? (wet ? 0.95 : 0.68) : 0;
     }
     if (state.puddleMaterial) state.puddleMaterial.uniforms.uWetness.value = wet ? 1 : 0;
