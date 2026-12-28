@@ -257,7 +257,7 @@ try{
   assert.equal((await livePlayer()).activeActionRunning,true,'Collision recovery must run as an active AnimationAction');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:1800});
 
-  // The second collision inside the recovery window must take the gameplay catch path.
+  // A second collision inside the five-second hit window must take the gameplay catch path.
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(0));
   await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('branch'));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='catch',null,{timeout:2500});
@@ -424,6 +424,7 @@ try{
   console.log('Offline GLB reload:',JSON.stringify(offlineModels));
   console.log('Offline decoder/animation/licence:',JSON.stringify(offlineSupport));
   console.log('Player animation states:',JSON.stringify(['idle','walk','run','jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']));
+  console.log('Gameplay-driven transitions PASS: idle → run/walk, jump, slide, stumble → recovery, catch and fall.');
   console.log('360×800 and 844×390 viewport framing: PASS');
   console.log('Page errors:',JSON.stringify(pageErrors));
   console.log('Console errors:',JSON.stringify(consoleErrors));
