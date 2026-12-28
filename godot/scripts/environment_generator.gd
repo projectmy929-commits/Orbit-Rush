@@ -23,6 +23,7 @@ var lamp_material: StandardMaterial3D
 var window_materials: Array[StandardMaterial3D] = []
 var sign_materials: Array[StandardMaterial3D] = []
 var night_lights: Array[OmniLight3D] = []
+var static_multimesh_batches := 0
 var target_sky_top := Color(0.14, 0.32, 0.52)
 var target_sky_horizon := Color(0.72, 0.79, 0.82)
 var target_fog_color := Color(0.55, 0.65, 0.70)
@@ -267,6 +268,7 @@ func _add_box_instances(parent: Node3D, transforms: Array, material: StandardMat
 	instance.name = node_name
 	instance.multimesh = multimesh
 	instance.material_override = material
+	static_multimesh_batches += 1
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
 
@@ -389,6 +391,7 @@ func get_graphics_diagnostics() -> Dictionary:
 		"windowVariants": window_materials.size(),
 		"signVariants": sign_materials.size(),
 		"nightLightCount": night_lights.size(),
+		"batchedCityMeshes": static_multimesh_batches,
 		"nightLightVisibleCount": _count_visible_night_lights(),
 		"windowEmission": window_materials[0].emission_energy_multiplier if not window_materials.is_empty() else 0.0,
 		"signEmission": sign_materials[0].emission_energy_multiplier if not sign_materials.is_empty() else 0.0,
