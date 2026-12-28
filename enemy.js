@@ -20,6 +20,30 @@ export function getEnemyDisplayName(index) {
   return GOON_PROFILES[index]?.name ?? "Gang member";
 }
 
+// Rocketbox GLB models use local +Z as their forward direction. The player
+// rig's existing PI correction makes a straight-ahead chase resolve to PI;
+// calculate the target bearing instead of applying a fixed yaw to every goon.
+export function getFacingYaw(fromX, fromZ, toX, toZ) {
+  const dx = Number(toX) - Number(fromX);
+  const dz = Number(toZ) - Number(fromZ);
+  if (!Number.isFinite(dx) || !Number.isFinite(dz) || dx * dx + dz * dz < 1e-8) return null;
+  return Math.atan2(dx, dz);
+}
+
+// Interpolate over the shortest angular path. This prevents the +PI/-PI
+// boundary from producing a full-turn snap when a player crosses lanes.
+export function smoothYaw(currentYaw, targetYaw, deltaSeconds, turnSpeed = 12) {
+  const current = Number(currentYaw);
+  const target = Number(targetYaw);
+  if (!Number.isFinite(target)) return Number.isFinite(current) ? current : 0;
+  if (!Number.isFinite(current)) return target;
+  const dt = Math.max(0, Number(deltaSeconds) || 0);
+  const rate = Math.max(0, Number(turnSpeed) || 0);
+  const difference = Math.atan2(Math.sin(target - current), Math.cos(target - current));
+  const alpha = 1 - Math.exp(-dt * rate);
+  return current + difference * alpha;
+}
+
 // Stable, staggered pursuit formation: the three rigged goons fan across the
 // available lanes and tighten their spacing as the chase pressure rises.
 export function getChaseFormation(index, distance, gap, laneCount = 3) {
