@@ -146,6 +146,12 @@ try{
     assert.ok(rect,'Touch control must be visible: #'+id);
     await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
   };
+  const swipeCanvas=async(dx,dy=0)=>page.evaluate(({dx,dy})=>{
+    const canvas=document.querySelector('#game');
+    const rect=canvas.getBoundingClientRect(),x=rect.width/2,y=rect.height*.6,pointerId=73;
+    canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId,isPrimary:true,clientX:x,clientY:y}));
+    canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId,isPrimary:true,clientX:x+dx,clientY:y+dy}));
+  },{dx,dy});
   for(const [button,key] of [['shield','meera'],['magnet','kabir'],['rush','arjun']]){
     await page.locator('[data-char="'+button+'"]').click();
     const selected=await page.evaluate(()=>window.__LUCKNOW_QA__?.());
@@ -248,6 +254,14 @@ try{
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:2000});
+
+  // Verify the in-game swipe path itself in mobile Chromium, in addition to keyboard and unit tests.
+  await page.waitForTimeout(120);
+  await swipeCanvas(-55,0);
+  await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===0,null,{timeout:3000});
+  await page.waitForTimeout(120);
+  await swipeCanvas(55,0);
+  await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===1,null,{timeout:3000});
 
   // Real mobile taps on the game canvas must trigger the documented double-tap Rush action.
   await page.touchscreen.tap(190,500);
@@ -471,9 +485,11 @@ try{
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
   assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_DISTANCE__?.(260)),260,'Final-level boss fixture must position the live campaign at the encounter threshold');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.started&&window.__LUCKNOW_QA_GAMEPLAY__?.().boss.visible,null,{timeout:10000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.warnings>0,null,{timeout:10000});
   const bossBeforePower=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.());
   assert.equal(bossBeforePower.level,6,'Bhura Bhai encounter must only spawn in the final campaign stage');
   assert.equal(bossBeforePower.boss.passes,0,'Boss encounter begins before any pass is counted');
+  assert.ok(bossBeforePower.boss.warnings>0,'Bhura Bhai must telegraph a live boss hazard before the counter-power is activated');
   await touchButton('shadowKingBtn');
   const bossAfterPower=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.());
   assert.equal(bossAfterPower.boss.started,true,'Shadow King must not cancel the boss encounter itself');
