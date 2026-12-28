@@ -183,6 +183,7 @@ assert.deepEqual(BOSS_PROFILE.bodyScale,[1.2,1.12,1.18],'Bhura Bhai body scale m
 assert.ok(game.includes('getChaseFormation')&&game.includes('getChaseWarning'),'Runtime must use the escalating rigged goon pursuit formation');
 assert.ok(game.includes("e.root.visible=false;setModelAnimation(e.root,'run')"),'Goon rigs must start hidden until the chase update and receive a run animation before appearing');
 assert.ok(game.includes('facePlayer(e.root,dt)')&&game.includes('facePlayer(boss.root,dt,8)')&&game.includes('getWorldPosition(playerWorldPosition)'),'All goons and the approaching boss must steer toward the player using world-space positions');
+assert.ok(game.includes('e.root.rotation.y=Math.PI/2')&&game.includes('boss.root.rotation.y=-Math.PI/2'),'Goons and the boss must start with the inspected GLB forward axis aligned to their initial approach directions');
 assert.ok(loader.includes('new THREE.AnimationMixer(model)'),'Animation mixers must remain on the GLB child so chase-root yaw is not overwritten by animation clips');
 assert.ok(game.includes('smoothYaw(root.rotation.y,desiredYaw,dt,turnSpeed)'),'Chase-root rotation must use wrap-safe smoothed yaw');
 assert.ok(enemy.includes('Math.atan2(-dz, dx)')&&enemy.includes('local +Z face normal composes through the Bip01 bone hierarchy'),'Chase yaw must match the inspected Rocketbox GLB +X forward axis');
