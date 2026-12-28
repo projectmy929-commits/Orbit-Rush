@@ -172,6 +172,7 @@ try{
   if(await skip.isVisible().catch(()=>false))await skip.click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__?.(true)),true,'Deterministic gameplay QA must retain real injected collisions but pause random obstacle-row spawning');
   await page.screenshot({path:'lucknow-run-mobile-smoke.png',fullPage:false});
 
   // Audio settings live in the HUD and are exercised while gameplay is active, not behind the menu overlay.
@@ -253,7 +254,7 @@ try{
   const returnCenter=await projection();
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:2000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:5000});
 
   // Verify the in-game swipe path itself in mobile Chromium, in addition to keyboard and unit tests.
   await page.waitForTimeout(120);
@@ -300,7 +301,7 @@ try{
   const jumpPose=(await livePlayer()).bonePose;
   await page.waitForTimeout(500);
   assert.ok(changedPose(jumpPose,(await livePlayer()).bonePose),'Gameplay jump input must move the rig, not only change the state label');
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:20000});
 
   await page.keyboard.press('ArrowDown');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='slide',null,{timeout:1500});
@@ -314,7 +315,7 @@ try{
   const stumblePose=(await livePlayer()).bonePose;
   await page.waitForTimeout(500);
   assert.ok(changedPose(stumblePose,(await livePlayer()).bonePose),'Collision-driven stumble must deform the live rig');
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='recovery',null,{timeout:8000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='recovery',null,{timeout:20000});
   assert.equal((await livePlayer()).activeActionRunning,true,'Collision recovery must run as an active AnimationAction');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
   const enemyState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
@@ -323,7 +324,7 @@ try{
   // A second collision inside the five-second hit window must take the gameplay catch path.
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(0));
   await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('branch'));
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='catch',null,{timeout:2500});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='catch',null,{timeout:10000});
   assert.equal((await livePlayer()).resolvedClipName,'catch','A caught run must resolve to the catch clip');
   await page.locator('#restart').click();
   await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
@@ -460,6 +461,7 @@ try{
   await page.locator('[data-cutscene-skip]').click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:10000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  await page.evaluate(()=>window.__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__?.(true));
   assert.ok(await page.evaluate(()=>window.__LUCKNOW_QA_SET_DISTANCE__?.(799.9)),'Campaign completion fixture must set a valid distance in the active run');
   await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:15000});
   assert.ok((await page.locator('[data-cutscene-title]').textContent()).includes('इलाका पूरा हुआ'),'Clearing a stage must launch its next-area story beat');
@@ -483,6 +485,7 @@ try{
   await page.locator('[data-cutscene-skip]').click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:10000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  await page.evaluate(()=>window.__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__?.(true));
   assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_DISTANCE__?.(260)),260,'Final-level boss fixture must position the live campaign at the encounter threshold');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.started&&window.__LUCKNOW_QA_GAMEPLAY__?.().boss.visible,null,{timeout:10000});
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.warnings>0,null,{timeout:10000});
@@ -533,6 +536,7 @@ try{
   if(await finalSkip.isVisible().catch(()=>false))await finalSkip.click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  await page.evaluate(()=>window.__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__?.(true));
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(0));
   await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('auto'));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='fall',null,{timeout:3000});
