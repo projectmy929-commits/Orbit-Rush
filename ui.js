@@ -16,11 +16,19 @@ export function showCutscene(data = {}) {
   const subtitle = overlay.querySelector("[data-cutscene-subtitle]");
   const text = overlay.querySelector("[data-cutscene-text]");
   const hint = overlay.querySelector("[data-cutscene-hint]");
+  const dialogue = overlay.querySelector("[data-cutscene-dialogue]");
+  const scene = overlay.querySelector("[data-cutscene-scene]");
+  const location = overlay.querySelector("[data-cutscene-location]");
+  const chapter = overlay.querySelector("[data-cutscene-chapter]");
   const skip = overlay.querySelector("[data-cutscene-skip]");
   if (title) title.textContent = data.title || "LUCKNOW RUN";
   if (subtitle) subtitle.textContent = data.subtitle || "";
   if (text) text.textContent = data.text || "";
   if (hint) hint.textContent = data.hint || "";
+  if (dialogue) dialogue.textContent = data.dialogue || "";
+  if (scene) scene.dataset.cutsceneScene = data.scene || "station";
+  if (location) location.textContent = data.location || "LUCKNOW · UTTAR PRADESH";
+  if (chapter) chapter.textContent = data.chapter || "STORY CHAPTER";
   overlay.classList.remove("hidden");
 
   return new Promise(resolve => {
