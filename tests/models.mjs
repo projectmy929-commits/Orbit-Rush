@@ -30,15 +30,15 @@ assert.deepEqual(GOON_PROFILES.map(profile=>profile.modelKey),['goon-1','goon-2'
 assert.ok(GOON_PROFILES.every(profile=>profile.tint&&profile.scale>0&&profile.outfitKey===profile.modelKey),'Goons must keep distinct scale, tint and rigged outfit variants');
 assert.equal(BOSS_PROFILE.modelKey,'boss-bhura','Bhura Bhai must use his dedicated GLB, not reuse Arjun');
 assert.ok(BOSS_PROFILE.tint&&BOSS_PROFILE.scale>1&&BOSS_PROFILE.outfitKey==='boss-bhura','Boss must have a dedicated dark, larger, black-kurta appearance');
-assert.equal(manifest.runtimeAssignments.player.preset,'casual-man');
-assert.equal(manifest.runtimeAssignments.meera.preset,'casual-woman');
-assert.equal(manifest.runtimeAssignments.kabir.preset,'business-man');
-assert.deepEqual(manifest.runtimeAssignments.goons.map(item=>item.modelKey),['goon-1','goon-2','goon-3']);
-assert.equal(manifest.runtimeAssignments.boss.modelKey,'boss-bhura');
-assert.equal(manifest.runtimeAssignments.bikeRider.modelKey,'bike-rider');
-assert.deepEqual(manifest.runtimeValidation.requiredModels,required);
-assert.equal(manifest.credits.additional3DAssetCredit.creator,'vinish.dev');
-assert.equal(manifest.credits.additional3DAssetCredit.license,'CC BY 4.0');
+assert.equal(manifest.schemaVersion,2,'Current Rocketbox manifest schema must be used');
+assert.deepEqual(manifest.files.map(item=>item.key).sort(),[...required].sort(),'Manifest file entries must match the eight required runtime GLBs');
+for (const item of manifest.files) {
+  assert.equal(item.file,'models/'+item.key+'.glb',item.key+': manifest path must match its model key');
+  assert.ok(item.joints>=80,item.key+': manifest must declare the full humanoid rig');
+}
+assert.equal(manifest.animations.male.file,'models/animations/rocketbox-anims-male.glb');
+assert.equal(manifest.animations.female.file,'models/animations/rocketbox-anims-female.glb');
+assert.ok(manifest.animations.male.clips.includes('walk')&&manifest.animations.female.clips.includes('walk'),'Both shared animation sets must declare the native walk clip');
 const game = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
 const outfitModule = fs.readFileSync(new URL('../character-outfits.js', import.meta.url), 'utf8');
 assert.ok(outfitModule.includes('CylinderGeometry'), 'Custom clothing must be actual 3D garment geometry');
