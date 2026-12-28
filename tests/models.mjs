@@ -184,6 +184,7 @@ assert.ok(loader.includes("const run = loop('run'"),'A procedural cyclic run fal
 assert.ok(loader.includes("run: 'walk'"),'Native shared walk clip must be preferred for the run state');
 assert.ok(loader.includes('action.timeScale = requested === \'run\' ? 1.32 : 1'),'Native walk cycle must be accelerated for running');
 assert.ok(loader.includes("const victory = once('victory'"),'Victory must be a bone-driven action');
+assert.ok(loader.includes("const ride = loop('ride'") && loader.includes("const throwAttack = once('throw'"), 'Bike riding and boss throwing must be bone-driven procedural actions');
 for(const bone of ['Bip01 L Thigh','Bip01 R Thigh','Bip01 L Calf','Bip01 R Calf','Bip01 L UpperArm','Bip01 R UpperArm'])assert.ok(loader.includes(bone),'Run/action clips must animate '+bone);
 assert.ok(loader.includes('copy.color.multiply(new THREE.Color(tint))'),'Enemy variants must tint body materials independently');
 assert.ok(decoder.includes('export { MeshoptDecoder }'),'Meshopt decoder must expose its ES module export');
@@ -191,7 +192,7 @@ assert.ok(loader.includes('manifest.animations?.[gender]?.file')&&loader.include
 assert.ok(loader.includes('const MODEL_KEYS = [\'arjun\',\'meera\',\'kabir\',\'goon-1\',\'goon-2\',\'goon-3\',\'bike-rider\',\'boss-bhura\']'),'All eight runtime human GLBs must be loaded');
 assert.ok(loader.includes('if (rigNodes.length < expectedJoints)')&&loader.includes('if (!skinnedMeshCount)'),'Loader must reject non-rigged or incomplete character GLBs');
 assert.ok(loader.includes('modelHeight: root.userData.modelHeight'),'Runtime diagnostics must record fitted model dimensions');
-for(const state of ['jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']) assert.ok(loader.includes("'" + state + "'")||loader.includes(state),'Missing procedural animation state: '+state);
+for(const state of ['jump','slide','stumble','fall','catch','recovery','turn_left','turn_right','ride','throw']) assert.ok(loader.includes("'" + state + "'")||loader.includes(state),'Missing procedural animation state: '+state);
 assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery'")&&game.includes("laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right'):'run'"),'Gameplay must select the real/procedural state machine including lane turns');
 assert.ok(game.includes('getModelDebugInfo')&&game.includes('__LUCKNOW_QA_ANIMATE__'),'Browser QA must inspect model and animation state');
 const msLicense=fs.readFileSync(new URL('LICENSE-ROCKETBOX.md',base),'utf8');

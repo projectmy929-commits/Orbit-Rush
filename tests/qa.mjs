@@ -217,6 +217,10 @@ assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':re
 assert.ok(loader.includes('manifest.animations?.[gender]?.file') && loader.includes('makeProceduralClips') && loader.includes('stripRootTravel'), 'Manifest-driven shared Rocketbox clips and procedural recovery states must be wired');
 assert.ok(loader.includes('canonicalBoneName') && loader.includes('Bip01[ _]Pelvis\\.position'), 'Rocketbox bone names must survive GLTFLoader sanitization and root-motion stripping');
 assert.ok(loader.includes('getModelDebugInfo') && game.includes('__LUCKNOW_QA_ANIMATE__') && game.includes('__LUCKNOW_QA_MODELS__') && game.includes('__LUCKNOW_QA_CREATE_MODEL__'));
+assert.ok(game.includes("const crowdAnimations=['idle','idle_breathe','idle_look_around','walk','phone_text','talk','wave']") && game.includes('setModelAnimation(instance,ambientAnimation)') && game.includes("o.userData.ambientAnimation||'idle'"), 'Roadside crowd must use varied native ambient clips instead of synchronized run cycles');
+assert.ok(game.includes('lastTurnLane:index') && game.includes('e.turnTimer=.72') && game.includes("e.turnDirection<0?'turn_left':'turn_right'"), 'Goons must blend into turn clips when pursuit lanes change');
+assert.ok(game.includes("setModelAnimation(boss.root,'throw')") && game.includes("bossActionT>0?'throw':'run'") && game.includes("setModelAnimation(boss.root,'victory')"), 'Boss must animate its throw, return to run and finish with a visible victory pose');
+assert.ok(game.includes("setModelAnimation(rider,'ride')") && game.includes("animateHuman(bike.rider,elapsed,1.25,'ride')"), 'Bike rider must use its own riding cycle');
 assert.ok(game.includes('__LUCKNOW_QA_SPAWN_OBSTACLE__') && game.includes('__LUCKNOW_QA_SET_WALLET__'), 'QA-only collision triggers must exercise gameplay animation outcomes without changing normal controls');
 assert.ok(game.includes("caught?'catch':'fall'"), 'Caught runs must play the rigged catch action instead of a missing death state');
 assert.ok(game.includes('input.clear();'), 'Starting or restarting a run must clear buffered gestures');

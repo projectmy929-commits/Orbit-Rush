@@ -246,6 +246,18 @@ function makeProceduralClips(model) {
     'Bip01 R Thigh': [[0.12,0,0], [0.08,0,0], [0.02,0,0], zero]
   }, { 'Bip01 Pelvis': [-0.16, -0.1, -0.03, 0] }, 0.72);
 
+  const ride = loop('ride', {
+    'Bip01 Spine': [[0.14,0,0],[0.16,0,0],[0.14,0,0],[0.12,0,0],[0.14,0,0]],
+    'Bip01 Spine1': [[0.08,0,0],[0.1,0,0],[0.08,0,0],[0.06,0,0],[0.08,0,0]],
+    'Bip01 L UpperArm': [[-0.28,0,-0.12],[-0.3,0,-0.12],[-0.28,0,-0.12],[-0.26,0,-0.12],[-0.28,0,-0.12]],
+    'Bip01 R UpperArm': [[-0.28,0,0.12],[-0.3,0,0.12],[-0.28,0,0.12],[-0.26,0,0.12],[-0.28,0,0.12]],
+    'Bip01 L Forearm': [[-0.24,0,0],[-0.2,0,0],[-0.24,0,0],[-0.28,0,0],[-0.24,0,0]],
+    'Bip01 R Forearm': [[-0.24,0,0],[-0.2,0,0],[-0.24,0,0],[-0.28,0,0],[-0.24,0,0]],
+    'Bip01 L Thigh': [[-0.3,0,0],[-0.18,0,0],[0.02,0,0],[-0.18,0,0],[-0.3,0,0]],
+    'Bip01 R Thigh': [[0.02,0,0],[-0.18,0,0],[-0.3,0,0],[-0.18,0,0],[0.02,0,0]],
+    'Bip01 L Calf': [[0.35,0,0],[0.12,0,0],[0.04,0,0],[0.22,0,0],[0.35,0,0]],
+    'Bip01 R Calf': [[0.04,0,0],[0.22,0,0],[0.35,0,0],[0.22,0,0],[0.04,0,0]]
+  });
   const turnLeft = once('turn_left', {
     'Bip01 Spine': [zero, [0,-0.08,0.06], [0,-0.18,0.1], zero],
     'Bip01 Spine1': [zero, [0,-0.1,0.04], [0,-0.2,0.08], zero],
@@ -262,6 +274,15 @@ function makeProceduralClips(model) {
     'Bip01 L Thigh': [zero, [-0.08,0,0], [-0.18,0,0], [-0.05,0,0]],
     'Bip01 R Thigh': [zero, [0.08,0,0], [0.18,0,0], [0.05,0,0]]
   });
+  const throwAttack = once('throw', {
+    'Bip01 Spine': [zero, [0.12,0,0.1], [0.24,0,0.28], [0.08,0,0.1]],
+    'Bip01 Spine1': [zero, [0.08,0,0.06], [0.18,0,0.18], [0.06,0,0.06]],
+    'Bip01 R UpperArm': [zero, [-0.22,0,0.16], [-1.08,0,0.28], [-0.42,0,0.14]],
+    'Bip01 R Forearm': [zero, [-0.32,0,0], [-1.0,0,0], [-0.18,0,0]],
+    'Bip01 L UpperArm': [zero, [-0.08,0,-0.1], [-0.3,0,-0.2], zero],
+    'Bip01 L Forearm': [zero, [-0.08,0,0], [-0.18,0,0], zero]
+  }, {}, 1.15);
+
   const turnRight = once('turn_right', {
     'Bip01 Spine': [zero, [0,0.08,-0.06], [0,0.18,-0.1], zero],
     'Bip01 Spine1': [zero, [0,0.1,-0.04], [0,0.2,-0.08], zero],
@@ -269,7 +290,7 @@ function makeProceduralClips(model) {
     'Bip01 R UpperArm': [zero, [0,0,-0.12], [0,0,-0.2], zero]
   });
 
-  return Object.fromEntries([run, jump, slide, stumble, fall, caught, recovery, victory, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
+  return Object.fromEntries([run, ride, jump, slide, stumble, fall, caught, recovery, victory, throwAttack, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
 }
 
 export async function loadOptionalModels(onProgress = () => {}) {
@@ -452,7 +473,7 @@ export function setModelAnimation(root, name = 'run') {
   let action = root.userData.modelActions.get(actionKey);
   if (!action) {
     action = root.userData.modelMixer.clipAction(clip);
-    const once = ['jump','slide','stumble','fall','catch','recovery','victory','turn','turn_left','turn_right'].includes(requested);
+    const once = ['jump','slide','stumble','fall','catch','recovery','victory','throw','turn','turn_left','turn_right'].includes(requested);
     action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     action.clampWhenFinished = once;
     action.timeScale = requested === 'run' ? 1.32 : 1;

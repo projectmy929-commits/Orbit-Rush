@@ -77,6 +77,9 @@ try{
   assert.equal(menuPlayer.currentAnimation,'idle','Player must enter the real idle state in the menu');
   assert.equal(menuPlayer.resolvedClipName,'idle','Idle must resolve to the shared native clip');
   assert.equal(menuPlayer.activeActionRunning,true,'Idle AnimationAction must be live, not just listed in diagnostics');
+  const bikeRiderInstance=runtimeModels.instances.find(item=>item.role==='bike-rider');
+  assert.equal(bikeRiderInstance.currentAnimation,'ride','Bike rider must bind the dedicated riding action');
+  assert.equal(bikeRiderInstance.activeActionRunning,true,'Bike riding AnimationAction must be live');
   const bossInstance=runtimeModels.instances.find(item=>item.role==='boss-bhura');
   assert.ok(bossInstance.scale&&Math.abs(bossInstance.scale[0]-1.296)<0.002&&Math.abs(bossInstance.scale[1]-1.2096)<0.002&&Math.abs(bossInstance.scale[2]-1.2744)<0.002,'Bhura Bhai runtime scale must honour the profile and manifest body-scale settings: '+JSON.stringify(bossInstance.scale));
   for(const instance of runtimeModels.instances){
@@ -157,7 +160,15 @@ try{
   await page.waitForTimeout(500);
   const crowdAfterStart=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.filter(item=>item.role.startsWith('crowd-'))||[]);
   assert.equal(crowdAfterStart.length,12,'All twelve roadside NPCs should instantiate as rigged human models');
-  assert.ok(crowdAfterStart.every(item=>item.jointCount>=80&&item.currentAnimation==='run'),'Roadside NPCs must use the rigged run controller without T-pose or unsupported ambient states: '+JSON.stringify(crowdAfterStart));
+  const crowdStates=new Set(crowdAfterStart.map(item=>item.currentAnimation));
+  assert.ok(crowdAfterStart.every(item=>item.jointCount>=80&&item.activeActionRunning&&item.nativeAnimations.includes(item.currentAnimation)),'Roadside NPCs must use valid live native rig clips: '+JSON.stringify(crowdAfterStart));
+  assert.ok(crowdStates.size>=6&&!crowdStates.has('run'),'Crowd must use at least six distinct idle, walk and social animations instead of a synchronized run cycle: '+JSON.stringify([...crowdStates]));
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_DISTANCE__?.(64)),64,'Deterministic chase phase should enter a lane-change window');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.some(item=>/^goon-/.test(item.role)&&['turn_left','turn_right'].includes(item.currentAnimation)&&item.activeActionRunning),null,{timeout:4000});
+  const turningGoon=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>/^goon-/.test(item.role)&&['turn_left','turn_right'].includes(item.currentAnimation)));
+  assert.ok(turningGoon&&['turn_left_90','turn_right_90'].includes(turningGoon.resolvedClipName),'Pursuit lane changes must bind a real native turn clip: '+JSON.stringify(turningGoon));
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.filter(item=>/^goon-/.test(item.role)).every(item=>item.currentAnimation==='run'),null,{timeout:4000});
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_DISTANCE__?.(0));
   assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
   const staticBatches=await page.evaluate(()=>window.__LUCKNOW_QA_PERF__?.().staticBatches);
   assert.ok(staticBatches?.segments===6&&staticBatches.sourceMeshes>0&&staticBatches.batches>0&&staticBatches.sourceMeshes>staticBatches.batches,'All six static street segments must collapse repeated static geometry into instanced batches: '+JSON.stringify(staticBatches));
@@ -541,6 +552,10 @@ try{
   assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_DISTANCE__?.(260)),260,'Level 6 should advance to the boss encounter threshold');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.started&&window.__LUCKNOW_QA_GAMEPLAY__?.().boss.visible,null,{timeout:15000});
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.warnings>0,null,{timeout:20000});
+  const bossAnimation=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='boss-bhura'));
+  assert.equal(bossAnimation.currentAnimation,'throw','Bhura Bhai must play the rigged throw action during a drum warning');
+  assert.equal(bossAnimation.resolvedClipName,'throw','Boss throw must resolve to its procedural bone clip');
+  assert.equal(bossAnimation.activeActionRunning,true,'Boss throw AnimationAction must be live during its telegraph');
   const bossBeforePower=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.());
   assert.equal(bossBeforePower.level,6,'Bhura Bhai encounter must only spawn in the final campaign stage');
   assert.equal(bossBeforePower.boss.passes,0,'Boss encounter must begin before any pass is counted');
@@ -556,6 +571,8 @@ try{
     await page.waitForFunction(expected=>window.__LUCKNOW_QA_GAME__?.().bossPasses===expected,pass,{timeout:7000});
   }
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GAME__?.().bossDefeated,null,{timeout:5000});
+  const defeatedBoss=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='boss-bhura'));
+  assert.equal(defeatedBoss.currentAnimation,'victory','Boss must play a visible victory pose after the third pass');
   await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('auto'));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='fall',null,{timeout:3000});
   const fallPlayer=await livePlayer();
