@@ -398,8 +398,18 @@ try{
   await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('RECHARGE'),null,{timeout:20000});
   await touchButton('shieldBtn');
   await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:3000});
+  const stumblesBeforeShield=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().stumbles);
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('branch')),true,'A real obstacle should be injected into the Shield collision path');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().shieldT===0,null,{timeout:5000});
+  const shieldCollision=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.());
+  assert.equal(shieldCollision.state,'play','Shield must block the obstacle hit without ending the run');
+  assert.equal(shieldCollision.stumbles,stumblesBeforeShield,'A Shield-blocked obstacle must not count as a stumble');
   await touchButton('magnetBtn');
   await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),null,{timeout:3000});
+  const magnetCoinsBefore=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins);
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_COIN__?.(1,-2)),true,'An adjacent-lane coin should enter the live Magnet test');
+  await page.waitForFunction(before=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins===before+1,magnetCoinsBefore,{timeout:8000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins),magnetCoinsBefore+1,'Magnet must pull a coin from the adjacent lane into the player and collect it');
 
   // All four Shadow abilities must activate in the live run and enter cooldown.
   const gapBeforePulse=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.().__runtime.enemyGap);
