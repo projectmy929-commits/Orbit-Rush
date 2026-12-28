@@ -2,6 +2,9 @@ extends CanvasLayer
 class_name RunnerHUD
 
 signal start_requested
+signal endless_requested
+signal story_requested
+signal story_chapter_requested(chapter: int)
 signal resume_requested
 signal restart_requested
 signal pause_requested
@@ -12,6 +15,7 @@ signal character_requested(character_id: String)
 
 const CHARACTERS := ["arjun", "meera", "kabir"]
 const AUDIO_LEVELS: Array[float] = [0.32, 0.65, 1.0, 0.0]
+const CHAPTER_TITLES := ["THE FIRST CHASE", "OLD CITY RUN", "MONSOON ESCAPE"]
 
 var score_label: Label
 var coin_label: Label
@@ -19,92 +23,126 @@ var mission_label: Label
 var pause_button: Button
 var overlay: ColorRect
 var panel: PanelContainer
+var content: VBoxContainer
 var title_label: Label
 var detail_label: Label
 var primary_button: Button
 var secondary_button: Button
 var audio_button: Button
 var character_button: Button
+var endless_card: Button
+var story_card: Button
+var open_world_card: Button
+var chapter_buttons: Array[Button] = []
 var mode := "menu"
 var selected_quality := "medium"
 var selected_character := "arjun"
 var audio_volume := 0.32
 var audio_muted := false
+var saved_story_chapter := -1
+var active_chapter := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
-	show_menu()
+	show_mode_selection()
 
 func _build_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	var top := HBoxContainer.new()
-	top.position = Vector2(20, 20)
-	top.size = Vector2(680, 58)
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 18
+	top.offset_top = 14
+	top.offset_right = -18
+	top.offset_bottom = 68
 	root.add_child(top)
 	score_label = Label.new()
 	score_label.text = "DISTANCE  0 m"
-	score_label.add_theme_font_size_override("font_size", 24)
+	score_label.add_theme_font_size_override("font_size", 22)
 	top.add_child(score_label)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(spacer)
 	coin_label = Label.new()
 	coin_label.text = "RUN  0  ·  WALLET  0"
-	coin_label.add_theme_font_size_override("font_size", 18)
 	top.add_child(coin_label)
 	pause_button = Button.new()
 	pause_button.text = "Ⅱ"
-	pause_button.custom_minimum_size = Vector2(58, 54)
+	pause_button.custom_minimum_size = Vector2(54, 48)
 	pause_button.pressed.connect(func(): pause_requested.emit())
 	top.add_child(pause_button)
-
 	mission_label = Label.new()
-	mission_label.position = Vector2(20, 82)
-	mission_label.size = Vector2(680, 30)
+	mission_label.position = Vector2(18, 76)
+	mission_label.size = Vector2(720, 34)
 	mission_label.add_theme_font_size_override("font_size", 14)
-	mission_label.text = "MISSIONS  250 m · 10 coins"
 	root.add_child(mission_label)
 
 	overlay = ColorRect.new()
-	overlay.color = Color(0.025, 0.045, 0.065, 0.84)
+	overlay.color = Color(0.015, 0.035, 0.06, 0.9)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(overlay)
 	panel = PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.position = Vector2(-240, -280)
-	panel.size = Vector2(480, 560)
+	panel.anchor_left = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -minf(260.0, get_viewport().get_visible_rect().size.x * 0.46)
+	panel.offset_right = minf(260.0, get_viewport().get_visible_rect().size.x * 0.46)
+	panel.offset_top = -minf(330.0, get_viewport().get_visible_rect().size.y * 0.46)
+	panel.offset_bottom = minf(330.0, get_viewport().get_visible_rect().size.y * 0.46)
 	root.add_child(panel)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 14)
+	content = VBoxContainer.new()
+	content.add_theme_constant_override("separation", 10)
 	panel.add_child(content)
 	title_label = Label.new()
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override("font_size", 34)
+	title_label.add_theme_font_size_override("font_size", 30)
 	content.add_child(title_label)
 	detail_label = Label.new()
 	detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail_label.add_theme_font_size_override("font_size", 18)
+	detail_label.add_theme_font_size_override("font_size", 15)
 	content.add_child(detail_label)
+	endless_card = _make_card("🏃  ENDLESS RUNNER\nPLAY NOW  ·  Infinite city run")
+	endless_card.pressed.connect(func(): endless_requested.emit())
+	content.add_child(endless_card)
+	story_card = _make_card("📖  STORY RUNNER\nPLAY NOW  ·  Chapters & missions")
+	story_card.pressed.connect(func(): story_requested.emit())
+	content.add_child(story_card)
+	open_world_card = _make_card("🌐  OPEN WORLD\nCOMING SOON  ·  Locked preview")
+	open_world_card.disabled = true
+	content.add_child(open_world_card)
 	primary_button = Button.new()
-	primary_button.custom_minimum_size = Vector2(0, 58)
+	primary_button.custom_minimum_size = Vector2(0, 54)
 	primary_button.pressed.connect(_on_primary)
 	content.add_child(primary_button)
 	secondary_button = Button.new()
-	secondary_button.custom_minimum_size = Vector2(0, 52)
+	secondary_button.custom_minimum_size = Vector2(0, 48)
 	secondary_button.pressed.connect(_on_secondary)
 	content.add_child(secondary_button)
 	audio_button = Button.new()
-	audio_button.custom_minimum_size = Vector2(0, 48)
+	audio_button.custom_minimum_size = Vector2(0, 42)
 	audio_button.pressed.connect(_on_audio_pressed)
 	content.add_child(audio_button)
 	character_button = Button.new()
-	character_button.custom_minimum_size = Vector2(0, 48)
+	character_button.custom_minimum_size = Vector2(0, 42)
 	character_button.pressed.connect(_on_character_pressed)
 	content.add_child(character_button)
+	for index in range(CHAPTER_TITLES.size()):
+		var chapter_button := _make_card("")
+		chapter_button.pressed.connect(_on_chapter_pressed.bind(index))
+		chapter_buttons.append(chapter_button)
+		content.add_child(chapter_button)
+
+func _make_card(caption: String) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 72)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 17)
+	return button
 
 func apply_saved_settings(quality: String, character_id: String, volume: float, muted: bool) -> void:
 	selected_quality = quality if quality in ["low", "medium", "high"] else "medium"
@@ -122,47 +160,133 @@ func set_mission_status(distance: int, coins: int, wallet: int, distance_target:
 	var coin_mark := "✓" if coins_done else "%d/%d" % [mini(coins, coin_target), coin_target]
 	mission_label.text = "MISSIONS  DISTANCE %s  ·  COINS %s  ·  WALLET %d" % [distance_mark, coin_mark, wallet]
 
-func show_menu(best: int = 0, wallet: int = 0) -> void:
-	mode = "menu"
-	overlay.visible = true
-	pause_button.visible = false
+func set_story_objective(distance: int, distance_target: int, coins: int, coin_target: int) -> void:
+	mission_label.text = "CHAPTER OBJECTIVE  ·  DISTANCE %d/%d m  ·  COINS %d/%d" % [mini(distance, distance_target), distance_target, mini(coins, coin_target), coin_target]
+
+func show_mode_selection(best: int = 0, wallet: int = 0, completed_chapter: int = -1) -> void:
+	mode = "mode_select"
+	saved_story_chapter = completed_chapter
+	_set_menu_visibility(true, false)
 	title_label.text = "ORBIT RUSH"
-	detail_label.text = "3D CITY RUNNER\nBest distance: %d m\nWallet: %d coins\nSwipe to move · Jump · Slide" % [best, wallet]
-	primary_button.text = "START RUN"
-	secondary_button.text = "GRAPHICS: " + selected_quality.to_upper()
-	secondary_button.visible = true
+	detail_label.text = "CHOOSE YOUR ADVENTURE\nBEST RUN  %d m     WALLET  %d" % [best, wallet]
+	endless_card.visible = true
+	story_card.visible = true
+	open_world_card.visible = true
+	open_world_card.disabled = true
+	primary_button.visible = false
+	secondary_button.visible = false
 	audio_button.visible = true
 	character_button.visible = true
+	for button in chapter_buttons: button.visible = false
 	_refresh_setting_buttons()
+
+func show_story_chapters() -> void:
+	mode = "chapter_select"
+	_set_menu_visibility(true, false)
+	title_label.text = "STORY RUNNER"
+	detail_label.text = "THREE CHAPTERS · COMPLETE OBJECTIVES TO UNLOCK THE NEXT"
+	endless_card.visible = false
+	story_card.visible = false
+	open_world_card.visible = false
+	primary_button.visible = false
+	secondary_button.visible = true
+	secondary_button.text = "← MAIN MENU"
+	audio_button.visible = false
+	character_button.visible = false
+	for index in range(chapter_buttons.size()):
+		var unlocked := index <= saved_story_chapter + 1
+		chapter_buttons[index].visible = true
+		chapter_buttons[index].disabled = not unlocked
+		chapter_buttons[index].text = "%s\n%s" % [CHAPTER_TITLES[index], "COMPLETED ✓" if index <= saved_story_chapter else ("PLAY CHAPTER" if unlocked else "LOCKED")]
+		chapter_buttons[index].modulate = Color(1, 1, 1, 1) if unlocked else Color(0.55, 0.58, 0.62, 0.75)
+
+func show_story_intro(chapter: int, distance_target: int, coin_target: int) -> void:
+	active_chapter = chapter
+	mode = "story_intro"
+	_set_menu_visibility(true, false)
+	title_label.text = CHAPTER_TITLES[chapter]
+	var intros := ["Kabir's crew has blocked the old market road. Reach the safe-house and collect the route tokens.", "A message from Meera leads through the crowded old city. Find the marked route and keep moving.", "The monsoon has flooded the bypass. Escape the storm route and gather the signal tokens."]
+	detail_label.text = intros[chapter] + "\nOBJECTIVE: %d m + %d COINS" % [distance_target, coin_target]
+	endless_card.visible = false
+	story_card.visible = false
+	open_world_card.visible = false
+	primary_button.visible = true
+	primary_button.text = "BEGIN MISSION"
+	secondary_button.visible = true
+	secondary_button.text = "← CHAPTERS"
+	audio_button.visible = false
+	character_button.visible = false
+	for button in chapter_buttons: button.visible = false
+
+func show_story_complete(chapter: int, wallet: int) -> void:
+	mode = "story_complete"
+	_set_menu_visibility(true, false)
+	title_label.text = "CHAPTER COMPLETE"
+	detail_label.text = "%s\nMission cleared. Reward added.\nWallet: %d coins" % [CHAPTER_TITLES[chapter], wallet]
+	primary_button.visible = chapter < CHAPTER_TITLES.size() - 1
+	primary_button.text = "NEXT CHAPTER"
+	secondary_button.visible = true
+	secondary_button.text = "MAIN MENU"
+	audio_button.visible = false
+	character_button.visible = false
+	for button in chapter_buttons: button.visible = false
+
+func show_story_failed(chapter: int, distance: int, coins: int) -> void:
+	mode = "story_failed"
+	_set_menu_visibility(true, false)
+	title_label.text = "MISSION FAILED"
+	detail_label.text = "%s\nDistance: %d m · Tokens: %d\nRetry this chapter to continue." % [CHAPTER_TITLES[chapter], distance, coins]
+	primary_button.visible = true
+	primary_button.text = "RETRY CHAPTER"
+	secondary_button.visible = true
+	secondary_button.text = "MAIN MENU"
+	audio_button.visible = false
+	character_button.visible = false
+	for button in chapter_buttons: button.visible = false
+
+func show_menu(best: int = 0, wallet: int = 0) -> void:
+	show_mode_selection(best, wallet, saved_story_chapter)
 
 func show_pause() -> void:
 	mode = "pause"
-	overlay.visible = true
-	pause_button.visible = false
+	_set_menu_visibility(true, false)
 	title_label.text = "PAUSED"
 	detail_label.text = "Your run is safely paused."
+	endless_card.visible = false
+	story_card.visible = false
+	open_world_card.visible = false
+	primary_button.visible = true
 	primary_button.text = "RESUME"
+	secondary_button.visible = true
 	secondary_button.text = "MAIN MENU"
 	audio_button.visible = true
 	character_button.visible = false
-	_refresh_setting_buttons()
+	for button in chapter_buttons: button.visible = false
 
 func show_game_over(distance: int, best: int, coins: int, wallet: int) -> void:
 	mode = "game_over"
-	overlay.visible = true
-	pause_button.visible = false
+	_set_menu_visibility(true, false)
 	title_label.text = "RUN OVER"
 	detail_label.text = "Distance: %d m\nRun coins: %d\nWallet: %d\nBest: %d m" % [distance, coins, wallet, best]
+	endless_card.visible = false
+	story_card.visible = false
+	open_world_card.visible = false
+	primary_button.visible = true
 	primary_button.text = "RUN AGAIN"
+	secondary_button.visible = true
 	secondary_button.text = "MAIN MENU"
 	audio_button.visible = true
 	character_button.visible = true
-	_refresh_setting_buttons()
+	for button in chapter_buttons: button.visible = false
 
 func show_running() -> void:
 	mode = "running"
 	overlay.visible = false
 	pause_button.visible = true
+
+func _set_menu_visibility(show_overlay: bool, show_pause: bool) -> void:
+	overlay.visible = show_overlay
+	pause_button.visible = show_pause
 
 func _refresh_setting_buttons() -> void:
 	secondary_button.text = "GRAPHICS: " + selected_quality.to_upper()
@@ -172,17 +296,27 @@ func _refresh_setting_buttons() -> void:
 
 func _on_primary() -> void:
 	match mode:
-		"menu": start_requested.emit()
+		"story_intro": story_chapter_requested.emit(active_chapter)
+		"story_complete": story_chapter_requested.emit(active_chapter + 1)
+		"story_failed": story_chapter_requested.emit(active_chapter)
 		"pause": resume_requested.emit()
 		"game_over": restart_requested.emit()
 
 func _on_secondary() -> void:
-	if mode == "menu":
-		selected_quality = "medium" if selected_quality == "low" else ("high" if selected_quality == "medium" else "low")
-		_refresh_setting_buttons()
-		quality_changed.emit(selected_quality)
-	elif mode in ["pause", "game_over"]:
-		menu_requested.emit()
+	match mode:
+		"mode_select": return
+		"chapter_select": menu_requested.emit()
+		"story_intro": show_story_chapters()
+		"story_complete", "story_failed", "pause", "game_over": menu_requested.emit()
+		"menu":
+			selected_quality = "medium" if selected_quality == "low" else ("high" if selected_quality == "medium" else "low")
+			_refresh_setting_buttons()
+			quality_changed.emit(selected_quality)
+
+func _on_chapter_pressed(chapter: int) -> void:
+	active_chapter = chapter
+	mode = "chapter_preview"
+	story_chapter_requested.emit(chapter)
 
 func _on_audio_pressed() -> void:
 	var next_index := 0
