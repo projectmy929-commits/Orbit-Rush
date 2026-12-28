@@ -122,6 +122,9 @@ assert.ok(loader.includes("'arjun'") && loader.includes("'meera'") && loader.inc
 assert.ok(player.includes('Arjun') && player.includes('Meera') && player.includes('Kabir'));
 assert.ok(enemy.includes('Pappu') && enemy.includes('Raghu') && enemy.includes('Nadeem') && enemy.includes('Bhura Bhai'));
 assert.ok(ui.includes('data-cutscene-skip'));
+assert.ok(ui.includes('activeCutscene') && ui.includes('clearTimeout(timer)') && ui.includes('cancelCutscene'), 'Cutscene framework must prevent duplicate timers and support clean cancellation');
+assert.ok(map.includes('duration: 10000') && map.includes('corrupt-police-reveal') && map.includes('evidence-on-tv'), 'Level intros must provide ten-second story beats including the L5 corrupt-police twist and TV evidence ending');
+assert.ok(game.includes("modelKey='arjun'"), 'Crowd helper default must resolve to a manifest-declared GLB rather than missing pedestrian.glb');
 assert.ok(saveModule.includes('lucknow-run-v1') && saveModule.includes('levelStars') && saveModule.includes('powerUpgrade') && saveModule.includes('endlessUnlocked'));
 assert.ok(pool.includes('acquire(') && pool.includes('release('));
 assert.ok(!/https?:\/\/(?!localhost)/.test(game), 'Game JS must not require remote assets');
