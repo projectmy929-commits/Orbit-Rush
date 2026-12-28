@@ -352,6 +352,9 @@ func get_graphics_diagnostics() -> Dictionary:
 		"windowVariants": window_materials.size(),
 		"signVariants": sign_materials.size(),
 		"nightLightCount": night_lights.size(),
+		"nightLightVisibleCount": night_lights.filter(func(light: OmniLight3D) -> bool: return light.visible).size(),
+		"windowEmission": window_materials[0].emission_energy_multiplier if not window_materials.is_empty() else 0.0,
+		"signEmission": sign_materials[0].emission_energy_multiplier if not sign_materials.is_empty() else 0.0,
 		"glowEnabled": sky_environment.glow_enabled if sky_environment != null else false,
 		"stage": current_stage
 	}
