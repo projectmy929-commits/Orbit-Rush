@@ -264,11 +264,139 @@ function makePrintPlane(name, texture, width, height, outwardSign) {
   return mesh;
 }
 
+function createSecondaryClothPanel(parentBone, material, name, width, length, depth) {
+  const columns = 5, rows = 6;
+  const rest = [], current = [], previous = [], indices = [];
+  const flat = [];
+  for (let row = 0; row <= rows; row++) {
+    for (let column = 0; column <= columns; column++) {
+      const point = new THREE.Vector3(
+        (column / columns - 0.5) * width,
+        -(row / rows) * length,
+        -depth
+      );
+      rest.push(point.clone());
+      current.push(point.clone());
+      previous.push(point.clone());
+      flat.push(point.x, point.y, point.z);
+      if (row < rows && column < columns) {
+        const a = row * (columns + 1) + column;
+        const b = a + columns + 1;
+        indices.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(flat, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  mesh.userData.isCharacterOutfitMesh = true;
+  mesh.userData.isSecondaryCloth = true;
+  parentBone.add(mesh);
+  let phase = 0;
+  for (let i = 0; i < name.length; i++) phase = (phase * 31 + name.charCodeAt(i)) >>> 0;
+  return { mesh, rest, current, previous, columns, rows, width, length, depth, phase: (phase % 997) / 997, maxDisplacement: 0 };
+}
+
+function solveClothPair(current, restLength, a, b, fixedA, fixedB) {
+  const delta = new THREE.Vector3().subVectors(current[b], current[a]);
+  const length = delta.length();
+  if (length < 1e-6) return;
+  const correction = delta.multiplyScalar((length - restLength) / length);
+  if (fixedA && fixedB) return;
+  if (fixedA) current[b].addScaledVector(correction, -1);
+  else if (fixedB) current[a].add(correction);
+  else {
+    current[a].addScaledVector(correction, 0.5);
+    current[b].addScaledVector(correction, -0.5);
+  }
+}
+
+/** Delta-time Verlet cloth with pinned waist vertices and a conservative body keep-out plane. */
+export function updateCharacterOutfitPhysics(outfit, delta, motion = {}, quality = 'medium') {
+  if (!outfit?.clothPanels?.length || !Number.isFinite(delta) || delta <= 0) return;
+  const tier = quality === 'high' ? 'high' : quality === 'low' ? 'low' : 'medium';
+  const substeps = tier === 'high' ? 3 : tier === 'medium' ? 2 : 1;
+  const iterations = tier === 'high' ? 6 : tier === 'medium' ? 4 : 2;
+  const step = Math.min(0.025, Math.max(0.001, Math.min(delta, 0.06) / substeps));
+  const velocityX = THREE.MathUtils.clamp(Number(motion.velocityX) || 0, -8, 8);
+  const speed = THREE.MathUtils.clamp(Number(motion.speed) || 0, 0, 10);
+  const time = Number(motion.time) || 0;
+  const action = String(motion.action || '');
+  for (const panel of outfit.clothPanels) {
+    const { columns, rows, current, previous, rest } = panel;
+    const stride = columns + 1;
+    const damping = tier === 'low' ? 0.955 : tier === 'medium' ? 0.972 : 0.982;
+    const wind = Math.sin(time * 1.65 + panel.phase * Math.PI * 2) * (0.20 + speed * 0.025);
+    const turnForce = -velocityX * 0.055;
+    const jumpForce = action === 'jump' ? 0.55 : action === 'fall' || action === 'catch' ? -0.18 : 0;
+    for (let substep = 0; substep < substeps; substep++) {
+      for (let row = 1; row <= rows; row++) {
+        for (let column = 0; column <= columns; column++) {
+          const index = row * stride + column;
+          const point = current[index], old = previous[index];
+          const vx = (point.x - old.x) * damping;
+          const vy = (point.y - old.y) * damping;
+          const vz = (point.z - old.z) * damping;
+          old.copy(point);
+          point.x += vx + (turnForce + wind * 0.32) * step * step;
+          point.y += vy + (-2.8 + jumpForce) * step * step;
+          point.z += vz + wind * 0.22 * step * step;
+        }
+      }
+      for (let iteration = 0; iteration < iterations; iteration++) {
+        for (let row = 0; row <= rows; row++) {
+          for (let column = 0; column <= columns; column++) {
+            const index = row * stride + column;
+            const fixed = row === 0;
+            if (column < columns) {
+              const right = index + 1;
+              solveClothPair(current, panel.width / columns, index, right, fixed, row === 0);
+            }
+            if (row < rows) {
+              const below = index + stride;
+              solveClothPair(current, panel.length / rows, index, below, fixed, false);
+            }
+          }
+        }
+        for (let column = 0; column <= columns; column++) {
+          const pinned = column;
+          current[pinned].copy(rest[pinned]);
+        }
+      }
+      for (let row = 1; row <= rows; row++) {
+        for (let column = 0; column <= columns; column++) {
+          const point = current[row * stride + column];
+          // The fabric stays behind the torso; this is a stable capsule-like keep-out approximation.
+          if (point.z > -panel.depth * 0.28) point.z = -panel.depth * 0.28;
+        }
+      }
+    }
+    const attribute = panel.mesh.geometry.attributes.position;
+    let maxDisplacement = 0;
+    for (let index = 0; index < current.length; index++) {
+      const point = current[index];
+      attribute.setXYZ(index, point.x, point.y, point.z);
+      maxDisplacement = Math.max(maxDisplacement, point.distanceTo(rest[index]));
+    }
+    attribute.needsUpdate = true;
+    panel.mesh.geometry.computeVertexNormals();
+    panel.maxDisplacement = maxDisplacement;
+  }
+}
+
 function addArjunStreetwear(bones, key) {
   const bone = name => bones.get(CANONICAL(name)) || null;
   const ownedMaterials = [];
   const ownedTextures = [];
   const meshes = [];
+  const clothPanels = [];
   const keep = mesh => { if (mesh) meshes.push(mesh); return mesh; };
   const ownTexture = texture => { ownedTextures.push(texture); return texture; };
 
@@ -485,8 +613,15 @@ function addArjunStreetwear(bones, key) {
     for (const side of [-1,1]) bag('outfit-arjun-backpack-strap-'+side, new THREE.BoxGeometry(0.29,0.035,0.038), packTrim, [0.025,-0.105,side*0.105]);
   }
 
+  if (pelvis) {
+    const panel = createSecondaryClothPanel(pelvis, tee, 'outfit-arjun-dynamic-back-hem', 0.25, 0.17, 0.16);
+    meshes.push(panel.mesh);
+    clothPanels.push(panel);
+  }
+
   return {
     key,
+    clothPanels,
     label: 'Black oversized skull-back T-shirt, baggy washed light-blue denim jeans, chunky white sneakers, charcoal backpack, silver chain and black wristwatch',
     meshCount: meshes.length,
     meshNames: meshes.map(mesh => mesh.name),
@@ -524,6 +659,7 @@ export function applyCharacterOutfit(modelRoot, key) {
   ];
   const [topMaterial, pantsMaterial, trimMaterial] = ownedMaterials;
   const meshes = [];
+  const clothPanels = [];
   const ownedTextures = [];
   if (key === 'meera') {
     const denim = makeFabricTexture('#253a55', '#9caec0', 219, true);
@@ -653,8 +789,20 @@ export function applyCharacterOutfit(modelRoot, key) {
     }
   }
 
+  const pelvis = bone('Bip01 Pelvis');
+  if (pelvis) {
+    const panelLength = style.longTop > 0 ? Math.max(0.18, style.longTop * 0.82) : (style.jacket ? 0.28 : 0.16);
+    const panel = createSecondaryClothPanel(
+      pelvis, topMaterial, 'outfit-' + key + '-dynamic-back-hem',
+      style.torso * 1.52, panelLength, style.torso * style.depth * 0.92
+    );
+    meshes.push(panel.mesh);
+    clothPanels.push(panel);
+  }
+
   const result = {
     key,
+    clothPanels,
     label: style.label,
     meshCount: meshes.length,
     meshNames: meshes.map(mesh => mesh.name),

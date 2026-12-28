@@ -24,6 +24,8 @@ var window_materials: Array[StandardMaterial3D] = []
 var sign_materials: Array[StandardMaterial3D] = []
 var night_lights: Array[OmniLight3D] = []
 var static_multimesh_batches := 0
+var static_multimesh_instances := 0
+var procedural_detail_batches := 0
 var target_sky_top := Color(0.14, 0.32, 0.52)
 var target_sky_horizon := Color(0.72, 0.79, 0.82)
 var target_fog_color := Color(0.55, 0.65, 0.70)
@@ -222,6 +224,10 @@ func _build_segment(index: int) -> Node3D:
 	var window_instances: Array = [[], [], []]
 	var sign_instances: Array = [[], [], []]
 	var sign_frame_instances: Array = []
+	var balcony_instances: Array = []
+	var balcony_rail_instances: Array = []
+	var balcony_post_instances: Array = []
+	var roof_detail_instances: Array = []
 	for side: float in [-1.0, 1.0]:
 		for building_index in range(3):
 			var z := -14.0 + float(building_index) * 14.0 + rng.randf_range(-2.0, 2.0)
@@ -241,6 +247,16 @@ func _build_segment(index: int) -> Node3D:
 			var sign_variant: int = abs(index + building_index * 2 + int(side)) % sign_materials.size()
 			sign_frame_instances.append(Transform3D(Basis.from_scale(Vector3(width * 0.68, 0.58, 0.07)), Vector3(x, 1.70, z + 4.34)))
 			sign_instances[sign_variant].append(Transform3D(Basis.from_scale(Vector3(width * 0.62, 0.46, 0.035)), Vector3(x, 1.70, z + 4.39)))
+			# Seeded architectural details stay outside the 10 m collision road.
+			var balcony_y := minf(height - 1.25, 2.65 + float((index + building_index) % 2) * 0.85)
+			for balcony_side: float in [-1.0, 1.0]:
+				var balcony_x := x + balcony_side * width * 0.29
+				balcony_instances.append(Transform3D(Basis.from_scale(Vector3(width * 0.20, 0.12, 0.48)), Vector3(balcony_x, balcony_y, z + 4.48)))
+				balcony_rail_instances.append(Transform3D(Basis.from_scale(Vector3(width * 0.20, 0.055, 0.055)), Vector3(balcony_x, balcony_y + 0.36, z + 4.72)))
+				for post_index in range(3):
+					var post_x := balcony_x + (float(post_index) - 1.0) * width * 0.075
+					balcony_post_instances.append(Transform3D(Basis.from_scale(Vector3(0.045, 0.34, 0.045)), Vector3(post_x, balcony_y + 0.18, z + 4.72)))
+			roof_detail_instances.append(Transform3D(Basis.from_scale(Vector3(0.95, 0.42, 1.05)), Vector3(x + side * 0.55, height + 0.18, z - 0.55)))
 			_add_streetlight(root, side, z + 5.0, side > 0.0 and building_index == 1)
 			if building_index % 2 == 0:
 				_add_tree(root, side * 6.8, z - 3.0)
@@ -252,6 +268,11 @@ func _build_segment(index: int) -> Node3D:
 	for variant in range(sign_materials.size()):
 		_add_box_instances(root, sign_instances[variant], sign_materials[variant], "SignBatch_%d" % variant)
 	_add_box_instances(root, sign_frame_instances, metal_trim_material, "SignFrameBatch")
+	_add_box_instances(root, balcony_instances, metal_trim_material, "BalconySlabBatch")
+	_add_box_instances(root, balcony_rail_instances, metal_material, "BalconyRailBatch")
+	_add_box_instances(root, balcony_post_instances, metal_material, "BalconyPostBatch")
+	_add_box_instances(root, roof_detail_instances, metal_trim_material, "RoofUtilityBatch")
+	procedural_detail_batches += 4
 	return root
 
 func _add_box_instances(parent: Node3D, transforms: Array, material: StandardMaterial3D, node_name: String) -> void:
@@ -261,6 +282,7 @@ func _add_box_instances(parent: Node3D, transforms: Array, material: StandardMat
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = BoxMesh.new()
 	multimesh.instance_count = transforms.size()
+	multimesh.custom_aabb = AABB(Vector3(-20.0, -2.0, -24.0), Vector3(40.0, 24.0, 48.0))
 	for instance_index in range(transforms.size()):
 		var transform: Transform3D = transforms[instance_index]
 		multimesh.set_instance_transform(instance_index, transform)
@@ -269,6 +291,7 @@ func _add_box_instances(parent: Node3D, transforms: Array, material: StandardMat
 	instance.multimesh = multimesh
 	instance.material_override = material
 	static_multimesh_batches += 1
+	static_multimesh_instances += transforms.size()
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
 
@@ -392,6 +415,8 @@ func get_graphics_diagnostics() -> Dictionary:
 		"signVariants": sign_materials.size(),
 		"nightLightCount": night_lights.size(),
 		"batchedCityMeshes": static_multimesh_batches,
+		"batchedCityInstances": static_multimesh_instances,
+		"proceduralDetailBatches": procedural_detail_batches,
 		"nightLightVisibleCount": _count_visible_night_lights(),
 		"windowEmission": window_materials[0].emission_energy_multiplier if not window_materials.is_empty() else 0.0,
 		"signEmission": sign_materials[0].emission_energy_multiplier if not sign_materials.is_empty() else 0.0,

@@ -75,6 +75,7 @@ func _ready() -> void:
 	spawner.set_active(false)
 	player.set_skin(selected_character)
 	player.set_ability(equipped_ability)
+	player.set_graphics_quality(selected_quality)
 	hud.apply_saved_settings(selected_quality, selected_character, audio_volume, audio_muted)
 	hud.apply_reward_progress(xp, player_level, unlocked_skins, unlocked_abilities, equipped_ability, total_collectibles, achievements)
 	audio_manager.set_volume(audio_volume)
@@ -312,6 +313,7 @@ func _on_quality_changed(preset: String) -> void:
 		viewport.scaling_3d_scale = 1.0
 	else:
 		viewport.scaling_3d_scale = 0.86
+	player.set_graphics_quality(selected_quality)
 	if is_instance_valid(world):
 		world.set_quality(selected_quality)
 	store_progress()

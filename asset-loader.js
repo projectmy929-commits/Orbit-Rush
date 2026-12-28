@@ -3,7 +3,7 @@ import { fetchWithRetry } from './retry-logic.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { clone as cloneSkeleton } from './SkeletonUtils.js';
 import { MeshoptDecoder } from './meshopt_decoder.module.js';
-import { applyCharacterOutfit } from './character-outfits.js';
+import { applyCharacterOutfit, updateCharacterOutfitPhysics } from './character-outfits.js';
 
 export const MODEL_KEYS = ['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
 const originals = new Map();
@@ -428,6 +428,8 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
   root.userData.modelPoseBones = Object.fromEntries(
     poseBoneNames.map(name => [name, bones.find(bone => bone.name === name)]).filter(([, bone]) => !!bone)
   );
+  root.userData.outfit = outfit;
+  root.userData.clothPreviousWorldPosition = null;
   root.userData.modelMixer = new THREE.AnimationMixer(model);
   root.userData.modelClips = source.animations || [];
   root.userData.proceduralClips = makeProceduralClips(model);
@@ -534,12 +536,29 @@ export function getModelDebugInfo(root) {
     proceduralTrackCounts: Object.fromEntries(Object.entries(root.userData.proceduralClips || {}).map(([name, clip]) => [name, clip.tracks.length])),
     currentAnimation: root.userData.modelCurrentAction,
     outfit: root.userData.outfitInfo || null,
+    clothSimulation: { panelCount: root.userData.outfit?.clothPanels?.length || 0, maxDisplacement: Math.max(0, ...(root.userData.outfit?.clothPanels || []).map(panel => panel.maxDisplacement || 0)) },
     variantTint: root.userData.modelVariantTint || null
   };
 }
 
-export function updateModelAnimations(dt) {
-  for (const root of active) root.userData.modelMixer?.update(dt);
+export function updateModelAnimations(dt, quality = 'medium') {
+  for (const root of active) {
+    root.userData.modelMixer?.update(dt);
+    const outfit = root.userData.outfit;
+    if (!outfit?.clothPanels?.length || !Number.isFinite(dt) || dt <= 0) continue;
+    root.updateWorldMatrix(true, false);
+    const worldPosition = root.getWorldPosition(new THREE.Vector3());
+    const previous = root.userData.clothPreviousWorldPosition;
+    const velocityX = previous && dt > 0 ? (worldPosition.x - previous.x) / dt : 0;
+    const speed = previous && dt > 0 ? worldPosition.distanceTo(previous) / dt : 0;
+    root.userData.clothPreviousWorldPosition = worldPosition.clone();
+    updateCharacterOutfitPhysics(outfit, dt, {
+      velocityX,
+      speed,
+      time: root.userData.modelMixer?.time || 0,
+      action: root.userData.modelCurrentAction || 'run'
+    }, quality);
+  }
 }
 
 export function disposeModelInstance(root) {
