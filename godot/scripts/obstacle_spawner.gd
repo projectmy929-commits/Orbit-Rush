@@ -45,7 +45,7 @@ func advance(delta: float, speed: float) -> void:
 func _spawn_pattern() -> void:
 	var lane := rng.randi_range(0, 2)
 	var roll := rng.randf()
- 	if roll < 0.42:
+	if roll < 0.42:
 		for coin_index in range(4):
 			_spawn_item("coin", "none", lane, -42.0 - float(coin_index) * 2.1)
 	elif roll < 0.66:
@@ -112,15 +112,16 @@ func _spawn_item(item_type: String, obstacle_kind: String, lane: int, z_position
 	items.append(area)
 
 func _on_item_body_entered(body: Node3D, item: Area3D) -> void:
-	if not is_instance_valid(item) or not body.is_in_group("runner_player"):
+	var runner := body as RunnerPlayer
+	if not is_instance_valid(item) or runner == null:
 		return
 	item.set_deferred("monitoring", false)
 	if str(item.get_meta("item_type")) == "coin":
 		coin_collected.emit()
 	else:
 		var kind := str(item.get_meta("obstacle_kind"))
-		if not body.can_clear_obstacle(kind):
-			body.crash()
+		if not runner.can_clear_obstacle(kind):
+			runner.crash()
 	item.queue_free()
 
 func _material(color: Color, roughness := 0.72, metallic := 0.0) -> StandardMaterial3D:
