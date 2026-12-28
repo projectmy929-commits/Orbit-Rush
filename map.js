@@ -42,6 +42,9 @@ export function getLevelIntro(level = 1) {
   return {
     title: "LUCKNOW RUN · LEVEL " + (index + 1),
     subtitle: area.name + " · " + area.time,
+    location: ["CHARBAGH · LUCKNOW","AMINABAD MARKET","CHOWK · OLD CITY","BARA IMAMBARA · RUMI GATE","HAZRATGANJ · NIGHT","GOMTI NAGAR · POLICE HQ"][index],
+    chapter: "CHAPTER 0" + (index + 1),
+    scene: area.scene,
     text: area.intro,
     dialogue: area.dialogue,
     storyBeat: area.storyBeat || null,
@@ -52,13 +55,17 @@ export function getLevelIntro(level = 1) {
 
 export function getAreaCutscene(index) {
   const area = CAMPAIGN_LEVELS[Math.max(0, Math.min(CAMPAIGN_LEVELS.length - 1, index))];
-  return { title: "अगला इलाका", subtitle: area.name + " · " + area.time, text: area.intro, dialogue: area.dialogue, storyBeat: area.storyBeat || null, duration: 10000, hint: "रास्ते पर ध्यान रखो।" };
+  return { title: "अगला इलाका", subtitle: area.name + " · " + area.time, location: area.name.toUpperCase(), chapter: "NEXT CHAPTER", scene: area.scene, text: area.intro, dialogue: area.dialogue, storyBeat: area.storyBeat || null, duration: 10000, hint: "रास्ते पर ध्यान रखो।" };
 }
 
 export function getEndingCutscene() {
   return {
     title: "सबूत सुरक्षित हैं",
     subtitle: "गोमती नगर पुलिस स्टेशन · Orbit Hub",
+    location: "GOMTI NAGAR · POLICE HQ",
+    chapter: "FINAL CHAPTER",
+    scene: "rain-boss",
+    dialogue: "अब सबूत छिपेंगे नहीं। पूरा शहर सच देखेगा।",
     text: "अर्जुन, मीरा और कबीर पेन ड्राइव TV पर दिखाते हैं। उसमें Orbit गैंग के अपराधों के सबूत सामने आते हैं। पुलिस भूरा भाई और उसके साथियों को गिरफ्तार कर लेती है।",
     storyBeat: "evidence-on-tv",
     duration: 10000,
