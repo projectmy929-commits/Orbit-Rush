@@ -379,6 +379,7 @@ export function getModelDebugInfo(root) {
     materialCount: root.userData.modelMaterialCount,
     nativeAnimations: (root.userData.modelClips || []).map(clip => clip.name),
     proceduralAnimations: Object.keys(root.userData.proceduralClips || {}),
+    proceduralTrackCounts: Object.fromEntries(Object.entries(root.userData.proceduralClips || {}).map(([name, clip]) => [name, clip.tracks.length])),
     currentAnimation: root.userData.modelCurrentAction,
     outfit: root.userData.outfitInfo || null,
     variantTint: root.userData.modelVariantTint || null
