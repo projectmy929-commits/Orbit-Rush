@@ -212,7 +212,7 @@ assert.ok(game.includes('__LUCKNOW_QA_SPAWN_COIN__') && game.includes('__LUCKNOW
 assert.ok(player.includes('lastTap = 0') && player.includes('lastLane = -Infinity'), 'Input clear must reset double-tap timing and lane debounce state');
 assert.ok(game.includes("function pause(){if(state!=='play')return;input.clear();") && game.includes("async function finish(win){\n if(state!=='play')return;\n input.clear();"), 'Pause, finish and home transitions must clear buffered input');
 assert.ok(game.includes('if(!qaDisableRandomSpawns){spawn-=dt;') && game.includes('__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__'), 'QA can suppress random obstacle rows without disabling injected collisions');
-assert.ok(game.includes('__LUCKNOW_QA_GAMEPLAY__') && game.includes('bossWarnings:bossWarnings.length') && game.includes('__LUCKNOW_QA_SET_DISTANCE__'), 'Gameplay QA exposes live boss warning and distance state');
+assert.ok(game.includes('__LUCKNOW_QA_GAMEPLAY__') && game.includes('warnings:bossWarnings.length') && game.includes('__LUCKNOW_QA_SET_DISTANCE__'), 'Gameplay QA exposes live boss warning and distance state');
 assert.ok(game.includes('const laneX=lanePosition(c.userData.lane)') && game.includes('else c.position.x=laneX'), 'Magnet attraction accumulates across frames and resets only when inactive');
 assert.ok(loader.includes('activeActionRunning') && loader.includes('modelPoseBones') && loader.includes('bonePose'), 'Character diagnostics must expose live AnimationAction and bone-pose evidence');
 assert.ok(loader.includes('inspectSkinBindings') && loader.includes('invalidInfluences') && loader.includes('modelSkinBinding'), 'Runtime loader must validate skinned vertex weights and skeleton joint indices');
