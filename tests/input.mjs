@@ -19,8 +19,9 @@ const canvas = {
 };
 
 const received = [];
+let laneAccepted = true;
 const handlers = {
-  lane(value) { received.push(['lane', value]); return true; },
+  lane(value) { received.push(['lane', value]); return laneAccepted; },
   jump() { received.push(['jump']); return true; },
   slide() { received.push(['slide']); return true; },
   rush() { received.push(['rush']); return true; },
@@ -64,6 +65,31 @@ windowListeners.get('keydown')({ key: 'ArrowDown', repeat: false, preventDefault
 assert.deepEqual(received.pop(), ['slide'], 'keyboard down arrow slides');
 windowListeners.get('keydown')({ key: 'p', repeat: false, preventDefault() {} });
 assert.deepEqual(received.pop(), ['pause'], 'P pauses the game');
+
+// Clearing between runs must discard buffered gestures and reset double-tap timing.
+now += 250;
+tap();
+assert.equal(received.length, 0, 'A single tap must not activate Rush');
+input.clear();
+now += 100;
+tap();
+assert.equal(received.length, 0, 'A tap after clear must not combine with a pre-restart tap');
+
+// A lane command held in the short input buffer must not leak into the next run.
+now += 400;
+laneAccepted = false;
+swipe(-40);
+assert.equal(received.length, 0, 'A temporarily rejected lane command stays buffered');
+input.clear();
+laneAccepted = true;
+input.tick();
+assert.equal(received.length, 0, 'Cleared lane commands must not replay after restart');
+
+// Pointer state must also be released when a run is cleared mid-gesture.
+canvasListeners.get('pointerdown')({ isPrimary: true, pointerId: 2, clientX: 100, clientY: 100 });
+input.clear();
+canvasListeners.get('pointerup')({ pointerId: 2, clientX: 40, clientY: 100 });
+assert.equal(received.length, 0, 'A pointer gesture must not complete across a restart');
 
 input.dispose();
 assert.equal(canvasListeners.size, 0, 'dispose removes canvas listeners');
