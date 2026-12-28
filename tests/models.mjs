@@ -216,7 +216,7 @@ assert.ok(loader.includes('const MODEL_KEYS = [\'arjun\',\'meera\',\'kabir\',\'g
 assert.ok(loader.includes('if (rigNodes.length < expectedJoints)')&&loader.includes('if (!skinnedMeshCount)'),'Loader must reject non-rigged or incomplete character GLBs');
 assert.ok(loader.includes('modelHeight: root.userData.modelHeight'),'Runtime diagnostics must record fitted model dimensions');
 for(const state of ['jump','land','slide','stumble','fall','catch','recovery','turn_left','turn_right','ride','throw']) assert.ok(loader.includes("'" + state + "'")||loader.includes(state),'Missing procedural animation state: '+state);
-assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery'")&&game.includes("laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right'):'run'"),'Gameplay must select the real/procedural state machine including lane turns');
+assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?(jumpT>.35?'jump':'fall'):slideT>0?'slide':landT>0?'land':recoveryT>0?'recovery'")&&game.includes("laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right'):'run'"),'Gameplay must select the real/procedural state machine including lane turns');
 assert.ok(game.includes('getModelDebugInfo')&&game.includes('__LUCKNOW_QA_ANIMATE__'),'Browser QA must inspect model and animation state');
 assert.ok(loader.includes('collectFaceMorphs(model)') && loader.includes('updateCharacterFace(root, dt, quality)') && loader.includes('facialMorphTargetCount'),'Imported GLB facial morphs must be animated and exposed for runtime diagnostics');
 const msLicense=fs.readFileSync(new URL('LICENSE-ROCKETBOX.md',base),'utf8');
