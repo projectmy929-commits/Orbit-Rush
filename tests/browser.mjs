@@ -65,7 +65,7 @@ try{
   for(const instance of runtimeModels.instances){
     assert.ok(instance.jointCount>=80,'Every active character must use the full Rocketbox biped rig: '+JSON.stringify(instance));
     if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role))assert.equal(instance.key,instance.role,'Each goon/boss must use its dedicated GLB model');
-    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role)){assert.equal(instance.outfit,null,'Goon/boss must not inherit Arjun streetwear');assert.ok(instance.variantTint,'Goon/boss must have a distinct body tint');}
+    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role)){assert.ok(instance.outfit&&instance.outfit.meshCount>=8&&instance.outfit.riggedToBones,'Each goon/boss must wear its own rig-attached clothing overlay: '+JSON.stringify(instance));assert.ok(instance.variantTint,'Goon/boss must have a distinct body tint');}
     if(instance.role==='player'&&instance.key==='arjun'){
        assert.ok(instance.outfit&&instance.outfit.meshCount>=30,'Arjun player must have actual rig-attached streetwear meshes: '+JSON.stringify(instance));
        assert.equal(instance.outfit.riggedToBones,true,'Arjun streetwear must follow the character rig: '+JSON.stringify(instance));
@@ -77,7 +77,7 @@ try{
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('silver-neck-chain')),'Arjun silver chain must be present');
     }
     assert.ok(instance.nativeAnimations.includes('walk')&&instance.nativeAnimations.includes('turn_left_90'),'Shared native animation clips must bind to '+instance.key);
-    assert.ok(instance.proceduralAnimations.includes('run')&&instance.proceduralAnimations.includes('jump')&&instance.proceduralAnimations.includes('slide')&&instance.proceduralAnimations.includes('stumble')&&instance.proceduralAnimations.includes('recovery')&&instance.proceduralAnimations.includes('turn_left')&&instance.proceduralAnimations.includes('turn_right'),'Bone-driven action clips must be registered for '+instance.role);
+    assert.ok(instance.proceduralAnimations.includes('run')&&instance.proceduralAnimations.includes('jump')&&instance.proceduralAnimations.includes('slide')&&instance.proceduralAnimations.includes('stumble')&&instance.proceduralAnimations.includes('recovery')&&instance.proceduralAnimations.includes('victory')&&instance.proceduralAnimations.includes('turn_left')&&instance.proceduralAnimations.includes('turn_right'),'Bone-driven action clips must be registered for '+instance.role);
     for(const clip of ['run','jump','slide','stumble'])assert.ok(instance.proceduralTrackCounts[clip]>0,'Animation '+clip+' must contain actual bone tracks for '+instance.role);
   }
   for(const key of ['meera','kabir']){
@@ -89,7 +89,7 @@ try{
   const swState=await page.evaluate(async()=>{
     const registration=await navigator.serviceWorker.ready;
     const cacheNames=await caches.keys();
-    const cacheName=cacheNames.find(name=>name==='lucknow-run-r18-full-road');
+    const cacheName=cacheNames.find(name=>name==='lucknow-run-r19-phase1-fixes');
     if(!cacheName)return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName:null,modelKeys:[]};
     const keys=await (await caches.open(cacheName)).keys();
     return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName,modelKeys:keys.map(request=>new URL(request.url).pathname).filter(path=>path.endsWith('.glb'))};
@@ -120,6 +120,9 @@ try{
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),{timeout:10000});
   await page.screenshot({path:'lucknow-run-mobile-smoke.png',fullPage:false});
   await page.waitForTimeout(500);
+  const crowdAfterStart=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.filter(item=>item.role.startsWith('crowd-'))||[]);
+  assert.equal(crowdAfterStart.length,12,'All twelve roadside NPCs should instantiate as rigged human models');
+  assert.ok(crowdAfterStart.every(item=>item.jointCount>=80&&['idle','phone_text','drink','idle_look_around','talk','walk'].includes(item.currentAnimation)),'Roadside NPCs must retain their AnimationMixer and play ambient human clips: '+JSON.stringify(crowdAfterStart));
   assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
   await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),{timeout:5000});
   const fpsSample=await page.locator('#fpsMonitor').textContent();
@@ -164,7 +167,7 @@ try{
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
   // Exercise native and procedural states through the QA-only override, independent of collision/game-over timing.
   // Exercise every native and procedural animation state on the 80-joint player rig.
-  for(const name of ['idle','walk','run','jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']){
+  for(const name of ['idle','walk','run','jump','slide','stumble','fall','catch','recovery','victory','turn_left','turn_right']){
     const ok=await page.evaluate(name=>window.__LUCKNOW_QA_ANIMATE__?.(name),name);
     assert.equal(ok,true,'Animation action must resolve and bind: '+name);
     await page.waitForTimeout(90);
