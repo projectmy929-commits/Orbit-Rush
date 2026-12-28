@@ -81,8 +81,8 @@ try{
     }
     assert.ok(instance.nativeAnimations.includes('walk')&&instance.nativeAnimations.includes('turn_left_90'),'Shared native animation clips must bind to '+instance.key);
     assert.ok(instance.proceduralAnimations.includes('run')&&instance.proceduralAnimations.includes('jump')&&instance.proceduralAnimations.includes('slide')&&instance.proceduralAnimations.includes('stumble')&&instance.proceduralAnimations.includes('catch')&&instance.proceduralAnimations.includes('victory')&&instance.proceduralAnimations.includes('recovery')&&instance.proceduralAnimations.includes('turn_left')&&instance.proceduralAnimations.includes('turn_right'),'Bone-driven action clips must be registered for '+instance.role);
-    assert.equal(instance.currentAnimation,'run','Every active character starts with a run state');
-    assert.equal(instance.resolvedClipName,'walk','The run state must use the native shared walk clip');
+    assert.ok(['idle','run'].includes(instance.currentAnimation),'Characters must start in idle or run according to the current menu state: '+JSON.stringify(instance));
+    assert.equal(instance.resolvedClipName,instance.currentAnimation==='run'?'walk':'idle','Idle and run states must resolve to the shared native clips');
     for(const clip of ['run','jump','slide','stumble','catch','victory'])assert.ok(instance.proceduralTrackCounts[clip]>0,'Animation '+clip+' must contain actual bone tracks for '+instance.role);
   }
   for(const key of ['meera','kabir']){
@@ -181,6 +181,7 @@ try{
       const outcome=await page.evaluate(({role,clip})=>window.__LUCKNOW_QA_ANIMATE_ROLE__?.(role,clip),{role,clip});
       assert.ok(outcome?.ok,'Animation '+clip+' must bind on '+role+': '+JSON.stringify(outcome));
       assert.equal(outcome.debug.currentAnimation,clip,'Animation state must switch on '+role);
+      if(clip==='run')assert.equal(outcome.debug.resolvedClipName,'walk','Run state must resolve to the native walk clip on '+role);
     }
   }
   const jumpCapsule=await page.evaluate(()=>window.__LUCKNOW_QA_COLLISION__?.('jump'));
