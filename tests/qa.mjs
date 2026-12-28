@@ -54,7 +54,7 @@ assert.ok(game.includes("from './player.js'") && game.includes("from './enemy.js
 assert.ok(game.includes("from './save.js'") && game.includes("from './object-pool.js'"));
 assert.ok(game.includes('createInputController') && game.includes('input.tick()'));
 assert.ok(game.includes('swipeThreshold:25') && game.includes('bufferMs:150'));
-assert.ok(game.includes('laneDelayMs:150') && game.includes('doubleTapMs:300'));
+assert.ok(game.includes('laneDelayMs:60') && game.includes('doubleTapMs:300'));
 assert.ok(game.includes('12+runTime*.25') && game.includes('maxSpeed:20') && game.includes('maxSpeed:26') && game.includes('maxSpeed:30'));
 assert.ok(game.includes('speed*1.1+Math.random()*5'), 'Obstacle rows retain speed-aware spacing');
 assert.ok(game.includes('box(g,0,-.14,0,11.4,.26,42,M.road)') && game.includes('for(let q=-20;q<=20;q+=8)'), 'Road, sidewalks and lane markings must extend under the runner and camera without a foreground gap');
