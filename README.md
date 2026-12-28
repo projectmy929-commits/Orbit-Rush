@@ -43,7 +43,7 @@ Meera unlocks at 1,500 coins, Kabir at 3,000. Power upgrades cost 500, 1,000 and
 
 ## Graphics and performance
 
-The renderer uses PBR MeshStandardMaterials, ACES filmic tone mapping, directional shadows, procedural road/wall textures, stage-specific lighting, street-lamp glow, emissive shop signs and vehicle headlight details. The rain stage uses particle rain, glossy puddle highlights and splash particles. Puddles and wet-material sheen are not full planar/SSR reflections. Graphics quality has Low/Medium/High presets with mobile pixel-ratio and shadow-map caps. The HUD displays one-second average FPS and frame time; adaptive render scale reduces/increases pixel ratio based on observed frame rate. This is a render-resolution adaptation, not a claim that every device sustains a fixed FPS.
+The renderer uses PBR MeshStandardMaterials, ACES filmic tone mapping, directional shadows, procedural road/wall textures, stage-specific lighting, street-lamp glow, emissive shop signs and vehicle headlight details. The rain stage uses particle rain, glossy puddle highlights and splash particles. Puddles and wet-material sheen are not full planar/SSR reflections. Graphics quality has Low/Medium/High presets with mobile pixel-ratio and shadow-map caps. The HUD displays one-second average FPS and frame time; adaptive render scale reduces/increases pixel ratio (down to 42%) based on observed frame rate, and very low FPS temporarily disables shadows until performance recovers. This fallback does not alter gameplay speed or collisions, and no fixed FPS is promised across devices.
 
 ## Realistic rigged human characters
 
