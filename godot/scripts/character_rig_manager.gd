@@ -528,6 +528,7 @@ func get_diagnostics() -> Dictionary:
 		"proceduralStates": procedural_state_names.duplicate(),
 		"stateMachine": is_instance_valid(animation_tree),
 		"currentState": current_state,
+		"runSpeedFactor": run_speed_factor,
 		"blendShapeCount": blend_shape_count,
 		"facialTargets": FACE_TARGETS.duplicate(),
 		"clothPanelCount": cloth_pivots.size(),
