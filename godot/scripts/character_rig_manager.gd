@@ -50,9 +50,9 @@ var run_speed_factor := 1.0
 var face_clock := 1.73
 var face_update_accumulator := 0.0
 var face_update_interval := 0.05
-var cloth_enabled := true
 var native_clip_count := 0
 var procedural_state_names: Array[String] = []
+var max_cloth_angle := 0.0
 var skinned_mesh_count := 0
 var blend_shape_count := 0
 var rig_errors: Array[String] = []
@@ -200,7 +200,8 @@ func _build_animation_tree(character_key: String) -> bool:
 		var source_animation := source_player.get_animation(source_name)
 		if source_animation == null:
 			continue
-		var canonical := String(source_name).get_slice("/", -1).to_lower()
+		var source_name_text := String(source_name)
+		var canonical := source_name_text.substr(source_name_text.rfind("/") + 1).to_lower()
 		if library.has_animation(canonical):
 			continue
 		var copied := source_animation.duplicate(true) as Animation
@@ -214,8 +215,8 @@ func _build_animation_tree(character_key: String) -> bool:
 	pack_root.free()
 	if native_clip_count < 20:
 		return false
-	var walk_clip := library.get_animation("walk") if library.has_animation("walk") else null
-	var stroll_clip := library.get_animation("stroll") if library.has_animation("stroll") else walk_clip
+	var walk_clip: Animation = library.get_animation("walk") if library.has_animation("walk") else null
+	var stroll_clip: Animation = library.get_animation("stroll") if library.has_animation("stroll") else walk_clip
 	if walk_clip == null or library.get_animation("idle") == null:
 		return false
 	library.add_animation("run", _scaled_animation(walk_clip, 1.28, true))
@@ -459,6 +460,7 @@ func update_motion(delta: float, lateral_velocity: float, vertical_velocity: flo
 			cloth_angles[index] = move_toward(cloth_angles[index], 0.0, delta * 2.0)
 			cloth_angular_velocities[index] = 0.0
 		cloth_pivots[index].rotation.x = cloth_angles[index]
+		max_cloth_angle = maxf(max_cloth_angle, absf(cloth_angles[index]))
 
 func set_quality(preset: String) -> void:
 	quality = preset if preset in ["low", "medium", "high"] else "medium"
@@ -529,6 +531,8 @@ func get_diagnostics() -> Dictionary:
 		"blendShapeCount": blend_shape_count,
 		"facialTargets": FACE_TARGETS.duplicate(),
 		"clothPanelCount": cloth_pivots.size(),
+		"activeClothSegments": 2 if quality == "low" else cloth_pivots.size(),
+		"maxClothAngle": max_cloth_angle,
 		"quality": quality,
 		"errors": rig_errors.duplicate()
 	}
