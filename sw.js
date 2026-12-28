@@ -1,8 +1,8 @@
-const CACHE='lucknow-run-r30-auto-updates';
+const CACHE='lucknow-run-r31-cloth-procedural';
 const OPTIONAL_MODEL_KEYS=new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
 const CORE_FILES=[
  './','./index.html','./style.css','./game.js','./update-manager.js','./app-version.json','./collision.js','./three.module.js',
- './audio-system.js','./graphics-pipeline.js','./environment-textures.js','./retry-logic.js','./asset-loader.js','./character-outfits.js','./player.js','./enemy.js','./map.js','./ui.js','./save.js','./object-pool.js','./shadow-powers.js','./cinematic-scenes.js','./GLTFLoader.js',
+ './audio-system.js','./graphics-pipeline.js','./environment-textures.js','./procedural-geometry.js','./retry-logic.js','./asset-loader.js','./character-outfits.js','./player.js','./enemy.js','./map.js','./ui.js','./save.js','./object-pool.js','./shadow-powers.js','./cinematic-scenes.js','./GLTFLoader.js',
  './BufferGeometryUtils.js','./SkeletonUtils.js',
  './manifest.webmanifest','./sw.js','./lucknow-run-icon.svg',
  './icon-192.png','./icon-512.png','./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/manifest.json','./models/README.md',
