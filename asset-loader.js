@@ -4,7 +4,7 @@ import { clone as cloneSkeleton } from './SkeletonUtils.js';
 import { MeshoptDecoder } from './meshopt_decoder.module.js';
 import { applyCharacterOutfit } from './character-outfits.js';
 
-export const MODEL_KEYS = ['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider'];
+export const MODEL_KEYS = ['arjun','meera','kabir','bike-rider'];
 const originals = new Map();
 const active = new Set();
 const loader = new GLTFLoader();
@@ -14,7 +14,7 @@ function targetHeightFor(key) {
   return key === 'boss-bhura' ? 2.05 : key === 'bike-rider' ? 1.82 : 1.86;
 }
 
-function cloneMaterials(scene) {
+function cloneMaterials(scene, tint = null) {
   const owned = [];
   scene.traverse(node => {
     if (!node.isMesh || !node.material) return;
@@ -22,6 +22,8 @@ function cloneMaterials(scene) {
       const copy = material.clone();
       // Preserve Rocketbox skin, hair, opacity, colour, normal and roughness maps.
       if ('envMapIntensity' in copy) copy.envMapIntensity = 0.85;
+      // Rocketbox separates body/clothing from head/face materials; tint only the body material.
+      if (tint && /_body$/i.test(copy.name || '') && copy.color) copy.color.multiply(new THREE.Color(tint));
       copy.needsUpdate = true;
       owned.push(copy);
       return copy;
@@ -96,6 +98,34 @@ function makeProceduralClips(model) {
   };
 
   const zero = [0, 0, 0];
+  const runTimes = [0, 0.18, 0.36, 0.54, 0.72];
+  const loop = (name, rotations) => {
+    const tracks = [];
+    for (const [boneName, frames] of Object.entries(rotations)) {
+      const bone = bones.get(canonicalBoneName(boneName));
+      if (!bone) continue;
+      const values = [];
+      for (const euler of frames) {
+        const offset = new THREE.Quaternion().setFromEuler(new THREE.Euler(euler[0], euler[1], euler[2]));
+        const q = bone.quaternion.clone().multiply(offset);
+        values.push(q.x, q.y, q.z, q.w);
+      }
+      tracks.push(new THREE.QuaternionKeyframeTrack(bone.name + '.quaternion', runTimes, values));
+    }
+    return tracks.length ? new THREE.AnimationClip(name, runTimes[runTimes.length - 1], tracks) : null;
+  };
+  // A continuous bone-driven run cycle; the source pack does not contain a dedicated run clip.
+  const run = loop('run', {
+    'Bip01 Spine': [[0.12,0,0],[0.16,0,0],[0.12,0,0],[0.08,0,0],[0.12,0,0]],
+    'Bip01 L Thigh': [zero,[-0.72,0,0],zero,[0.72,0,0],zero],
+    'Bip01 R Thigh': [zero,[0.72,0,0],zero,[-0.72,0,0],zero],
+    'Bip01 L Calf': [zero,[0.72,0,0],[0.12,0,0],[0.18,0,0],zero],
+    'Bip01 R Calf': [zero,[0.18,0,0],[0.12,0,0],[0.72,0,0],zero],
+    'Bip01 L UpperArm': [zero,[0.52,0,-0.12],zero,[-0.52,0,-0.12],zero],
+    'Bip01 R UpperArm': [zero,[-0.52,0,0.12],zero,[0.52,0,0.12],zero],
+    'Bip01 L Forearm': [zero,[-0.18,0,0],zero,[-0.18,0,0],zero],
+    'Bip01 R Forearm': [zero,[-0.18,0,0],zero,[-0.18,0,0],zero]
+  });
   const jump = once('jump', {
     'Bip01 L Thigh': [zero, [-0.2,0,0], [-0.4,0,0], zero],
     'Bip01 R Thigh': [zero, [-0.2,0,0], [-0.4,0,0], zero],
@@ -160,7 +190,7 @@ function makeProceduralClips(model) {
     'Bip01 R UpperArm': [zero, [0,0,-0.12], [0,0,-0.2], zero]
   });
 
-  return Object.fromEntries([jump, slide, stumble, fall, caught, recovery, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
+  return Object.fromEntries([run, jump, slide, stumble, fall, caught, recovery, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
 }
 
 export async function loadOptionalModels(onProgress = () => {}) {
@@ -253,16 +283,16 @@ export async function loadOptionalModels(onProgress = () => {}) {
   return result;
 }
 
-export function makeModelInstance(key, parent, scale = 1) {
+export function makeModelInstance(key, parent, scale = 1, options = {}) {
   const source = originals.get(key);
   if (!source) return null;
   const root = new THREE.Group();
   root.scale.setScalar(scale);
   parent.add(root);
   const model = cloneSkeleton(source.scene);
-  const ownedMaterials = cloneMaterials(model);
+  const ownedMaterials = cloneMaterials(model, options.tint || null);
   root.add(model);
-  const outfit = applyCharacterOutfit(model, key);
+  const outfit = options.outfit === false ? null : applyCharacterOutfit(model, key);
   // Refit after garment/shoe geometry is attached so the lowest footwear vertex sits on the road.
   if (outfit) fitToRunner(model, targetHeightFor(key));
   const ownedOutfitMaterials = outfit?.ownedMaterials || [];
@@ -276,6 +306,7 @@ export function makeModelInstance(key, parent, scale = 1) {
   root.userData.modelActions = new Map();
   root.userData.modelCurrentAction = '';
   root.userData.modelKey = key;
+  root.userData.modelVariantTint = options.tint || null;
   root.userData.modelGender = source.gender;
   root.userData.modelSource = source.source;
   root.userData.modelJointCount = bones.length;
@@ -309,7 +340,6 @@ function resolveClip(root, requested) {
   const nativeName = nativeNames[requested] || requested;
   let clip = clips.find(item => item.name.toLowerCase() === nativeName);
   if (clip) return clip;
-  if (requested === 'run') return clips.find(item => item.name.toLowerCase() === 'walk') || null;
   return null;
 }
 
@@ -323,13 +353,10 @@ export function setModelAnimation(root, name = 'run') {
   const actionKey = requested;
   let action = root.userData.modelActions.get(actionKey);
   if (!action) {
-    const playableClip = requested === 'run' ? clip.clone() : clip;
-    if (requested === 'run') playableClip.name = 'run';
-    action = root.userData.modelMixer.clipAction(playableClip);
+    action = root.userData.modelMixer.clipAction(clip);
     const once = ['jump','slide','stumble','fall','catch','recovery','turn','turn_left','turn_right'].includes(requested);
     action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     action.clampWhenFinished = once;
-    if (requested === 'run') action.timeScale = 1.6;
     root.userData.modelActions.set(actionKey, action);
   }
   if (root.userData.modelCurrentAction !== actionKey) {
@@ -353,7 +380,8 @@ export function getModelDebugInfo(root) {
     nativeAnimations: (root.userData.modelClips || []).map(clip => clip.name),
     proceduralAnimations: Object.keys(root.userData.proceduralClips || {}),
     currentAnimation: root.userData.modelCurrentAction,
-    outfit: root.userData.outfitInfo || null
+    outfit: root.userData.outfitInfo || null,
+    variantTint: root.userData.modelVariantTint || null
   };
 }
 
