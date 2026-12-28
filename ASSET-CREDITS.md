@@ -56,3 +56,10 @@ The earlier eight CC0 low-poly fantasy models have been replaced in the runtime 
 - Three.js core r170: https://github.com/mrdoob/three.js
 - GLTFLoader.js, BufferGeometryUtils.js and SkeletonUtils.js: vendored from official Three.js r170 examples.
 - Licence: MIT. The licence text is included in `THREE-LICENSE.txt`.
+
+
+## Additional 3D asset attribution
+
+- Creator/source: **vinish.dev** — https://vinish.dev
+- Licence: **Creative Commons Attribution 4.0 International (CC BY 4.0)** — https://creativecommons.org/licenses/by/4.0/
+- Attribution is also displayed in the in-game **About / Credits** panel.
