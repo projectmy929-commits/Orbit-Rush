@@ -11,7 +11,7 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 
 function targetHeightFor(key) {
-  return key === 'boss-bhura' ? 2.05 : key === 'bike-rider' ? 1.82 : 1.86;
+  return key === 'boss-bhura' ? 1.98 : key === 'bike-rider' ? 1.82 : key === 'meera' ? 1.74 : 1.86;
 }
 
 function cloneMaterials(scene, tint = null) {
@@ -211,6 +211,7 @@ export async function loadOptionalModels(onProgress = () => {}) {
   for (const key of MODEL_KEYS) {
     if (!declared.has(key)) {
       result.fallback.push(key);
+      result.errors.push('Required model is not declared in models/manifest.json: ' + key + '.glb');
       done++;
       onProgress({ done, total, key, status: 'fallback' });
       continue;
@@ -230,15 +231,29 @@ export async function loadOptionalModels(onProgress = () => {}) {
         }, reject);
       });
       fitToRunner(gltf.scene, targetHeightFor(key));
+      const rigNodes = [];
+      let skinnedMeshCount = 0;
+      gltf.scene.traverse(node => {
+        if (node.isBone) rigNodes.push(node.name);
+        if (node.isSkinnedMesh) skinnedMeshCount++;
+      });
+      const expectedJoints = Number(manifest.rig?.minJointCount) || 80;
+      if (rigNodes.length < expectedJoints) throw new Error('Expected at least ' + expectedJoints + ' rig bones, found ' + rigNodes.length);
+      if (!skinnedMeshCount) throw new Error('No skinned meshes found in GLB');
+      const fittedBounds = new THREE.Box3().setFromObject(gltf.scene);
+      const fittedSize = fittedBounds.getSize(new THREE.Vector3());
       const info = fileInfo.get(key);
       originals.set(key, {
         scene: gltf.scene,
         animations: [],
         gender: info?.gender || 'male',
         source: info?.source || key,
-        jointCount: info?.joints || 0,
-        meshCount: info?.meshes || 0,
-        materialCount: info?.materials || 0
+        jointCount: rigNodes.length,
+        meshCount: gltf.scene.children.length,
+        skinnedMeshCount,
+        materialCount: info?.materials || 0,
+        fittedHeight: fittedSize.y,
+        fittedMinY: fittedBounds.min.y
       });
       result.loaded.push(key);
       done++;
@@ -265,9 +280,9 @@ export async function loadOptionalModels(onProgress = () => {}) {
         }, reject);
       });
       const clips = gltf.animations.map(stripRootTravel);
-      if (!clips.some(clip => clip.name === 'idle') || !clips.some(clip => clip.name === 'walk')) {
-        throw new Error('Required idle/walk clips are absent');
-      }
+      const requiredClips = ['idle','walk','turn_left_90','turn_right_90'];
+      const missingClips = requiredClips.filter(name => !clips.some(clip => clip.name.toLowerCase() === name));
+      if (missingClips.length) throw new Error('Required native clips are missing: ' + missingClips.join(', '));
       for (const source of originals.values()) {
         if (source.gender === gender) source.animations = clips;
       }
