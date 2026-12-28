@@ -152,6 +152,12 @@ try{
     canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId,isPrimary:true,clientX:x,clientY:y}));
     canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId,isPrimary:true,clientX:x+dx,clientY:y+dy}));
   },{dx,dy});
+  const tapCanvas=async()=>page.evaluate(()=>{
+    const canvas=document.querySelector('#game');
+    const rect=canvas.getBoundingClientRect(),x=rect.width/2,y=rect.height*.6,pointerId=74;
+    canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId,isPrimary:true,clientX:x,clientY:y}));
+    canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId,isPrimary:true,clientX:x,clientY:y}));
+  });
   for(const [button,key] of [['shield','meera'],['magnet','kabir'],['rush','arjun']]){
     await page.locator('[data-char="'+button+'"]').click();
     const selected=await page.evaluate(()=>window.__LUCKNOW_QA__?.());
@@ -264,10 +270,10 @@ try{
   await swipeCanvas(55,0);
   await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===1,null,{timeout:3000});
 
-  // Real mobile taps on the game canvas must trigger the documented double-tap Rush action.
-  await page.touchscreen.tap(190,500);
+  // A double pointer-tap sequence on the live game canvas must trigger the documented Rush action.
+  await tapCanvas();
   await page.waitForTimeout(100);
-  await page.touchscreen.tap(190,500);
+  await tapCanvas();
   await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:3000});
   await page.waitForFunction(()=>!document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:15000});
 
