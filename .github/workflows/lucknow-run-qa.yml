@@ -14,15 +14,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
       - name: JavaScript syntax checks
         run: |
           node --check game.js
           node --check graphics-pipeline.js
+          node --check retry-logic.js
           node --check collision.js
           node --check shadow-powers.js
           node --check cinematic-scenes.js
