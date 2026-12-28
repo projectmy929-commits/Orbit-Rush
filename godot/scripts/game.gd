@@ -4,7 +4,7 @@ extends Node3D
 @onready var player: RunnerPlayer = $Player
 @onready var spawner: RunnerSpawner = $Spawner
 @onready var hud: RunnerHUD = $HUD
-@onready var audio_manager: Node = $AudioManager
+@onready var audio_manager: RunnerAudio = $AudioManager
 
 var running := false
 var paused := false
