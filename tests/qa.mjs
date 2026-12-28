@@ -171,6 +171,7 @@ assert.equal(getChaseWarning(7),'near');assert.equal(getChaseWarning(5),'close')
 assert.deepEqual(BOSS_PROFILE.bodyScale,[1.2,1.12,1.18],'Bhura Bhai body scale must match the declared character profile');
 assert.ok(game.includes('getChaseFormation')&&game.includes('getChaseWarning'),'Runtime must use the escalating rigged goon pursuit formation');
 assert.ok(game.includes("e.root.visible=false;setModelAnimation(e.root,'run')"),'Goon rigs must start hidden until the chase update and receive a run animation before appearing');
+assert.ok(game.includes('e.root.rotation.y=Math.PI')&&game.includes('e.root.rotation.y=Math.PI+Math.sin'),'All pursuing goons must face the same forward direction as the player while retaining subtle yaw sway');
 assert.ok(game.includes("setModelAnimation(instance,ambientAnimation)")&&game.includes("o.userData.ambientAnimation||'idle'"),'Roadside NPCs must use supported native idle/walk/social animations assigned per crowd instance');
 assert.ok(game.includes('arcCount>1?Math.sin((arcIndex/(arcCount-1))*Math.PI)*.78:0')&&game.includes('c.userData.baseY??1.1'),'Coin rows must use a smooth vertical arc with stable pooled-coin reset data');
 assert.ok(css.includes('bottom:calc(env(safe-area-inset-bottom) + 14px)')&&css.includes('top:max(72px,calc(env(safe-area-inset-top) + 62px))'),'Power tray and hints must respect mobile safe areas and avoid occupying the same bottom strip');
