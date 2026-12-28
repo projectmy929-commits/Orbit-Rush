@@ -11,7 +11,13 @@ const DISTANCE_MISSION_TARGET := 250
 const COIN_MISSION_TARGET := 10
 const DISTANCE_MISSION_REWARD := 50
 const COIN_MISSION_REWARD := 25
+const STORY_DISTANCE_TARGETS: Array[int] = [120, 180, 240]
+const STORY_COIN_TARGETS: Array[int] = [4, 7, 10]
 
+var game_mode := "endless"
+var story_chapter := 0
+var story_completed_chapter := -1
+var story_coins := 0
 var running := false
 var paused := false
 var elapsed := 0.0
@@ -37,6 +43,10 @@ func _ready() -> void:
 	player.slide_started.connect(Callable(audio_manager, "slide"))
 	spawner.coin_collected.connect(_on_coin_collected)
 	hud.start_requested.connect(start_run)
+	hud.endless_requested.connect(start_run)
+	hud.story_requested.connect(hud.show_story_chapters)
+	hud.story_preview_requested.connect(_show_story_intro)
+	hud.story_chapter_requested.connect(start_story_mission)
 	hud.resume_requested.connect(resume_run)
 	hud.restart_requested.connect(start_run)
 	hud.pause_requested.connect(pause_run)
@@ -51,7 +61,7 @@ func _ready() -> void:
 	audio_manager.set_volume(audio_volume)
 	audio_manager.set_muted(audio_muted)
 	_on_quality_changed(selected_quality)
-	hud.show_menu(best_distance, wallet_coins)
+	hud.show_mode_selection(best_distance, wallet_coins, story_completed_chapter)
 	_update_mission_hud()
 
 func _process(delta: float) -> void:
@@ -62,10 +72,14 @@ func _process(delta: float) -> void:
 	distance += run_speed * delta
 	world.advance(delta, run_speed, distance)
 	spawner.advance(delta, run_speed)
-	_update_missions()
+	if game_mode == "story":
+		_update_story_mission()
+	else:
+		_update_missions()
 	hud.set_stats(int(distance), coins, wallet_coins)
 
 func start_run() -> void:
+	game_mode = "endless"
 	running = true
 	paused = false
 	elapsed = 0.0
@@ -83,6 +97,44 @@ func start_run() -> void:
 	hud.show_running()
 	audio_manager.start_run()
 	store_progress()
+
+func _show_story_intro(chapter: int) -> void:
+	if not RunnerStoryProgress.is_chapter_unlocked(chapter, story_completed_chapter):
+		return
+	hud.show_story_intro(chapter, STORY_DISTANCE_TARGETS[chapter], STORY_COIN_TARGETS[chapter])
+
+func start_story_mission(chapter: int) -> void:
+	if not RunnerStoryProgress.is_chapter_unlocked(chapter, story_completed_chapter):
+		return
+	game_mode = "story"
+	story_chapter = chapter
+	story_coins = 0
+	start_run()
+	game_mode = "story"
+	hud.set_story_objective(0, STORY_DISTANCE_TARGETS[chapter], 0, STORY_COIN_TARGETS[chapter])
+
+func _update_story_mission() -> void:
+	if not running or game_mode != "story":
+		return
+	var distance_done := int(distance) >= STORY_DISTANCE_TARGETS[story_chapter]
+	var coins_done := story_coins >= STORY_COIN_TARGETS[story_chapter]
+	hud.set_story_objective(int(distance), STORY_DISTANCE_TARGETS[story_chapter], story_coins, STORY_COIN_TARGETS[story_chapter])
+	if distance_done and coins_done:
+		_complete_story_mission()
+
+func _complete_story_mission() -> void:
+	if not running:
+		return
+	running = false
+	paused = false
+	player.set_active(false)
+	spawner.set_active(false)
+	story_completed_chapter = maxi(story_completed_chapter, story_chapter)
+	wallet_coins += 40 + story_chapter * 20
+	best_distance = maxi(best_distance, int(distance))
+	store_progress()
+	hud.show_story_complete(story_chapter, wallet_coins)
+	audio_manager.game_over()
 
 func pause_run() -> void:
 	if not running or paused:
@@ -107,9 +159,10 @@ func return_to_menu() -> void:
 	paused = false
 	player.set_active(false)
 	spawner.set_active(false)
-	_update_missions()
+	if game_mode == "endless":
+		_update_missions()
 	store_progress()
-	hud.show_menu(best_distance, wallet_coins)
+	hud.show_mode_selection(best_distance, wallet_coins, story_completed_chapter)
 	audio_manager.pause_run()
 
 func _on_player_crashed() -> void:
@@ -119,18 +172,27 @@ func _on_player_crashed() -> void:
 	paused = false
 	player.set_active(false)
 	spawner.set_active(false)
-	_update_missions()
+	if game_mode == "endless":
+		_update_missions()
 	if not run_rewards_committed:
 		wallet_coins += coins
 		run_rewards_committed = true
 	best_distance = maxi(best_distance, int(distance))
 	store_progress()
-	hud.show_game_over(int(distance), best_distance, coins, wallet_coins)
+	if game_mode == "story":
+		hud.show_story_failed(story_chapter, int(distance), story_coins)
+	else:
+		hud.show_game_over(int(distance), best_distance, coins, wallet_coins)
 	audio_manager.game_over()
 
 func _on_coin_collected() -> void:
 	coins += 1
-	audio_manager.coin()
+	if game_mode == "story":
+		story_coins += 1
+		audio_manager.coin()
+		_update_story_mission()
+	else:
+		audio_manager.coin()
 	_update_missions()
 	hud.set_stats(int(distance), coins, wallet_coins)
 
@@ -195,6 +257,7 @@ func load_progress() -> void:
 	total_runs = maxi(0, int(save_config.get_value("progress", "total_runs", 0)))
 	distance_mission_complete = bool(save_config.get_value("missions", "distance_250_complete", false))
 	coin_mission_complete = bool(save_config.get_value("missions", "coins_10_complete", false))
+	story_completed_chapter = clampi(int(save_config.get_value("story", "completed_chapter", -1)), -1, STORY_DISTANCE_TARGETS.size() - 1)
 	selected_quality = str(save_config.get_value("settings", "quality", "medium"))
 	selected_character = str(save_config.get_value("settings", "character", "arjun"))
 	audio_volume = clampf(float(save_config.get_value("settings", "audio_volume", 0.32)), 0.0, 1.0)
@@ -206,6 +269,7 @@ func store_progress() -> void:
 	save_config.set_value("progress", "total_runs", total_runs)
 	save_config.set_value("missions", "distance_250_complete", distance_mission_complete)
 	save_config.set_value("missions", "coins_10_complete", coin_mission_complete)
+	save_config.set_value("story", "completed_chapter", story_completed_chapter)
 	save_config.set_value("settings", "quality", selected_quality)
 	save_config.set_value("settings", "character", selected_character)
 	save_config.set_value("settings", "audio_volume", audio_volume)

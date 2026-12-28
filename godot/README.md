@@ -22,7 +22,7 @@ This is a separate native Godot 4 project. It does not replace the existing Thre
 - Original generated sound effects/ambience with saved volume and mute control.
 - Runner-selection interface with separate Arjun/Meera/Kabir color profiles.
 
-## Controls
+## Game modes\n\n- **Endless Runner:** infinite three-lane city run with increasing speed, coins, missions and persistent best distance.\n- **Story Runner:** three mission chapters with separate objectives (distance + route tokens), chapter intros, rewards, retry and sequential unlocks saved in `user://orbit_rush_save.cfg`.\n- **Open World:** visible locked preview card marked COMING SOON; disabled and cannot launch.\n\nThe Story Runner reuses the validated player, camera, environment and obstacle systems while keeping its chapter objective/progression logic separate from Endless mode.\n\n## Controls
 
 - Swipe left/right: change lane.
 - Swipe up: jump.
