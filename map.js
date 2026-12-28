@@ -31,7 +31,7 @@ export function getTutorial() {
   return {
     title: "पहली दौड़ · CONTROLS",
     subtitle: "रास्ता और Powers",
-    text: "बाएँ/दाएँ swipe से लेन बदलो। ऊपर swipe से कूदो, नीचे swipe से फिसलो। दो तेज़ tap से Rush। तीनों powers हर character के पास हैं। मैप खोलने पर गेम pause होगा। मोड़ से 40 मीटर पहले shortcut का संकेत आएगा; आख़िरी 1.5 सेकंड में बायाँ swipe shortcut लेगा।",
+    text: "बाएँ/दाएँ swipe से लेन बदलो। ऊपर swipe से कूदो, नीचे swipe से फिसलो। दो तेज़ tap से Rush। Shadow King गोण्डों की chase रोकता है। Shadow Veil अस्थायी सुरक्षा देता है, Phantom Decoy दूसरी lane में भ्रम पैदा करता है और Dark Pulse पीछा पीछे धकेलता है। RUSH, SHIELD और MAGNET भी उपलब्ध हैं। मैप खोलने पर गेम pause होगा। मोड़ से 40 मीटर पहले shortcut का संकेत आएगा; आख़िरी 1.5 सेकंड में बायाँ swipe shortcut लेगा।",
     hint: "यह tutorial एक बार दिखेगा।"
   };
 }
