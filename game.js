@@ -2,7 +2,7 @@ import * as THREE from './three.module.js';
 import { createAudioSystem } from './audio-system.js';
 import { loadOptionalModels, makeModelInstance, setModelAnimation, updateModelAnimations, disposeModelInstance, getModelDebugInfo } from './asset-loader.js';
 import { PLAYER_PROFILES, createInputController } from './player.js';
-import { GOON_PROFILES, BOSS_PROFILE } from './enemy.js';
+import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning } from './enemy.js';
 import { MAP_PLACES, CAMPAIGN_LEVELS, ROUTE_TOTAL_METRES, getTutorial, getLevelIntro, getAreaCutscene, getEndingCutscene } from './map.js';
 import { showCutscene, setGameState } from './ui.js';
 import { loadGameSave, saveGameSave } from './save.js';
@@ -231,13 +231,13 @@ function update(dt){
  const chaseRate=modeData.chase*(1+dist/2400)*(dist<shortcutUntil?1.4:1);
  if(hitWindow>0){hitWindow=Math.max(0,hitWindow-dt);enemyGap=Math.max(1.9,enemyGap-dt*chaseRate*.22);if(hitWindow===0){hp=modeData.hp;enemyGap=Math.max(enemyGap,10);toast('5 सेकंड साफ़ दौड़े! गोण्डे फिर 10m पीछे।');}}
  else if(!checkpointReached&&!bossDefeated)enemyGap=Math.max(1.8,enemyGap-dt*chaseRate);
- foes.forEach((e,i)=>{e.root.position.z=4.2+enemyGap+i*2.4;e.root.position.x=lanePosition((i+Math.floor(dist/75))%laneCount());animateHuman(e.root,elapsed,1.1);});
+ foes.forEach((e,i)=>{const pursuit=getChaseFormation(i,dist,enemyGap,laneCount());e.root.position.z=4.2+enemyGap+pursuit.zOffset;e.root.position.x=lanePosition(pursuit.laneIndex);e.root.rotation.y=Math.sin(elapsed*2.1+i*.9)*.055;animateHuman(e.root,elapsed,pursuit.runScale);});
  animateHuman(bike.rider,elapsed,1.25);
  if(!bikeAttackActive&&bikeWarningT<=0&&dist>=bikeNextAt){bikeWarningT=1.5;bikeLane=Math.random()<.65?target:Math.floor(Math.random()*laneCount());beep('horn');$('danger').classList.remove('show');void $('danger').offsetWidth;$('danger').classList.add('show');toast('हॉर्न! 1.5 सेकंड में बाइक तुम्हारी लेन में आएगी!');}
  if(bikeWarningT>0){bikeWarningT=Math.max(0,bikeWarningT-dt);if(bikeWarningT===0){bikeAttackActive=true;bike.root.visible=true;bike.root.position.set(lanePosition(bikeLane),0,-88);toast('बाइक तुम्हारी लेन में आ गई!');}}
  if(bikeAttackActive){bike.root.position.x=lanePosition(bikeLane);bike.root.position.z+=step;if(Math.abs(bike.root.position.z-4.2)<1.15&&Math.abs(hero.root.position.x-bike.root.position.x)<.9){if(rushT>0)toast('RUSH से बाइक को चकमा दिया!');else crash('bike');bikeAttackActive=false;bike.root.visible=false;bikeNextAt=dist+560;if(state!=='play')return;}else if(bike.root.position.z>12){bikeAttackActive=false;bike.root.visible=false;bikeNextAt=dist+560;}}
  if(enemyGap<8&&!bossStarted&&!checkpointReached)audio.setTheme('chase');else if(!bossStarted&&audio.getState().theme==='chase')audio.setTheme('adventure');
- if(enemyGap<8&&Math.random()<dt*1.7)toast('पीछे देखो! गोण्डे पास आ गए!');
+ const chaseWarning=getChaseWarning(enemyGap);if(chaseWarning==='critical'&&Math.random()<dt*2.2)toast('गोण्डे बहुत पास हैं — अभी लेन बदलो!');else if(chaseWarning==='close'&&Math.random()<dt*1.5)toast('गोण्डे करीब आ रहे हैं!');else if(chaseWarning==='near'&&Math.random()<dt*.8)toast('पीछे से पीछा तेज़ हो रहा है!');
  if(enemyGap<1.8&&hitWindow<=0&&!checkpointReached&&!bossDefeated){finish(false);return;}
  if(laneMoveT<.15){laneMoveT=Math.min(.15,laneMoveT+dt);const alpha=laneMoveT/.15;hero.root.position.x=laneStartX+(lanePosition(target)-laneStartX)*alpha;}else hero.root.position.x=lanePosition(target);
  const wasJumping=jumpT>0;jumpT=Math.max(0,jumpT-dt);if(wasJumping&&jumpT===0&&weather===5)spawnBurst(hero.root.position.x,.025,4.2,0x67cbe8,18);
