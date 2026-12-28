@@ -79,7 +79,7 @@ assert.equal(received.length, 0, 'A tap after clear must not combine with a pre-
 now += 400;
 laneAccepted = false;
 swipe(-40);
-assert.equal(received.length, 0, 'A temporarily rejected lane command stays buffered');
+assert.deepEqual(received.pop(), ['lane', -1], 'The rejected lane handler is called once and remains buffered');
 input.clear();
 laneAccepted = true;
 input.tick();
