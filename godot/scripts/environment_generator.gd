@@ -15,7 +15,7 @@ func _ready() -> void:
 	_build_lighting()
 	for index in range(SEGMENT_COUNT):
 		var segment := _build_segment(index)
-		segment.position.z = -20.0 - float(index) * SEGMENT_LENGTH
+		segment.position.z = -10.0 - float(index) * SEGMENT_LENGTH
 		add_child(segment)
 		segments.append(segment)
 
@@ -47,6 +47,15 @@ func _build_segment(index: int) -> Node3D:
 	var root := Node3D.new()
 	root.name = "CitySegment_%02d" % index
 	_add_box(root, Vector3(0, -0.16, 0), Vector3(10.0, 0.3, SEGMENT_LENGTH), _mat(Color(0.105, 0.115, 0.12), 0.94))
+	var road_body := StaticBody3D.new()
+	road_body.name = "RoadCollision"
+	var road_shape := CollisionShape3D.new()
+	var road_box := BoxShape3D.new()
+	road_box.size = Vector3(10.0, 0.3, SEGMENT_LENGTH)
+	road_shape.shape = road_box
+	road_shape.position.y = -0.16
+	road_body.add_child(road_shape)
+	root.add_child(road_body)
 	_add_box(root, Vector3(-5.65, -0.05, 0), Vector3(1.25, 0.22, SEGMENT_LENGTH), _mat(Color(0.52, 0.49, 0.42)))
 	_add_box(root, Vector3(5.65, -0.05, 0), Vector3(1.25, 0.22, SEGMENT_LENGTH), _mat(Color(0.52, 0.49, 0.42)))
 	for lane_mark in [-1.67, 1.67]:
@@ -124,4 +133,4 @@ func advance(delta: float, speed: float, distance: float) -> void:
 func reset_world() -> void:
 	travelled = 0.0
 	for index in range(segments.size()):
-		segments[index].position.z = -20.0 - float(index) * SEGMENT_LENGTH
+		segments[index].position.z = -10.0 - float(index) * SEGMENT_LENGTH
