@@ -270,7 +270,16 @@ for (const path of ['audio-system.js','asset-loader.js','character-outfits.js','
 assert.ok(sw.includes('lucknow-run-r29-free-pbr-environment'), 'PWA cache version must bump when graphics or offline assets change');
 assert.ok(sw.includes("'./collision.js'"), 'Offline PWA must precache the collision module');
 for (const path of ['./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md']) assert.ok(sw.includes(path), 'Offline PWA must cache: '+path);
-assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
+assert.ok(html.includes('<script type="module" src="./update-manager.js"></script>'),'The game shell must load its dedicated update manager');
+const updateManager=read('update-manager.js');
+const appVersion=JSON.parse(read('app-version.json'));
+assert.equal(appVersion.version,'1.0.1','The app release version must match package.json');
+assert.ok(updateManager.includes('registration.update()')&&updateManager.includes('controllerchange'),'The update manager must check for new workers and safely reload after activation');
+assert.ok(updateManager.includes('applyUpdateBtn')&&updateManager.includes('dismissUpdateBtn')&&updateManager.includes('checkUpdatesBtn'),'Players must be able to apply, defer and manually check updates');
+assert.ok(sw.includes("event.data?.type === 'SKIP_WAITING'")&&!sw.slice(0,sw.indexOf("self.addEventListener('message'")).includes('self.skipWaiting()'),'An installed update must wait for player approval instead of replacing a live session automatically');
+assert.ok(sw.includes("url.pathname.endsWith('/app-version.json')")&&sw.includes("'./update-manager.js'")&&sw.includes("'./app-version.json'"),'The service worker must precache the update manager and refresh version metadata network-first');
+assert.ok(css.includes('.updateBanner')&&css.includes('#checkUpdatesBtn'),'The update prompt must be styled and responsive');
+assert.ok(html.includes('id="appVersion"'),'The app version must be visible in the game menu');
 assert.ok(css.includes('.loadingScreen') && css.includes('#musicVolume') && css.includes('.upgradePanel'));
 assert.ok(css.includes('100dvh') && css.includes('safe-area-inset-bottom') && css.includes('safe-area-inset-top') && css.includes('safe-area-inset-left') && css.includes('safe-area-inset-right'));
 
