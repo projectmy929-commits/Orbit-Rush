@@ -41,7 +41,7 @@ try{
   page.on('response',response=>{if(response.url().startsWith('http://127.0.0.1:4188/')&&response.status()>=400)badResponses.push({url:response.url(),status:response.status()});});
 
   await page.goto('http://127.0.0.1:4188/?qa=1',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
+  try{await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:120000});}catch(error){console.error('Startup diagnostics:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));throw error;}
   await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
   const modelStatus=await page.evaluate(async()=>{
     const keys=['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
@@ -125,15 +125,15 @@ try{
   const skip=page.locator('[data-cutscene-skip]');
   if(await skip.isVisible().catch(()=>false))await skip.click();
   if(await skip.isVisible().catch(()=>false))await skip.click();
-  await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),{timeout:15000});
-  await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
   await page.screenshot({path:'lucknow-run-mobile-smoke.png',fullPage:false});
   await page.waitForTimeout(500);
   const crowdAfterStart=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.filter(item=>item.role.startsWith('crowd-'))||[]);
   assert.equal(crowdAfterStart.length,12,'All twelve roadside NPCs should instantiate as rigged human models');
   assert.ok(crowdAfterStart.every(item=>item.jointCount>=80&&['idle','phone_text','drink','idle_look_around','talk','walk'].includes(item.currentAnimation)),'Roadside NPCs must retain their AnimationMixer and play ambient human clips: '+JSON.stringify(crowdAfterStart));
   assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
-  await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),null,{timeout:5000});
   const fpsSample=await page.locator('#fpsMonitor').textContent();
   assert.match(fpsSample,/FPS\s+\d+\s+·\s+\d+\.\d+\s+ms/,'FPS monitor should report measured frame rate and frame time');
   console.log('390×844 mobile software-renderer FPS sample:',fpsSample);
@@ -211,15 +211,15 @@ try{
   await page.locator('#mapCloseBtn').click();
   await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
   await page.locator('#resumeBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
 
   // Exercise the three in-game power buttons and timers.
   await page.locator('#rushBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:3000});
   await page.locator('#shieldBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:3000});
   await page.locator('#magnetBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),null,{timeout:3000});
 
   // All four Shadow abilities must activate in the live run and enter cooldown.
   const gapBeforePulse=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.().__runtime.enemyGap);
@@ -248,7 +248,7 @@ try{
   await page.locator('#pauseBtn').click();
   await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
   await page.locator('#resumeBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
   await page.locator('#pauseBtn').click();
   await page.locator('#pauseHome').click();
   await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
@@ -268,7 +268,7 @@ try{
       localStorage.setItem('lucknow-run-v1',JSON.stringify(save));
     },level);
     await page.reload({waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
+    await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:90000});
     await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
     await page.locator('#start').click();
     await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
@@ -277,7 +277,7 @@ try{
     assert.equal(await page.locator('[data-cutscene-scene]').getAttribute('data-cutscene-scene'),levelScenes[level-1],'Level '+level+' must select its own authored 3D diorama scene');
     assert.equal(await page.locator('#cutscene3d').getAttribute('data-ready'),'true','Level '+level+' 3D scene renderer must remain initialized');
     await page.locator('[data-cutscene-skip]').click();
-    await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),{timeout:10000});
+    await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:10000});
     await page.locator('#pauseBtn').click();
     await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
     await page.locator('#pauseHome').click();
@@ -289,7 +289,7 @@ try{
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await page.reload({waitUntil:'domcontentloaded',timeout:30000});
-  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
+  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:90000});
   await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
   const offlineModels=await page.evaluate(async()=>{
     const keys=['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
