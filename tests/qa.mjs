@@ -12,7 +12,7 @@ const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'ut
 const exists = path => assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), 'Missing file: ' + path);
 
 const required = [
-  'index.html','style.css','game.js','update-manager.js','app-version.json','graphics-pipeline.js','environment-textures.js','retry-logic.js','collision.js','three.module.js','audio-system.js',
+  'index.html','style.css','game.js','update-manager.js','app-version.json','graphics-pipeline.js','environment-textures.js','procedural-geometry.js','retry-logic.js','collision.js','three.module.js','audio-system.js',
   'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','shadow-powers.js','cinematic-scenes.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
@@ -26,6 +26,8 @@ const css = read('style.css');
 const game = read('game.js');
 const graphics = read('graphics-pipeline.js');
 const environment = read('environment-textures.js');
+const proceduralGeometry = read('procedural-geometry.js');
+const outfits = read('character-outfits.js');
 const retry = read('retry-logic.js');
 const audio = read('audio-system.js');
 const loader = read('asset-loader.js');
@@ -133,6 +135,12 @@ for (const source of [workflow, importWorkflow]) {
   assert.ok(refs.every(ref => /^[^@]+@[0-9a-f]{40}$/.test(ref)), 'Every external GitHub Action must be pinned to a full commit SHA');
 }
 assert.ok(game.includes('function batchStaticSegment(root)') && game.includes('new THREE.InstancedMesh') && game.includes('staticBatchStats'), 'Static street geometry must be batched into InstancedMesh objects without losing shadow flags');
+assert.ok(proceduralGeometry.includes('createFacadeDetailGeometry') && proceduralGeometry.includes('orbitProceduralStatic') && proceduralGeometry.includes('computeVertexNormals') && proceduralGeometry.includes("setAttribute('uv'"), 'Procedural facade geometry must be deterministic, UV-mapped, normal-correct and batchable');
+assert.ok(game.includes('createFacadeDetailGeometry(THREE,variant)') && game.includes('procedural-lucknow-facade-details') && game.includes('...facadeDetailGeometries'), 'Generated Lucknow facade details must be integrated into the existing batched city segments');
+assert.ok(outfits.includes('createSecondaryClothPanel') && outfits.includes('updateCharacterOutfitPhysics') && outfits.includes('solveClothPair') && outfits.includes('Verlet cloth'), 'Rigged GLB outfits must include pinned, constrained, delta-time secondary cloth');
+assert.ok(loader.includes('updateCharacterOutfitPhysics') && loader.includes('clothPreviousWorldPosition') && loader.includes('updateModelAnimations(dt, quality'), 'Cloth must update after the existing GLB animation mixer with motion and quality inputs');
+assert.ok(game.includes('updateModelAnimations(dt,graphicsQuality)'), 'Web cloth solver must receive the selected Low/Medium/High graphics tier');
+assert.ok(sw.includes('lucknow-run-r31-cloth-procedural') && sw.includes("'./procedural-geometry.js'"), 'PWA must version and precache the procedural geometry module');
 assert.ok(graphics.includes('createPuddleMaterial') && graphics.includes('uReflectionMatrix') && graphics.includes('reflectionTarget'), 'Wet-road puddles must use a camera-projected planar reflection target');
 assert.ok(graphics.includes('uBloomStrength') && graphics.includes('bright(vec3 c)') && graphics.includes('uContrast') && graphics.includes('uSaturation'), 'Selective emissive bloom and cinematic color grading must be active');
 assert.ok(graphics.includes('makeFogLayer(-22') && graphics.includes('createVolumetricBeam') && graphics.includes('uDensity') && graphics.includes('uDepth') && graphics.includes('smoothstep(12.0, 92.0, uDepth)'), 'Layered atmospheric fog must blend by scene depth and height with streetlight scattering beams');
