@@ -226,6 +226,7 @@ assert.ok(game.includes("setModelAnimation(rider,'ride')") && game.includes("ani
 assert.ok(game.includes('__LUCKNOW_QA_SPAWN_OBSTACLE__') && game.includes('__LUCKNOW_QA_SET_WALLET__'), 'QA-only collision triggers must exercise gameplay animation outcomes without changing normal controls');
 assert.ok(game.includes("caught?'catch':'fall'"), 'Caught runs must play the rigged catch action instead of a missing death state');
 assert.ok(game.includes('input.clear();'), 'Starting or restarting a run must clear buffered gestures');
+assert.ok(game.includes('__LUCKNOW_QA_CLEAR_INPUT__=()=>{input.clear();return true;}'), 'Browser pointer fixtures must have a test-only way to reset buffered input without altering production debounce');
 assert.ok(game.includes('sweptOverlapsRunner(') && game.includes('previousZ:o.userData.previousZ'), 'Live obstacle collision must detect swept intersections between frames');
 assert.ok(game.includes('__LUCKNOW_QA_SPAWN_COIN__') && game.includes('__LUCKNOW_QA_SPAWN_PICKUP__') && game.includes('__LUCKNOW_QA_SET_PROGRESS__') && game.includes('__LUCKNOW_QA_BOSS_PASS__'), 'Gameplay QA must expose deterministic coin, pickup, campaign and boss fixtures');
 assert.ok(player.includes('lastTap = 0') && player.includes('lastLane = -Infinity'), 'Input clear must reset double-tap timing and lane debounce state');

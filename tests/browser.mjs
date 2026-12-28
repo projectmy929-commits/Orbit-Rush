@@ -251,6 +251,8 @@ try{
   const returnCenter=await projection();
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
+  // Reset only the QA input buffer/debounce before injecting synthetic touch events.
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_CLEAR_INPUT__?.()),true,'QA pointer fixtures should start outside the prior keyboard debounce window');
   // Exercise the real canvas pointer gesture path in both directions.
   await page.evaluate(()=>{
     const canvas=document.querySelector('#game'),rect=canvas.getBoundingClientRect();
