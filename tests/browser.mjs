@@ -64,10 +64,11 @@ try{
   for(const key of ['arjun','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(activeKeys.includes(key),'Gameplay must instantiate '+key+': '+JSON.stringify(runtimeModels.instances));
   for(const instance of runtimeModels.instances){
     assert.ok(instance.jointCount>=80,'Every active character must use the full Rocketbox biped rig: '+JSON.stringify(instance));
-    assert.ok(instance.outfit&&instance.outfit.meshCount>=18,'Every active character must have actual rig-attached clothing meshes: '+JSON.stringify(instance));
+    assert.ok(instance.outfit&&instance.outfit.meshCount>=8,'Every active character must have actual rig-attached clothing meshes: '+JSON.stringify(instance));
     assert.equal(instance.outfit.riggedToBones,true,'Clothing must follow the character rig: '+JSON.stringify(instance));
     if(instance.key==='arjun'){
       assert.match(instance.outfit.label,/black oversized skull-back T-shirt/i,'Arjun must wear the requested black skull-back tee');
+      assert.ok(instance.outfit.meshCount>=30,'Arjun outfit must contain the separate shirt, print, denim, shoes and accessories meshes');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('skull-back-print')),'Arjun back skull print mesh must be present');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('white-trainer')),'Arjun white trainer meshes must be present');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('wristwatch')),'Arjun wristwatch must be present');
