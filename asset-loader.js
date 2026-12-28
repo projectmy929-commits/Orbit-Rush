@@ -525,6 +525,7 @@ export function getModelDebugInfo(root) {
     resolvedClipName: root.userData.modelResolvedClip || '',
     activeActionRunning: currentAction?.isRunning() || false,
     activeActionTime: currentAction?.time ?? 0,
+    animationActions: Object.fromEntries([...root.userData.modelActions.entries()].map(([name, action]) => [name, { weight: action.getEffectiveWeight(), running: action.isRunning() }])),
     bonePose,
     characterBodyBuild: root.userData.characterBodyBuild || 'standard',
     characterBodyScale: root.userData.characterBodyScale || { x: 1, y: 1, z: 1 },

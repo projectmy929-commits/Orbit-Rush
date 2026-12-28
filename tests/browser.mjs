@@ -358,6 +358,17 @@ try{
     const state=await projection();
     assert.equal(state.currentAnimation,name,'AnimationMixer must switch to '+name);
   }
+  await page.evaluate(()=>window.__LUCKNOW_QA_ANIMATE__?.('run'));
+  await page.waitForTimeout(75);
+  await page.evaluate(()=>window.__LUCKNOW_QA_ANIMATE__?.('jump'));
+  await page.waitForTimeout(65);
+  const blendMidpoint=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player'));
+  const runBlend=blendMidpoint?.animationActions?.run?.weight??0;
+  const jumpBlend=blendMidpoint?.animationActions?.jump?.weight??0;
+  assert.ok(runBlend>0.02&&runBlend<.98&&jumpBlend>0.02&&jumpBlend<.98,'Run→jump transition must overlap both action weights during the 140ms cross-fade: '+JSON.stringify(blendMidpoint?.animationActions));
+  await page.waitForTimeout(120);
+  const blendSettled=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player'));
+  assert.ok((blendSettled?.animationActions?.run?.weight??1)<.02&&(blendSettled?.animationActions?.jump?.weight??0)>.98,'Cross-fade must settle to jump after fading out run: '+JSON.stringify(blendSettled?.animationActions));
   await page.evaluate(()=>window.__LUCKNOW_QA_AUTO_ANIMATE__?.());
   const viewportSamples=[];
   for(const viewport of [{name:'360×800 portrait',width:360,height:800},{name:'390×844 portrait',width:390,height:844},{name:'844×390 landscape',width:844,height:390}]){
