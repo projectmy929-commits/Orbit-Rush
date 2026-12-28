@@ -152,6 +152,7 @@ try{
   if(await skip.isVisible().catch(()=>false))await skip.click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__?.(true)),true,'Deterministic QA keeps injected collisions live while pausing random obstacle rows');
   await page.screenshot({path:'lucknow-run-mobile-smoke.png',fullPage:false});
   await page.waitForTimeout(500);
   const crowdAfterStart=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.filter(item=>item.role.startsWith('crowd-'))||[]);
@@ -314,6 +315,7 @@ try{
   if(await restartSkip.isVisible().catch(()=>false))await restartSkip.click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__?.(true)),true,'Deterministic QA keeps injected collisions live while pausing random obstacle rows');
   const restartedPlayer=await projection();
   assert.equal(restartedPlayer.lane,1,'Restart must reset the player to the centre lane');
   assert.equal(restartedPlayer.currentAnimation,'run','Restart must restore the gameplay run animation');
@@ -382,6 +384,10 @@ try{
   await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:3000});
   await page.locator('#magnetBtn').click();
   await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),null,{timeout:3000});
+  const magnetCoinsBefore=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins);
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_COIN__?.(1,-2)),true,'An adjacent-lane coin should enter the live Magnet test');
+  await page.waitForFunction(before=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins===before+1,magnetCoinsBefore,{timeout:8000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins),magnetCoinsBefore+1,'Magnet must pull an adjacent-lane coin into the player and collect it');
   // HUD audio settings must work while the pause/menu overlays are closed.
   await page.locator('#musicVolume').evaluate(element=>{element.value='0.31';element.dispatchEvent(new Event('input',{bubbles:true}));});
   let audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
@@ -452,6 +458,7 @@ try{
   await page.locator('[data-cutscene-skip]').click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:10000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__?.(true)),true,'Deterministic QA keeps injected collisions live while pausing random obstacle rows');
   assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_PROGRESS__?.(799.9)),799.9,'QA campaign distance fixture must target the current level');
   await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
   await page.locator('[data-cutscene-skip]').click();
@@ -516,9 +523,20 @@ try{
   if(await finalSkip.isVisible().catch(()=>false))await finalSkip.click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__?.(true)),true,'Deterministic QA keeps injected collisions live while pausing random obstacle rows');
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(0));
-  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_PROGRESS__?.(260)),260,'Level 6 should advance to the boss encounter threshold');
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAME__?.().bossStarted&&window.__LUCKNOW_QA_GAME__?.().bossVisible,null,{timeout:15000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_DISTANCE__?.(260)),260,'Level 6 should advance to the boss encounter threshold');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.started&&window.__LUCKNOW_QA_GAMEPLAY__?.().boss.visible,null,{timeout:15000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.warnings>0,null,{timeout:20000});
+  const bossBeforePower=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.());
+  assert.equal(bossBeforePower.level,6,'Bhura Bhai encounter must only spawn in the final campaign stage');
+  assert.equal(bossBeforePower.boss.passes,0,'Boss encounter must begin before any pass is counted');
+  assert.ok(bossBeforePower.boss.warnings>0,'Boss must telegraph a live warning before the counter-power activates');
+  await page.locator('#shadowKingBtn').click();
+  const bossAfterPower=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.());
+  assert.equal(bossAfterPower.boss.started,true,'Shadow King must not cancel the boss encounter');
+  assert.equal(bossAfterPower.boss.warnings,0,'Shadow King must clear active boss warning hazards');
+  assert.equal((await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.().shadowKing.active)),true,'Shadow King must activate while the boss is present');
   for(let pass=1;pass<=3;pass++){
     await page.waitForFunction(()=>window.__LUCKNOW_QA_GAME__?.().bossVisible,null,{timeout:15000});
     assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_BOSS_PASS__?.()),true,'Boss pass '+pass+' should be accepted while Bhura Bhai is active');
