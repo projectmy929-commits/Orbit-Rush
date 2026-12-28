@@ -36,6 +36,9 @@ The original Microsoft Rocketbox human models and animations are MIT licensed. K
 - Arjun: `arjun.glb` — casual-man.
 - Meera: `meera.glb` — casual-woman.
 - Kabir: `kabir.glb` — business-man.
-- Three goons and Bhura Bhai reuse the casual-man rig with distinct body-material tints and scale variants; their instances skip Arjun's streetwear overlay.
-- The game uses a dedicated five-keyframe bone-driven run loop. Jump, slide and stumble are also bone-driven procedural clips.
+- Goon 1: `goon-1.glb`; Goon 2: `goon-2.glb`; Goon 3: `goon-3.glb`. Each uses its own face/identity, material tint and scale.
+- Bhura Bhai: `boss-bhura.glb`, a dedicated adult male asset with a larger scale and black long-kurta garment overlay. The runtime does not reuse `arjun.glb` for goons or boss.
+- Bike pursuer: `bike-rider.glb` with its own clothing overlay.
+- All eight models are required runtime assets. If a declared character GLB is missing or fails rig validation, the loading screen reports the exact path and does not silently replace the character with a procedural human.
+- Native `idle`, `walk` and left/right turn clips are used from the shared male/female animation packs. Native `walk` is mapped to the `run` state at 1.32× speed. Jump, slide, stumble, fall, catch, recovery and victory are bone-driven procedural clips.
 - Additional 3D asset attribution: **vinish.dev**, CC BY 4.0. See the About / Credits panel and `ASSET-CREDITS.md`.
