@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "qa": "node tests/qa.mjs && node tests/input.mjs && node tests/save.mjs && node tests/models.mjs && node tests/retry.mjs",
-    "qa:browser": "node tests/browser.mjs"
+    "qa:browser": "node tests/browser.mjs",
+    "qa:cross-browser": "node tests/cross-browser.mjs"
   }
 }

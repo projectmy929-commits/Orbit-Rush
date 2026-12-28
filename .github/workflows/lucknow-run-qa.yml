@@ -44,6 +44,7 @@ jobs:
           node --check tests/input.mjs
           node --check tests/save.mjs
           node --check tests/models.mjs
+          node --check tests/cross-browser.mjs
       - name: Repository, PWA and offline checks
         run: npm run qa
 
@@ -71,3 +72,20 @@ jobs:
           path: lucknow-run-mobile-smoke.png
           if-no-files-found: ignore
           retention-days: 7
+
+  cross-browser-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Install Playwright and browser engines
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Run responsive shell compatibility tests
+        run: npm run qa:cross-browser

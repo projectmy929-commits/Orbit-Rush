@@ -40,9 +40,18 @@ try{
   page.on('requestfailed',request=>requestFailures.push({url:request.url(),failure:request.failure()?.errorText||'request failed'}));
   page.on('response',response=>{if(response.url().startsWith('http://127.0.0.1:4188/')&&response.status()>=400)badResponses.push({url:response.url(),status:response.status()});});
 
+  const startupStartedAt=Date.now();
   await page.goto('http://127.0.0.1:4188/?qa=1',{waitUntil:'domcontentloaded'});
   try{await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:120000});}catch(error){console.error('Startup diagnostics:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));throw error;}
   await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
+  const startupResources=await page.evaluate(()=>{
+    const navigation=performance.getEntriesByType('navigation')[0];
+    const resources=performance.getEntriesByType('resource').filter(entry=>entry.name.startsWith(location.origin));
+    const totals=resources.reduce((sum,entry)=>({encodedBytes:sum.encodedBytes+(entry.encodedBodySize||0),transferBytes:sum.transferBytes+(entry.transferSize||0)}),{encodedBytes:0,transferBytes:0});
+    return {navigation:navigation?{domContentLoadedMs:Math.round(navigation.domContentLoadedEventEnd),loadEventMs:Math.round(navigation.loadEventEnd)}:null,resourceCount:resources.length,...totals};
+  });
+  assert.ok(startupResources.navigation&&startupResources.resourceCount>0,'Startup must expose navigation and same-origin resource timing entries');
+  console.log('Cold startup and same-origin asset timing:',JSON.stringify({wallClockMs:Date.now()-startupStartedAt,...startupResources}));
   const modelStatus=await page.evaluate(async()=>{
     const keys=['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
     const result=[];
