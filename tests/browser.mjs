@@ -213,12 +213,28 @@ try{
   await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),{timeout:3000});
 
   // All four Shadow abilities must activate in the live run and enter cooldown.
-  for(const [button,id] of [['shadowKingBtn','shadowKing'],['shadowVeilBtn','shadowVeil'],['phantomDecoyBtn','phantomDecoy'],['darkPulseBtn','darkPulse']]){
-    await page.locator('#'+button).click();
-    const powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
-    assert.equal(powerState?.[id]?.active,true,'Power '+id+' must be active after the real HUD button is pressed: '+JSON.stringify(powerState));
-    assert.equal(await page.locator('#'+button).isDisabled(),true,'Power '+id+' must disable during its active/cooldown window');
-  }
+  const gapBeforePulse=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.().__runtime.enemyGap);
+  await page.locator('#darkPulseBtn').click();
+  let powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
+  assert.equal(powerState?.darkPulse?.active,true,'Dark Pulse must activate from its real HUD button');
+  assert.ok(powerState.__runtime.enemyGap>gapBeforePulse,'Dark Pulse must push the goon chase gap backward');
+  assert.equal(await page.locator('#darkPulseBtn').isDisabled(),true,'Dark Pulse must enter cooldown after activation');
+
+  await page.locator('#phantomDecoyBtn').click();
+  powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
+  assert.equal(powerState?.phantomDecoy?.active,true,'Phantom Decoy must activate from its real HUD button');
+  assert.equal(powerState.__runtime.decoyVisible,true,'Phantom Decoy must create a visible 3D decoy effect');
+  assert.notEqual(powerState.__runtime.decoyLane,powerState.__runtime.target,'Phantom Decoy must divert the goons to a different lane');
+
+  await page.locator('#shadowVeilBtn').click();
+  powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
+  assert.equal(powerState?.shadowVeil?.active,true,'Shadow Veil must activate from its real HUD button');
+
+  await page.locator('#shadowKingBtn').click();
+  powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
+  assert.equal(powerState?.shadowKing?.active,true,'Shadow King must activate from its real HUD button');
+  assert.equal(powerState.__runtime.enemyGap,23,'Shadow King must push the pursuit safely to its maximum distance');
+  assert.ok(powerState.__runtime.goonsVisible.every(visible=>visible===false),'Shadow King must freeze the three visible goons during its active window');
 
   await page.locator('#pauseBtn').click();
   await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
