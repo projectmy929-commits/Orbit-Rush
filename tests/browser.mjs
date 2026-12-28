@@ -348,6 +348,14 @@ try{
     assert.ok(Math.abs(projectionState.x)<0.12&&Math.abs(projectionState.y)<0.95,viewport.name+' camera framing must keep player visible: '+JSON.stringify(projectionState));
     viewportSamples.push({name:viewport.name,fps:sample.perf.fps,frameTimeMs:sample.perf.frameTimeMs,renderPixelRatio:sample.perf.renderPixelRatio,adaptivePixelScale:sample.perf.adaptivePixelScale,shadows:sample.perf.adaptiveShadows,drawCalls:sample.perf.drawCalls,triangles:sample.perf.triangles,geometries:sample.perf.rendererMemory.geometries,textures:sample.perf.rendererMemory.textures,particles:sample.perf.particles,renderTargets:sample.perf.renderTargets});
   }
+  // Repeat a prior orientation after all three sizes to catch resize-created GPU resource growth.
+  await page.setViewportSize({width:360,height:800});
+  await page.waitForTimeout(1250);
+  const repeatedPerf=await page.evaluate(()=>window.__LUCKNOW_QA_PERF__?.());
+  const landscapeBaseline=viewportSamples[2];
+  assert.ok(repeatedPerf.rendererMemory.geometries<=landscapeBaseline.geometries+1,'Repeated viewport resize must not keep allocating GPU geometries: '+JSON.stringify({before:landscapeBaseline.geometries,after:repeatedPerf.rendererMemory.geometries}));
+  assert.ok(repeatedPerf.rendererMemory.textures<=landscapeBaseline.textures+1,'Repeated viewport resize must not keep allocating GPU textures: '+JSON.stringify({before:landscapeBaseline.textures,after:repeatedPerf.rendererMemory.textures}));
+  console.log('Repeated resize GPU memory stability:',JSON.stringify({before:{geometries:landscapeBaseline.geometries,textures:landscapeBaseline.textures},after:{geometries:repeatedPerf.rendererMemory.geometries,textures:repeatedPerf.rendererMemory.textures}}));
   console.log('Mobile viewport performance samples (Playwright Chromium + SwiftShader software renderer; not physical devices):',JSON.stringify(viewportSamples));
 
   // Full map pauses the game, close returns to the pause dialog, Resume returns to play.
