@@ -170,6 +170,7 @@ try{
   assert.ok(graphicsInitial.fogEnabled&&graphicsInitial.fogLayers>=3&&graphicsInitial.volumetricBeams>=12,'Atmospheric fog layers and streetlight scattering beams must be active: '+JSON.stringify(graphicsInitial));
    assert.deepEqual(graphicsInitial.fogDepths,[22,49,76],'Atmospheric fog density must be layered by increasing camera depth');
   assert.ok(graphicsInitial.postFrames>0,'The game must render through the post-processing pipeline: '+JSON.stringify(graphicsInitial));
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_GRAPHICS__?.('high'));
   const rainyGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>0,null,{timeout:5000});
   const wetGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
@@ -190,6 +191,11 @@ try{
   await page.waitForFunction(previous=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>previous,previousReflectionFrames,{timeout:5000});
   const wetAgainGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
   assert.equal(wetAgainGraphics.sceneTargetWidth,Math.floor(wetAgainGraphics.renderWidth*.56),'A second rain transition must reapply the wet render-target scale');
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
+  const mediumGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_SET_GRAPHICS__?.('medium'));
+  const mediumWet=await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
+  assert.equal(mediumWet.wetRoadClearcoat,0,'Medium quality must avoid the premium clearcoat shader cost while retaining wet asphalt');
+  assert.ok(mediumWet.wetRoad&&mediumWet.wetRoadMetalness<=.06&&mediumWet.reflectionEnabled,'Medium quality must retain wet PBR response and planar reflections');
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
 
   // The player must remain inside the portrait camera frustum in all three lanes.
