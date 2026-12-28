@@ -2,7 +2,7 @@ import * as THREE from './three.module.js';
 
 const OUTFITS = {
   arjun: {
-    label: 'Black shirt, washed denim jeans, white sneakers and backpack',
+    label: 'Black oversized skull-back T-shirt, baggy washed light-blue denim jeans, white sneakers and rig-mounted canvas backpack',
     top: 0x173f2c, pants: 0x111416, trim: 0x315b42,
     torso: 0.178, sleeve: 0.074, leg: 0.105, depth: 0.78,
     longTop: 0, cargo: false, jacket: false
@@ -487,7 +487,7 @@ function addArjunStreetwear(bones, key) {
 
   return {
     key,
-    label: 'Black shirt, baggy washed light-blue denim jeans, chunky white sneakers, charcoal backpack, silver chain and black wristwatch',
+    label: 'Black oversized skull-back T-shirt, baggy washed light-blue denim jeans, chunky white sneakers, charcoal backpack, silver chain and black wristwatch',
     meshCount: meshes.length,
     meshNames: meshes.map(mesh => mesh.name),
     meshes,
