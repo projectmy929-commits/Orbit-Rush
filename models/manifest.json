@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 2,
   "available": [
     "arjun",
     "meera",
@@ -10,7 +10,7 @@
     "bike-rider",
     "boss-bhura"
   ],
-  "note": "All eight inspected adult Microsoft Rocketbox GLB v2 human avatars are loaded as required runtime characters. Hero and enemy clothing overlays are created from Three.js garment meshes and parented to the 80-joint Biped rig. Male/female shared animation packs supply native idle and walk clips; missing runner actions are generated from skeleton bone tracks.",
+  "note": "Eight genuine rigged Microsoft Rocketbox human avatars at low mobile LOD, plus shared male/female animation GLBs. They are realistic human models, not exact custom-made likenesses or exact requested outfits.",
   "creator": "Microsoft Rocketbox Avatar Library",
   "sourceRepository": "https://github.com/microsoft/Microsoft-Rocketbox",
   "convertedSource": "https://github.com/ch-bas/rocketbox-threejs",
@@ -89,25 +89,6 @@
       "extensions": [
         "EXT_meshopt_compression"
       ]
-    },
-    "run": {
-      "type": "native walk clip used as run",
-      "source": "shared male/female Rocketbox animation GLB",
-      "nativeClip": "walk",
-      "actionTimeScale": 1.32,
-      "fallback": "procedural five-keyframe bone-driven run",
-      "rootMotion": "Pelvis X/Z root travel is removed at runtime; pelvis vertical motion is retained"
-    },
-    "actions": {
-      "idle": "native shared idle clip",
-      "run": "native walk clip at 1.32x; procedural gait fallback",
-      "jump": "procedural humanoid bone animation",
-      "slide": "procedural humanoid bone animation",
-      "stumble": "procedural humanoid bone animation",
-      "catch": "procedural humanoid bone animation",
-      "victory": "procedural humanoid bone animation",
-      "recovery": "procedural humanoid bone animation",
-      "turn": "native left/right turn clips"
     }
   },
   "files": [
@@ -115,7 +96,7 @@
       "key": "arjun",
       "source": "Male_Adult_01",
       "gender": "male",
-      "role": "Playable hero · Arjun",
+      "role": "Main player",
       "file": "models/arjun.glb",
       "bytes": 553100,
       "joints": 80,
@@ -133,7 +114,7 @@
       "key": "meera",
       "source": "Female_Adult_01",
       "gender": "female",
-      "role": "Playable hero · Meera",
+      "role": "Story character",
       "file": "models/meera.glb",
       "bytes": 577888,
       "joints": 80,
@@ -151,7 +132,7 @@
       "key": "kabir",
       "source": "Male_Adult_02",
       "gender": "male",
-      "role": "Playable hero · Kabir",
+      "role": "Story character",
       "file": "models/kabir.glb",
       "bytes": 488212,
       "joints": 80,
@@ -169,7 +150,7 @@
       "key": "goon-1",
       "source": "Male_Adult_04",
       "gender": "male",
-      "role": "Goon 1 · Pappu",
+      "role": "Chaser",
       "file": "models/goon-1.glb",
       "bytes": 551536,
       "joints": 80,
@@ -187,7 +168,7 @@
       "key": "goon-2",
       "source": "Male_Adult_07",
       "gender": "male",
-      "role": "Goon 2 · Raghu",
+      "role": "Chaser",
       "file": "models/goon-2.glb",
       "bytes": 465012,
       "joints": 80,
@@ -205,7 +186,7 @@
       "key": "goon-3",
       "source": "Male_Adult_11",
       "gender": "male",
-      "role": "Goon 3 · Nadeem",
+      "role": "Chaser",
       "file": "models/goon-3.glb",
       "bytes": 392280,
       "joints": 80,
@@ -223,7 +204,7 @@
       "key": "bike-rider",
       "source": "Delivery_Male_01",
       "gender": "male",
-      "role": "Bike pursuer",
+      "role": "Bike rider",
       "file": "models/bike-rider.glb",
       "bytes": 462252,
       "joints": 80,
@@ -241,7 +222,7 @@
       "key": "boss-bhura",
       "source": "Security_Male_01",
       "gender": "male",
-      "role": "Boss · Bhura Bhai",
+      "role": "Final boss",
       "file": "models/boss-bhura.glb",
       "bytes": 500756,
       "joints": 80,
@@ -255,130 +236,5 @@
         "KHR_mesh_quantization"
       ]
     }
-  ],
-  "playerCustomization": {
-    "key": "arjun",
-    "baseModel": "models/arjun.glb",
-    "module": "character-outfits.js",
-    "generatedAtRuntime": true,
-    "geometry": "Separate Three.js garments and accessories parented to deform bones",
-    "garments": [
-      "black shirt",
-      "baggy light-blue washed denim jeans",
-      "chunky white sneakers",
-      "charcoal backpack",
-      "silver neck chain",
-      "black wristwatch",
-      "white skull back print"
-    ],
-    "textures": "procedural 512x512 fabric, denim and print canvas textures",
-    "faceAndHair": "original Rocketbox source face and hair"
-  },
-  "runtimeAssignments": {
-    "player": {
-      "modelKey": "arjun",
-      "preset": "casual-man",
-      "file": "models/arjun.glb",
-      "outfitKey": "arjun"
-    },
-    "meera": {
-      "modelKey": "meera",
-      "preset": "casual-woman",
-      "file": "models/meera.glb",
-      "outfitKey": "meera"
-    },
-    "kabir": {
-      "modelKey": "kabir",
-      "preset": "business-man",
-      "file": "models/kabir.glb",
-      "outfitKey": "kabir"
-    },
-    "goons": [
-      {
-        "id": "goon-1",
-        "name": "Pappu",
-        "modelKey": "goon-1",
-        "file": "models/goon-1.glb",
-        "outfitKey": "goon-1",
-        "scale": 0.96,
-        "tint": "0x9b5260"
-      },
-      {
-        "id": "goon-2",
-        "name": "Raghu",
-        "modelKey": "goon-2",
-        "file": "models/goon-2.glb",
-        "outfitKey": "goon-2",
-        "scale": 1.08,
-        "tint": "0x557b9c"
-      },
-      {
-        "id": "goon-3",
-        "name": "Nadeem",
-        "modelKey": "goon-3",
-        "file": "models/goon-3.glb",
-        "outfitKey": "goon-3",
-        "scale": 1.02,
-        "tint": "0x696969"
-      }
-    ],
-    "bikeRider": {
-      "modelKey": "bike-rider",
-      "file": "models/bike-rider.glb",
-      "outfitKey": "bike-rider"
-    },
-    "boss": {
-      "modelKey": "boss-bhura",
-      "file": "models/boss-bhura.glb",
-      "outfitKey": "boss-bhura",
-      "appearance": "heavy adult male; dedicated Security_Male_01 GLB with broad black kurta silhouette",
-      "scale": 1.08,
-      "bodyScale": [
-        1.2,
-        1.12,
-        1.18
-      ]
-    }
-  },
-  "credits": {
-    "additional3DAssetCredit": {
-      "creator": "vinish.dev",
-      "license": "CC BY 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "creatorUrl": "https://vinish.dev"
-    }
-  },
-  "runtimeValidation": {
-    "requiredModels": [
-      "arjun",
-      "meera",
-      "kabir",
-      "goon-1",
-      "goon-2",
-      "goon-3",
-      "bike-rider",
-      "boss-bhura"
-    ],
-    "requiredNativeAnimationSets": [
-      "male",
-      "female"
-    ],
-    "minimumJoints": 80,
-    "requiredAnimationClips": [
-      "idle",
-      "walk",
-      "turn_left_90",
-      "turn_right_90"
-    ],
-    "proceduralActions": [
-      "run-fallback",
-      "jump",
-      "slide",
-      "stumble",
-      "catch",
-      "victory",
-      "recovery"
-    ],
-    "rootMotionPolicy": "strip pelvis horizontal translation tracks before applying shared clips"
-  }
+  ]
 }
