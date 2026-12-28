@@ -102,3 +102,39 @@ html,body{width:100vw;height:100%;min-height:100%;margin:0;overflow:hidden}
 .aboutDialog p{font-size:13px;line-height:1.7;color:#e8e0cf}
 .aboutDialog a{color:#8ce1c5;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .aboutDialog .primary{display:block;width:100%;margin-top:16px}
+
+
+/* Cinematic story stage: responsive, CSS-rendered Lucknow chapter cards. */
+.cutsceneCard{overflow:hidden;position:relative}
+.cinemaFrame{height:clamp(118px,25vh,190px);position:relative;overflow:hidden;border:1px solid #d8c18a88;border-radius:15px;margin:-12px -12px 18px;background:#172b35;isolation:isolate}
+.cinemaSky,.cinemaLandmark{position:absolute;inset:0;pointer-events:none}
+.cinemaSky{background:linear-gradient(180deg,#15283b 0%,#b66e4d 58%,#e7b878 100%)}
+.cinemaLandmark{inset:auto 0 0;height:72%;background:linear-gradient(180deg,transparent 0 12%,#182b2b 13% 100%);clip-path:polygon(0 48%,12% 48%,12% 25%,18% 25%,18% 44%,28% 44%,28% 12%,33% 12%,33% 40%,43% 40%,43% 0,48% 0,48% 40%,61% 40%,61% 19%,68% 19%,68% 44%,78% 44%,78% 29%,86% 29%,86% 46%,100% 46%,100% 100%,0 100%)}
+.cinemaLocation,.cinemaChapter{position:absolute;z-index:2;top:12px;font-size:10px;letter-spacing:1.2px;font-weight:900;color:#fff5d9;text-shadow:0 2px 8px #000}
+.cinemaLocation{left:13px}.cinemaChapter{right:13px;color:#ffe0a3}
+.cinemaFrame[data-cutscene-scene="market"] .cinemaSky{background:linear-gradient(180deg,#426a72,#d39b61 72%,#493d31)}
+.cinemaFrame[data-cutscene-scene="old-city"] .cinemaSky{background:linear-gradient(180deg,#304d57,#b57b58 75%,#332d2a)}
+.cinemaFrame[data-cutscene-scene="heritage"] .cinemaSky{background:linear-gradient(180deg,#465b71,#d29a6c 70%,#46362d)}
+.cinemaFrame[data-cutscene-scene="night"] .cinemaSky{background:linear-gradient(180deg,#07152d,#253b59 65%,#c27b48)}
+.cinemaFrame[data-cutscene-scene="rain-boss"] .cinemaSky{background:linear-gradient(180deg,#071b2b,#31505a 60%,#596b69)}
+.cinemaFrame[data-cutscene-scene="rain-boss"] .cinemaLandmark{background:repeating-linear-gradient(105deg,transparent 0 13px,#b8e2ed55 14px 15px),linear-gradient(180deg,transparent,#15252b)}
+.cutsceneDialogue{margin:12px 0;padding:12px 14px;border-left:3px solid #e7ca91;border-radius:8px;background:#07171088;color:#ffe0a3;font-weight:800;text-align:left;line-height:1.5}
+.cutsceneDialogue:empty{display:none}
+
+
+/* Shadow King power tray — seven abilities, compact and thumb-safe. */
+.powers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(96vw,390px);gap:6px;bottom:max(58px,calc(env(safe-area-inset-bottom) + 54px))}
+.power{width:auto;min-width:0;height:50px;padding:3px 2px;gap:1px}
+.power b{font-size:clamp(7px,2.35vw,10px);line-height:1.05;letter-spacing:-.15px;white-space:nowrap}
+.power small{font-size:8px;line-height:1}
+.power.shadow-ultimate{background:linear-gradient(145deg,#563782ee,#241a3eee);border-color:#c4a1ff;box-shadow:0 0 13px #8c5ce755}
+.power.shadow-power{background:linear-gradient(145deg,#2b2546ee,#101b2bee);border-color:#8b7bce}
+.power.shadow-power.active,.power.shadow-ultimate.active{background:linear-gradient(145deg,#6b43a4,#2b2452);border-color:#e3d1ff;box-shadow:0 0 0 2px #b48aff44,0 0 17px #8955df88}
+.power:focus-visible{outline:2px solid #ffe0a3;outline-offset:2px}
+@media(max-height:680px){.powers{bottom:48px;gap:4px}.power{height:42px}.power span{font-size:14px}.power b{font-size:7px}.power small{font-size:7px}}
+@media(orientation:landscape){.powers{grid-template-columns:repeat(7,minmax(0,1fr));width:min(90vw,520px);bottom:max(9px,env(safe-area-inset-bottom));gap:5px}.power{height:46px}.hint{bottom:max(60px,calc(env(safe-area-inset-bottom) + 54px))}}
+@media(max-width:380px) and (orientation:portrait){.powers{width:97vw;gap:4px}.power{height:47px}.power span{font-size:15px}.power b{font-size:7px}}
+
+.cinema3dCanvas{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;pointer-events:none}
+.cinemaFrame.has-3d .cinemaSky,.cinemaFrame.has-3d .cinemaLandmark{opacity:0}
+.cinemaLocation,.cinemaChapter{z-index:2}
