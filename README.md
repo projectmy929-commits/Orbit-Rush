@@ -2,6 +2,10 @@
 
 An original portrait-first 3D runner through a simplified Lucknow route. Built with local Three.js r170 modules, procedural city props and characters, original Web Audio sound, a saved campaign, and an installable/offline-capable PWA.
 
+## Native Godot 4 edition
+
+A separate Godot 4 project is available in [godot/](godot/README.md). It preserves the existing web/PWA game and provides a native playable runner foundation with its own headless CI smoke test. See the Godot README for current scope and Android export requirements.
+
 ## Play and install
 
 Open the GitHub Pages HTTPS site. In Android Chrome, use **⋮ → Install app / Add to Home screen**. The service worker precaches the local game shell and assets for later offline launches. The first installation still needs an online load.
