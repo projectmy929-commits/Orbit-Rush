@@ -177,6 +177,14 @@ function makeProceduralClips(model) {
     'Bip01 R Thigh': [[0.12,0,0], [0.08,0,0], [0.02,0,0], zero]
   }, { 'Bip01 Pelvis': [-0.16, -0.1, -0.03, 0] }, 0.72);
 
+  const victory = once('victory', {
+    'Bip01 Spine': [zero, [-0.08,0,0], [-0.16,0,0], [-0.04,0,0]],
+    'Bip01 Spine1': [zero, [-0.05,0,0], [-0.1,0,0], zero],
+    'Bip01 L UpperArm': [zero, [-0.55,0,-0.42], [-0.9,0,-0.5], [-0.72,0,-0.42]],
+    'Bip01 R UpperArm': [zero, [-0.55,0,0.42], [-0.9,0,0.5], [-0.72,0,0.42]],
+    'Bip01 L Forearm': [zero, [-0.2,0,0], [-0.28,0,0], [-0.2,0,0]],
+    'Bip01 R Forearm': [zero, [-0.2,0,0], [-0.28,0,0], [-0.2,0,0]]
+  });
   const turnLeft = once('turn_left', {
     'Bip01 Spine': [zero, [0,-0.08,0.06], [0,-0.18,0.1], zero],
     'Bip01 Spine1': [zero, [0,-0.1,0.04], [0,-0.2,0.08], zero],
@@ -190,7 +198,7 @@ function makeProceduralClips(model) {
     'Bip01 R UpperArm': [zero, [0,0,-0.12], [0,0,-0.2], zero]
   });
 
-  return Object.fromEntries([run, jump, slide, stumble, fall, caught, recovery, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
+  return Object.fromEntries([run, jump, slide, stumble, fall, caught, recovery, victory, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
 }
 
 export async function loadOptionalModels(onProgress = () => {}) {
@@ -354,7 +362,7 @@ export function setModelAnimation(root, name = 'run') {
   let action = root.userData.modelActions.get(actionKey);
   if (!action) {
     action = root.userData.modelMixer.clipAction(clip);
-    const once = ['jump','slide','stumble','fall','catch','recovery','turn','turn_left','turn_right'].includes(requested);
+    const once = ['jump','slide','stumble','fall','catch','recovery','victory','turn','turn_left','turn_right'].includes(requested);
     action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     action.clampWhenFinished = once;
     root.userData.modelActions.set(actionKey, action);
