@@ -18,6 +18,7 @@ var save_config := ConfigFile.new()
 func _ready() -> void:
 	load_progress()
 	player.crashed.connect(_on_player_crashed)
+	player.jump_started.connect(audio_manager.jump)
 	spawner.coin_collected.connect(_on_coin_collected)
 	hud.start_requested.connect(start_run)
 	hud.resume_requested.connect(resume_run)
