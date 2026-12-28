@@ -379,6 +379,7 @@ export function getModelDebugInfo(root) {
   if (!root?.userData?.modelMixer) return null;
   return {
     key: root.userData.modelKey,
+    scale: root.scale.toArray(),
     source: root.userData.modelSource,
     gender: root.userData.modelGender,
     jointCount: root.userData.modelJointCount,
