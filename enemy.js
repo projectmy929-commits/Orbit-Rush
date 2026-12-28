@@ -23,8 +23,17 @@ export function getEnemyDisplayName(index) {
 export function getChaseFormation(index, distance, gap, laneCount = 3) {
   const count = Math.max(1, Math.floor(Number(laneCount) || 1));
   const slot = Math.max(0, Math.floor(Number(index) || 0)) % 3;
-  const phase = Math.floor(Math.max(0, Number(distance) || 0) / 75);
-  const laneIndex = (slot + phase) % count;
+  const travel = Math.max(0, Number(distance) || 0);
+  const phaseLength = 75;
+  const phase = Math.floor(travel / phaseLength);
+  const phaseProgress = (travel % phaseLength) / phaseLength;
+  const currentLane = (slot + phase) % count;
+  const nextLane = (currentLane + 1) % count;
+  // Move between pursuit lanes over a short eased window rather than teleporting
+  // all three rigged characters when the distance phase changes.
+  const transition = Math.max(0, Math.min(1, (phaseProgress - 0.62) / 0.28));
+  const eased = transition * transition * (3 - 2 * transition);
+  const laneIndex = currentLane + (nextLane - currentLane) * eased;
   const pressure = Math.max(0, Math.min(1, (12 - (Number(gap) || 0)) / 10));
   return {
     laneIndex,
