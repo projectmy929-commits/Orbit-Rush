@@ -11,7 +11,7 @@ export const BOSS_PROFILE = {
   cloth: 0x202020,
   tint: 0x454545,
   scale: 1.08,
-  outfit: "Casual-man GLB · dark boss tint"
+  outfit: "Black long kurta, black trousers · dedicated Security_Male_01 GLB"
 };
 
 export function getEnemyDisplayName(index) {
