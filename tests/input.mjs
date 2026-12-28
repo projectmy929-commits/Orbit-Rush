@@ -29,7 +29,7 @@ const handlers = {
 const input = createInputController(canvas, handlers, {
   swipeThreshold: 25,
   bufferMs: 150,
-  laneDelayMs: 150,
+  laneDelayMs: 60,
   doubleTapMs: 300
 });
 
