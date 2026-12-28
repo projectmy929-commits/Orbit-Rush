@@ -11,6 +11,7 @@ export const BOSS_PROFILE = {
   cloth: 0x202020,
   tint: 0x454545,
   scale: 1.08,
+  bodyScale: [1.2, 1.12, 1.18],
   outfit: "Black long kurta, black trousers · dedicated Security_Male_01 GLB"
 };
 
