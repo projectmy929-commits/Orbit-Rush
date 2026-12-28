@@ -136,7 +136,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					if absf(delta.x) > absf(delta.y):
 						change_lane(1 if delta.x > 0.0 else -1)
 					elif delta.y < 0.0:
-					jump()
+						jump()
 					else:
 						slide()
 			swipe_tracking = false
