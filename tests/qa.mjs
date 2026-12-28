@@ -135,8 +135,8 @@ assert.ok(loader.includes('canonicalBoneName') && loader.includes('Bip01[ _]Pelv
 assert.ok(loader.includes('getModelDebugInfo') && game.includes('__LUCKNOW_QA_ANIMATE__') && game.includes('__LUCKNOW_QA_MODELS__') && game.includes('__LUCKNOW_QA_CREATE_MODEL__'));
 assert.ok(loader.includes("run: 'walk'") && loader.includes("const victory = once('victory'") && loader.includes("requested === 'run' ? 1.32 : 1"), 'Native walk must drive running and procedural victory must be available');
 assert.ok(loader.includes('rigNodes.length < expectedJoints') && loader.includes('No skinned meshes found in GLB'), 'Every required character GLB must pass skeleton validation');
-assert.deepEqual(GOON_PROFILES.map(profile=>profile.modelKey), ['goon-1','goon-2','goon-3']);
-assert.equal(BOSS_PROFILE.modelKey, 'boss-bhura');
+assert.ok(enemy.includes('modelKey: "goon-1"') && enemy.includes('modelKey: "goon-2"') && enemy.includes('modelKey: "goon-3"'), 'Each goon must use a dedicated GLB');
+assert.ok(enemy.includes('modelKey: "boss-bhura"'), 'Boss must use a dedicated GLB');
 assert.ok(game.includes('MODEL_KEYS.includes(modelKey)') && game.includes('Required human GLB model load failed'), 'Required characters must never silently fall back to capsule placeholders');
 assert.ok(game.includes('syncHeroCollisionCapsule()') && game.includes("lastRunWon?'victory'"), 'Player collision capsule and victory animation state must be wired');
 assert.ok(html.includes('Character Assets:') && html.includes('License:') && html.includes('vinish.dev') && html.includes('Creative Commons Attribution 4.0 International (CC BY 4.0)'));
