@@ -94,3 +94,11 @@ html,body{width:100vw;height:100%;min-height:100%;margin:0;overflow:hidden}
 
 .fpsMonitor{font:700 9px/1.2 ui-monospace,monospace;color:#b9d8c4;background:#071a15c9;border:1px solid #ffffff24;border-radius:7px;padding:5px 6px;white-space:nowrap;pointer-events:none}
 @media(max-width:380px){.fpsMonitor{font-size:8px;padding:4px}}
+
+
+/* About and attribution panel */
+.aboutDialog{max-width:460px;text-align:left}
+.aboutDialog h2{color:#ffe0a3;margin:4px 0 12px}
+.aboutDialog p{font-size:13px;line-height:1.7;color:#e8e0cf}
+.aboutDialog a{color:#8ce1c5;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.aboutDialog .primary{display:block;width:100%;margin-top:16px}
