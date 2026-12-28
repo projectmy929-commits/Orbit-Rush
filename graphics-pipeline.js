@@ -150,6 +150,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
       uniforms: {
         uTime: { value: 0 },
         uDensity: { value: opacity },
+        uDepth: { value: Math.abs(z) },
         uColor: { value: new THREE.Color(0x9bb9a6) }
       },
       vertexShader: `
@@ -162,6 +163,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
       fragmentShader: `
         uniform float uTime;
         uniform float uDensity;
+        uniform float uDepth;
         uniform vec3 uColor;
         varying vec2 vUv;
         void main() {
@@ -169,7 +171,9 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
                      + sin(vUv.x * 31.0 - uTime * 0.08) * 0.035;
           float band = exp(-pow((vUv.y - 0.48 - wave) * 3.0, 2.0));
           float wisps = 0.72 + 0.28 * sin(vUv.x * 38.0 + uTime * 0.2);
-          float alpha = band * wisps * uDensity * 0.22;
+          float depthBlend = smoothstep(12.0, 92.0, uDepth);
+          float heightFade = 1.0 - smoothstep(0.68, 1.0, vUv.y);
+          float alpha = band * wisps * heightFade * mix(0.18, 1.0, depthBlend) * uDensity * 0.22;
           gl_FragColor = vec4(uColor, alpha);
         }
       `,
@@ -288,26 +292,34 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
     postMaterial.uniforms.uTime.value = elapsed;
     for (const layer of state.fogLayers) layer.material.uniforms.uTime.value = elapsed;
 
-    if (wet && (state.reflectionDirty || state.frame % 3 === 0)) {
-      updateReflectionCamera();
-      for (const object of reflectionObjects) object.visible = false;
-      renderer.setRenderTarget(reflectionTarget);
-      renderer.clear();
-      renderer.render(scene, mirrorCamera);
-      captureRenderStats();
-      state.reflectionFrames++;
-      state.reflectionDirty = false;
-      for (let i = 0; i < reflectionObjects.length; i++) reflectionObjects[i].visible = wasVisible[i];
-    }
+    try {
+      if (wet && (state.reflectionDirty || state.frame % 3 === 0)) {
+        updateReflectionCamera();
+        for (const object of reflectionObjects) object.visible = false;
+        renderer.setRenderTarget(reflectionTarget);
+        renderer.clear();
+        renderer.render(scene, mirrorCamera);
+        captureRenderStats();
+        state.reflectionFrames++;
+        state.reflectionDirty = false;
+      }
 
-    renderer.setRenderTarget(sceneTarget);
-    renderer.clear();
-    renderer.render(scene, camera);
-    captureRenderStats();
-    renderer.setRenderTarget(oldTarget);
-    renderer.render(postScene, postCamera);
-    captureRenderStats();
-    state.postFrames++;
+      renderer.setRenderTarget(sceneTarget);
+      renderer.clear();
+      renderer.render(scene, camera);
+      captureRenderStats();
+      renderer.setRenderTarget(oldTarget);
+      renderer.render(postScene, postCamera);
+      captureRenderStats();
+      state.postFrames++;
+    } finally {
+      // Reflection-only meshes and the caller's render target must never leak
+      // into later frames, even if a WebGL render pass throws.
+      for (let i = 0; i < reflectionObjects.length; i++) {
+        if (reflectionObjects[i]) reflectionObjects[i].visible = wasVisible[i];
+      }
+      renderer.setRenderTarget(oldTarget);
+    }
   }
 
   function getDiagnostics() {
@@ -321,6 +333,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
       reflectionFrames: state.reflectionFrames,
       reflectionPending: state.reflectionDirty,
       fogLayers: state.fogLayers.length,
+      fogDepths: state.fogLayers.map(layer => layer.material.uniforms.uDepth.value),
       volumetricBeams: state.beams.length,
       weather: state.weather,
       renderWidth: state.width,
