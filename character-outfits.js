@@ -464,7 +464,6 @@ function addArjunStreetwear(bones, key) {
     meshes.push(strap, caseMesh, dial);
   }
 
-  const spine1 = bone('Bip01 Spine1');
   if (spine1) {
     const packFabric = makeFabricMaterial(0x26313b, 'Arjun charcoal fabric backpack');
     const packTrim = makeFabricMaterial(0x11171c, 'Arjun backpack straps and trim');
