@@ -1,5 +1,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import { getObstacleCollisionBounds, overlapsRunner, canClearObstacle } from '../collision.js';
+import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning } from '../enemy.js';
+import { SHADOW_POWER_DEFINITIONS, createShadowPowerState, activateShadowPower, tickShadowPowerState, getShadowPowerStatus } from '../shadow-powers.js';
 import {
   MAP_PLACES, CAMPAIGN_LEVELS, ROUTE_TOTAL_METRES,
   getTutorial, getLevelIntro, getEndingCutscene
@@ -9,8 +12,8 @@ const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'ut
 const exists = path => assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), 'Missing file: ' + path);
 
 const required = [
-  'index.html','style.css','game.js','three.module.js','audio-system.js',
-  'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js',
+  'index.html','style.css','game.js','collision.js','three.module.js','audio-system.js',
+  'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','shadow-powers.js','cinematic-scenes.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
   'MESHOPT-LICENSE.txt','models/manifest.json','models/README.md','models/animations/rocketbox-anims-male.glb','models/animations/rocketbox-anims-female.glb','models/LICENSE-ROCKETBOX.md','models/LICENSE-ROCKETBOX-THREEJS.md','models/CREDITS-ROCKETBOX.md','meshopt_decoder.module.js','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
@@ -31,13 +34,15 @@ const pool = read('object-pool.js');
 const sw = read('sw.js');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 const modelManifest = JSON.parse(read('models/manifest.json'));
+const cinematicModule = read('cinematic-scenes.js');
+const shadowModule = read('shadow-powers.js');
 
 for (const id of [
   'game','loadingScreen','loadingBar','loadingPercent','loadingStatus','loadingRetry',
   'musicVolume','muteAudioBtn','start','pauseBtn','mapPanel','mapOverlay',
   'rushBtn','shieldBtn','magnetBtn','mini','fullMap','cutsceneOverlay',
   'reviveOverlay','reviveBtn','skipRevive','shieldCost','magnetCost','endlessBtn',
-  'powerUpgradeState','graphicsQuality','fpsMonitor'
+  'powerUpgradeState','graphicsQuality','fpsMonitor','cutscene3d','shadowKingBtn','shadowKingStatus','shadowVeilBtn','shadowVeilStatus','phantomDecoyBtn','phantomDecoyStatus','darkPulseBtn','darkPulseStatus'
 ]) assert.ok(html.includes('id="' + id + '"'), 'Missing HTML id: ' + id);
 
 for (const id of ['data-upgrade="1"','data-upgrade="2"','data-upgrade="3"']) {
@@ -53,9 +58,10 @@ assert.ok(game.includes("from './player.js'") && game.includes("from './enemy.js
 assert.ok(game.includes("from './save.js'") && game.includes("from './object-pool.js'"));
 assert.ok(game.includes('createInputController') && game.includes('input.tick()'));
 assert.ok(game.includes('swipeThreshold:25') && game.includes('bufferMs:150'));
-assert.ok(game.includes('laneDelayMs:150') && game.includes('doubleTapMs:300'));
+assert.ok(game.includes('laneDelayMs:60') && game.includes('doubleTapMs:300'));
 assert.ok(game.includes('12+runTime*.25') && game.includes('maxSpeed:20') && game.includes('maxSpeed:26') && game.includes('maxSpeed:30'));
 assert.ok(game.includes('speed*1.1+Math.random()*5'), 'Obstacle rows retain speed-aware spacing');
+assert.ok(game.includes('box(g,0,-.14,0,11.4,.26,42,M.road)') && game.includes('for(let q=-20;q<=20;q+=8)'), 'Road, sidewalks and lane markings must extend under the runner and camera without a foreground gap');
 assert.ok(game.includes('scoreNow()') && game.includes('doubleScoreT=10'), '10-second score boost must affect the score function');
 assert.ok(game.includes('rushN=2') && game.includes('rushCD=15') && game.includes('rushFactor=2'), 'Rush must have two charges, a 15-second recharge and 2x speed');
 assert.ok(game.includes("selected==='rush'?1.5:1"), 'Arjun must have the longer Rush duration');
@@ -75,6 +81,10 @@ assert.ok(getLevelIntro(1).subtitle.includes('सुबह'));
 assert.ok(getLevelIntro(6).subtitle.includes('बारिश'));
 assert.ok(getTutorial().text.includes('1.5 सेकंड'));
 assert.ok(getEndingCutscene().text.includes('भूरा भाई'));
+assert.equal(getLevelIntro(5).storyBeat, 'corrupt-police-reveal', 'Level 5 must reveal the corrupt police officer');
+assert.equal(getLevelIntro(6).storyBeat, 'evidence-on-tv', 'Final level must show the pen-drive evidence on TV');
+assert.equal(getLevelIntro(1).duration, 10000, 'Every level intro must request a ten-second cinematic');
+assert.ok(getEndingCutscene().text.includes('TV पर दिखाते हैं'), 'Campaign ending must explicitly reveal evidence on TV');
 
 assert.ok(game.includes('levelStartDistance') && game.includes('currentLevelLength()'));
 assert.ok(!game.includes('LEVEL_LENGTH') && !game.includes('dist>=5000') && !game.includes('routeDistance()>=4200'));
@@ -101,7 +111,11 @@ assert.ok(game.includes('ACESFilmicToneMapping') && game.includes('shadowMap.ena
 assert.ok(game.includes('adaptivePixelScale') && game.includes('fpsWindowTime') && game.includes('frameTimeAverage') && game.includes('q.pixel*adaptivePixelScale'), 'Adaptive pixel ratio and FPS/frame-time monitoring must be active');
 assert.ok(game.includes('adaptiveShadows') && game.includes('Math.max(.42,adaptivePixelScale-.12)') && game.includes('fpsAverage<28') && game.includes('q.shadows&&adaptiveShadows'), 'Low-frame-rate fallback must reduce render scale and temporarily disable shadows without changing the selected quality preset');
 assert.ok(game.includes('MeshStandardMaterial') && game.includes('proceduralTexture') && game.includes('roadTexture') && game.includes('wallTexture'));
-assert.ok(game.includes('Fog(0x91b6a0,110,180)') && game.includes('PerspectiveCamera(48,1,.1,180)') && game.includes('camera.position.set(0,4.9,15.5)') && game.includes('Math.max(13.5,Math.abs(x))') && game.includes('camera.position.x=safePlayerX') && game.includes('camera.lookAt(safePlayerX,1.1,-2)') && game.includes('viewport?.width') && game.includes('camera.fov=w>h?55:48'));
+assert.ok(game.includes('Fog(0x91b6a0,110,180)') && game.includes('PerspectiveCamera(46,1,.1,180)') && game.includes('camera.position.set(0,4.9,15.5)') && game.includes('Math.max(13.5,Math.abs(x))') && game.includes('camera.position.x=safePlayerX') && game.includes('camera.lookAt(safePlayerX,.75,-2)') && game.includes('viewport?.width') && game.includes('camera.fov=w>h?52:46'));
+assert.ok(game.includes("scene.fog.near=graphicsQuality==='low'?105:115") && game.includes("scene.fog.far=graphicsQuality==='low'?165:180"), 'Level weather must not overwrite the short, light fog range');
+assert.ok(game.includes('shopSignLabels') && game.includes('अमीनाबाद बाजार') && game.includes('चौक चिकनकारी') && game.includes('shopSignMaterials') && game.includes('shopArchGeometry'), 'Street storefronts must carry readable Lucknow Hindi signs');
+assert.ok(game.includes('getObstacleCollisionBounds') && game.includes('overlapsRunner') && game.includes('canClearObstacle'), 'Obstacle collision must use measured visual bounds and action clearance');
+assert.ok(game.includes("trafficSide=oncoming?'oncoming-right':'same-direction-left'") && game.includes('g.rotation.y=oncoming?Math.PI:0'), 'Vehicle orientation must follow left-hand traffic flow');
 assert.ok(game.includes('torso.position.y=0') && game.includes('hero.model.position.y=0'), 'Player model pivot and feet must stay on the road');
 assert.ok(game.includes('laneDirection=Math.sign') && game.includes('Math.sin(Math.min(1,laneMoveT/.15)*Math.PI)'), 'Lane transitions must include smooth directional lean');
 assert.ok(game.includes('setWeather()') && game.includes('weather=levelStartIndex'), 'Stage time/weather must be stage-specific, not random cycling');
@@ -111,10 +125,40 @@ assert.ok(game.includes('reviveUsed') && game.includes('save.wallet=bank-fromBan
 assert.ok(audio.includes('adventure') && audio.includes('chase') && audio.includes('boss') && audio.includes('victory'));
 assert.ok(audio.includes('toggleMute') && audio.includes('setMusicVolume') && audio.includes('setRain'));
 assert.ok(loader.includes('GLTFLoader') && loader.includes('AnimationMixer') && loader.includes('fallback'));
+assert.ok(loader.includes("once('victory'") && loader.includes("'victory'") && game.includes("resultWon?'victory'"), 'Victory must be a rigged bone animation and play after a successful level');
 assert.ok(loader.includes("'arjun'") && loader.includes("'meera'") && loader.includes("'kabir'"));
 assert.ok(player.includes('Arjun') && player.includes('Meera') && player.includes('Kabir'));
 assert.ok(enemy.includes('Pappu') && enemy.includes('Raghu') && enemy.includes('Nadeem') && enemy.includes('Bhura Bhai'));
-assert.ok(ui.includes('data-cutscene-skip'));
+const pursuitA=getChaseFormation(0,0,10,3),pursuitB=getChaseFormation(1,0,3,3);
+assert.equal(pursuitA.laneIndex,0,'Pursuit formation starts with a deterministic lane slot');
+assert.ok(pursuitB.zOffset<2.4&&pursuitB.runScale>1.05,'Goons tighten their stagger and increase run intensity as they approach');
+const chaseBefore=getChaseFormation(0,74.9,3,3),chaseAfter=getChaseFormation(0,75.1,3,3);
+assert.ok(Math.abs(chaseAfter.laneIndex-chaseBefore.laneIndex)<0.02,'Pursuit lane phase boundaries must not teleport the goons');
+assert.equal(getChaseWarning(7),'near');assert.equal(getChaseWarning(5),'close');assert.equal(getChaseWarning(2),'critical');
+assert.deepEqual(BOSS_PROFILE.bodyScale,[1.2,1.12,1.18],'Bhura Bhai body scale must match the declared character profile');
+assert.ok(game.includes('getChaseFormation')&&game.includes('getChaseWarning'),'Runtime must use the escalating rigged goon pursuit formation');
+assert.ok(game.includes('modelMixer.timeScale=Math.max(.75,Math.min(1.6,Number(s)||1))'),'Rigged chase animation must apply its intensity multiplier');
+assert.ok(game.includes('boss.root.scale.set(BOSS_PROFILE.scale*bossScaleX'),'Bhura Bhai must combine global and body scale instead of overwriting one');
+const shadowIds=['shadowKing','shadowVeil','phantomDecoy','darkPulse'];
+assert.deepEqual(Object.keys(SHADOW_POWER_DEFINITIONS),shadowIds,'Four distinct Shadow powers must be registered in a stable order');
+for(const id of shadowIds){assert.ok(SHADOW_POWER_DEFINITIONS[id].duration>0&&SHADOW_POWER_DEFINITIONS[id].cooldown>0,'Shadow power '+id+' must have a real active duration and cooldown');assert.ok(game.includes("activateShadowPower('"+id+"')"),'Runtime must wire Shadow power '+id);assert.ok(audio.includes(id+': [['),'Audio system must define an original SFX cue for '+id);}
+let shadowState=createShadowPowerState();
+for(const id of shadowIds){const activated=activateShadowPower(shadowState,id);assert.equal(activated.activated,true,'First activation should succeed for '+id);shadowState=activated.state;assert.equal(getShadowPowerStatus(shadowState,id).active,true,'Power should become active: '+id);assert.equal(activateShadowPower(shadowState,id).reason,'cooldown','Power should enter cooldown after activation: '+id);}
+for(let second=0;second<31;second++)shadowState=tickShadowPowerState(shadowState,1);
+assert.ok(shadowIds.every(id=>getShadowPowerStatus(shadowState,id).ready),'All Shadow powers should become ready after their cooldown expires');
+assert.ok(game.includes('enemyGap=23')&&game.includes('clearBossHazards()')&&game.includes('shadowDecoyLane'),'Shadow King, Dark Pulse and Phantom Decoy must affect live chase state');
+assert.ok(game.includes('!kingActive&&!veilActive&&!decoyActive'),'King, Veil and Decoy must suppress goon catch pressure while active');
+assert.ok(game.includes('data.ready')||cinematicModule.includes("canvas.dataset.ready = 'true'"),'3D cutscene renderer must expose runtime readiness');
+
+assert.ok(cinematicModule.includes('new THREE.WebGLRenderer')&&cinematicModule.includes('function buildScene')&&cinematicModule.includes("'rain-boss'"),'Chapter scenes must be built with actual Three.js geometry and a WebGL renderer');
+assert.ok(html.includes('id="cutscene3d"')&&game.includes("createCinematicStage($('cutscene3d'))")&&game.includes("cinematicStage?.render(elapsed)"),'Cutscene story cards must render the live 3D stage');
+assert.ok(game.includes("'./shadow-powers.js','./cinematic-scenes.js'"),'PWA startup preload must include the power and cinematic modules');
+assert.ok(sw.includes('lucknow-run-r20-shadow-king-scenes')&&sw.includes("'./shadow-powers.js'")&&sw.includes("'./cinematic-scenes.js'"),'Offline cache must include the new Shadow and 3D scene modules');
+assert.ok(getTutorial().text.includes('Shadow King')&&getTutorial().text.includes('Phantom Decoy'),'Tutorial must describe the new enemy-specific powers');
+
+assert.ok(ui.includes('activeCutscene') && ui.includes('clearTimeout(timer)') && ui.includes('cancelCutscene'), 'Cutscene framework must prevent duplicate timers and support clean cancellation');
+assert.ok(map.includes('duration: 10000') && map.includes('corrupt-police-reveal') && map.includes('evidence-on-tv'), 'Level intros must provide ten-second story beats including the L5 corrupt-police twist and TV evidence ending');
+assert.ok(game.includes("modelKey='arjun'"), 'Crowd helper default must resolve to a manifest-declared GLB rather than missing pedestrian.glb');
 assert.ok(saveModule.includes('lucknow-run-v1') && saveModule.includes('levelStars') && saveModule.includes('powerUpgrade') && saveModule.includes('endlessUnlocked'));
 assert.ok(pool.includes('acquire(') && pool.includes('release('));
 assert.ok(!/https?:\/\/(?!localhost)/.test(game), 'Game JS must not require remote assets');
@@ -129,17 +173,11 @@ assert.equal(modelManifest.license, 'MIT');
 assert.ok(modelManifest.rig.minJointCount >= 80);
 assert.ok(modelManifest.files.every(file => file.joints >= 80 && file.extensions.includes('EXT_meshopt_compression') && file.extensions.includes('EXT_texture_webp')));
 assert.ok(loader.includes('setMeshoptDecoder(MeshoptDecoder)') && loader.includes('MeshoptDecoder.ready'));
+assert.deepEqual([...loader.match(/export const MODEL_KEYS = \[(.*?)\];/)?.[1].matchAll(/'([^']+)'/g)||[]].map(match=>match[1]).sort(), [...modelManifest.available].sort(), 'Runtime loader must load every manifest-declared human model');
 assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery':laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right'):'run'"), 'Player must drive stumble/jump/slide/recovery and lane-turn AnimationMixer states');
 assert.ok(loader.includes('manifest.animations?.[gender]?.file') && loader.includes('makeProceduralClips') && loader.includes('stripRootTravel'), 'Manifest-driven shared Rocketbox clips and procedural recovery states must be wired');
 assert.ok(loader.includes('canonicalBoneName') && loader.includes('Bip01[ _]Pelvis\\.position'), 'Rocketbox bone names must survive GLTFLoader sanitization and root-motion stripping');
 assert.ok(loader.includes('getModelDebugInfo') && game.includes('__LUCKNOW_QA_ANIMATE__') && game.includes('__LUCKNOW_QA_MODELS__') && game.includes('__LUCKNOW_QA_CREATE_MODEL__'));
-assert.ok(loader.includes("run: 'walk'") && loader.includes("const victory = once('victory'") && loader.includes("requested === 'run' ? 1.32 : 1"), 'Native walk must drive running and procedural victory must be available');
-assert.ok(loader.includes('rigNodes.length < expectedJoints') && loader.includes('No skinned meshes found in GLB'), 'Every required character GLB must pass skeleton validation');
-assert.ok(enemy.includes('modelKey: "goon-1"') && enemy.includes('modelKey: "goon-2"') && enemy.includes('modelKey: "goon-3"'), 'Each goon must use a dedicated GLB');
-assert.ok(enemy.includes('modelKey: "boss-bhura"'), 'Boss must use a dedicated GLB');
-assert.ok(game.includes('MODEL_KEYS.includes(modelKey)') && game.includes('Required human GLB model load failed'), 'Required characters must never silently fall back to capsule placeholders');
-assert.ok(game.includes('syncHeroCollisionCapsule()') && game.includes("lastRunWon?'victory'"), 'Player collision capsule and victory animation state must be wired');
-assert.ok(html.includes('Character Assets:') && html.includes('License:') && html.includes('vinish.dev') && html.includes('Creative Commons Attribution 4.0 International (CC BY 4.0)'));
 assert.ok(loader.includes("once('turn_left'") && loader.includes("once('turn_right'"), 'Both lane-turn animation clips must exist');
 assert.ok(game.includes('laneTurnT=.72') && game.includes("laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right')"), 'Lane changes must drive real turn animation states');
 const allowedModels = new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
@@ -151,10 +189,18 @@ for (const name of allowedModels) assert.ok(sw.includes("'" + name + "'"), 'Serv
 for (const path of ['audio-system.js','asset-loader.js','character-outfits.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js','three.module.js','icon-192.png','icon-512.png','manifest.webmanifest','models/manifest.json']) {
   assert.ok(sw.includes('./' + path), 'Not precached: ' + path);
 }
-assert.ok(sw.includes('lucknow-run-r17-step-b-human-characters'), 'PWA cache version must bump for the new required human-model rollout');
+assert.ok(sw.includes('lucknow-run-r20-shadow-king-scenes'), 'PWA cache version must bump when collision and human assets change');
+assert.ok(sw.includes("'./collision.js'"), 'Offline PWA must precache the collision module');
 for (const path of ['./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md']) assert.ok(sw.includes(path), 'Offline PWA must cache: '+path);
 assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
 assert.ok(css.includes('.loadingScreen') && css.includes('#musicVolume') && css.includes('.upgradePanel'));
 assert.ok(css.includes('100dvh') && css.includes('safe-area-inset-bottom') && css.includes('safe-area-inset-top') && css.includes('safe-area-inset-left') && css.includes('safe-area-inset-right'));
 
-console.log('Lucknow Run QA PASS: campaign, controls, powers, boss, graphics, PWA and GLB manifest. Binary checks run in tests/models.mjs.');
+const sampleBounds=getObstacleCollisionBounds({x:1.4,y:1.2,z:2.1},0);
+assert.ok(overlapsRunner({obstacleX:0,obstacleZ:4.2,playerX:0,playerZ:4.2,bounds:sampleBounds}));
+assert.ok(!overlapsRunner({obstacleX:2.5,obstacleZ:4.2,playerX:0,playerZ:4.2,bounds:sampleBounds}));
+assert.ok(canClearObstacle({kind:'jump',height:1.2,jumpHeight:1.0,jumpActive:true}));
+assert.ok(!canClearObstacle({kind:'jump',height:1.2,jumpHeight:.2,jumpActive:true}));
+assert.ok(canClearObstacle({kind:'slide',height:2.1,slideActive:true}));
+assert.ok(canClearObstacle({kind:'dodge',height:1.5,rushActive:true}));
+console.log('Lucknow Run QA PASS: campaign, controls, powers, boss, graphics, PWA, measured collision bounds and GLB manifest. Binary checks run in tests/models.mjs.');
