@@ -166,11 +166,14 @@ try{
   const graphicsInitial=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
   assert.ok(graphicsInitial?.ready&&graphicsInitial.bloomEnabled&&graphicsInitial.colorGradeEnabled,'Cinematic post-processing and color grading must initialize: '+JSON.stringify(graphicsInitial));
   assert.ok(graphicsInitial.fogEnabled&&graphicsInitial.fogLayers>=3&&graphicsInitial.volumetricBeams>=12,'Atmospheric fog layers and streetlight scattering beams must be active: '+JSON.stringify(graphicsInitial));
+   assert.deepEqual(graphicsInitial.fogDepths,[22,49,76],'Atmospheric fog density must be layered by increasing camera depth');
   assert.ok(graphicsInitial.postFrames>0,'The game must render through the post-processing pipeline: '+JSON.stringify(graphicsInitial));
   const rainyGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>0,null,{timeout:5000});
   const wetGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
   assert.ok(rainyGraphics?.reflectionEnabled&&wetGraphics?.rainVisible&&wetGraphics?.wetRoad,'Rain must enable rain particles and wet PBR road response: '+JSON.stringify(wetGraphics));
+   assert.equal(wetGraphics.rainStyle,'screen-space-streaks','Rain particles must render as tapered streaks rather than round point sprites');
+   assert.ok(wetGraphics.rainParticleCount>=260,'Rain streak system must allocate the quality-tier particle budget: '+JSON.stringify(wetGraphics));
   assert.ok(wetGraphics.reflectionFrames>0&&!wetGraphics.reflectionPending,'Rain transition must immediately complete a first planar reflection refresh: '+JSON.stringify(wetGraphics));
   assert.equal(wetGraphics.sceneTargetWidth,Math.floor(wetGraphics.renderWidth*.56),'Rain transition must immediately downscale the scene render target');
   assert.equal(wetGraphics.reflectionTargetWidth,Math.floor(wetGraphics.sceneTargetWidth*.52),'Rain transition must resize the planar reflection target with the scene target');
