@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { getObstacleCollisionBounds, overlapsRunner, sweptOverlapsRunner, canClearObstacle } from '../collision.js';
-import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning } from '../enemy.js';
+import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning, getFacingYaw, smoothYaw } from '../enemy.js';
 import { SHADOW_POWER_DEFINITIONS, createShadowPowerState, activateShadowPower, tickShadowPowerState, getShadowPowerStatus } from '../shadow-powers.js';
 import {
   MAP_PLACES, CAMPAIGN_LEVELS, ROUTE_TOTAL_METRES,
@@ -121,7 +121,7 @@ assert.ok(game.includes("from './graphics-pipeline.js'") && game.includes('creat
 assert.ok(retry.includes('RETRYABLE_HTTP_STATUS') && retry.includes('Math.min(5') && retry.includes('timeoutMs'), 'Network retry must be bounded, transient-status-only and timeout-protected');
 assert.ok(game.includes('fetchWithRetry(path') && game.includes("'./retry-logic.js'"), 'Startup files must use bounded retry and precache the helper');
 assert.ok(loader.includes('fetchWithRetry') && loader.includes('loadGlbWithRetry'), 'GLB and animation downloads must use bounded retry before parsing');
-assert.ok(sw.includes('fetchWithRetry') && sw.includes('lucknow-run-r26-cinematic-rain-fog'), 'Service worker must retry transient failures and use the new cache namespace');
+assert.ok(sw.includes('fetchWithRetry') && sw.includes('lucknow-run-r28-world-space-enemy-facing'), 'Service worker must retry transient failures and use the new cache namespace');
 const pinnedCheckout = 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6';
 const pinnedSetupNode = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7';
 const pinnedUploadArtifact = 'actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6';
@@ -139,7 +139,7 @@ assert.ok(graphics.includes('finally {') && graphics.includes('reflectionObjects
 assert.ok(game.includes('proceduralNormalTexture') && game.includes('roughnessMap=roadRoughness') && game.includes('normalMap=roadNormal') && game.includes('bumpMap=roadRoughness'), 'Road and architecture materials must use procedural PBR roughness, normal and height maps');
 assert.ok(game.includes('rainSplashes') && game.includes('lightningFlash') && game.includes('graphics.render({wet:weather===5') && game.includes('screen-space-streaks') && game.includes('gl_PointCoord'), 'Rain must render tapered streak particles, ground splashes, lightning and wet reflections');
 assert.ok(game.includes('__LUCKNOW_QA_GRAPHICS__') && game.includes('__LUCKNOW_QA_SET_WEATHER__'), 'Graphics pipeline must expose deterministic QA diagnostics');
-assert.ok(sw.includes('lucknow-run-r26-cinematic-rain-fog') && sw.includes("'./graphics-pipeline.js'"), 'PWA must precache the cinematic graphics pipeline and bump its cache version');
+assert.ok(sw.includes('lucknow-run-r28-world-space-enemy-facing') && sw.includes("'./graphics-pipeline.js'"), 'PWA must precache the cinematic graphics pipeline and bump its cache version');
 assert.ok(game.includes('adaptivePixelScale') && game.includes('fpsWindowTime') && game.includes('frameTimeAverage') && game.includes('q.pixel*adaptivePixelScale'), 'Adaptive pixel ratio and FPS/frame-time monitoring must be active');
 assert.ok(game.includes('adaptiveShadows') && game.includes('Math.max(.42,adaptivePixelScale-.12)') && game.includes('fpsAverage<28') && game.includes('q.shadows&&adaptiveShadows'), 'Low-frame-rate fallback must reduce render scale and temporarily disable shadows without changing the selected quality preset');
 assert.ok(game.includes('MeshStandardMaterial') && game.includes('proceduralTexture') && game.includes('roadTexture') && game.includes('wallTexture'));
@@ -162,6 +162,17 @@ assert.ok(loader.includes("once('victory'") && loader.includes("'victory'") && g
 assert.ok(loader.includes("'arjun'") && loader.includes("'meera'") && loader.includes("'kabir'"));
 assert.ok(player.includes('Arjun') && player.includes('Meera') && player.includes('Kabir'));
 assert.ok(enemy.includes('Pappu') && enemy.includes('Raghu') && enemy.includes('Nadeem') && enemy.includes('Bhura Bhai'));
+const straightHeading=getFacingYaw(0,15,0,4.2);
+assert.ok(Math.abs(straightHeading-Math.PI/2)<1e-9,'The inspected Rocketbox +X forward axis must face straight down the road toward the player');
+for(const targetX of [-2,2]){
+  const heading=getFacingYaw(0,15,targetX,4.2),dx=targetX,dz=4.2-15,distance=Math.hypot(dx,dz);
+  assert.ok(Math.abs(Math.cos(heading)-dx/distance)<1e-9,'Rocketbox +X forward must align with the player’s world-space X direction');
+  assert.ok(Math.abs(-Math.sin(heading)-dz/distance)<1e-9,'Rocketbox +X forward must align with the player’s world-space Z direction');
+}
+assert.equal(getFacingYaw(0,4.2,0,4.2),null,'Coincident positions must preserve the existing safe heading');
+const wrapSafeYaw=smoothYaw(Math.PI-.1,-Math.PI+.1,.1,10);
+assert.ok(wrapSafeYaw>Math.PI-.1&&wrapSafeYaw<Math.PI+.1,'Yaw smoothing must cross the +/-PI boundary by the short path');
+assert.ok(Math.abs(smoothYaw(0,Math.PI,0,10))<1e-9,'Zero delta time must not rotate the chaser');
 const pursuitA=getChaseFormation(0,0,10,3),pursuitB=getChaseFormation(1,0,3,3);
 assert.equal(pursuitA.laneIndex,0,'Pursuit formation starts with a deterministic lane slot');
 assert.ok(pursuitB.zOffset<2.4&&pursuitB.runScale>1.05,'Goons tighten their stagger and increase run intensity as they approach');
@@ -171,7 +182,11 @@ assert.equal(getChaseWarning(7),'near');assert.equal(getChaseWarning(5),'close')
 assert.deepEqual(BOSS_PROFILE.bodyScale,[1.2,1.12,1.18],'Bhura Bhai body scale must match the declared character profile');
 assert.ok(game.includes('getChaseFormation')&&game.includes('getChaseWarning'),'Runtime must use the escalating rigged goon pursuit formation');
 assert.ok(game.includes("e.root.visible=false;setModelAnimation(e.root,'run')"),'Goon rigs must start hidden until the chase update and receive a run animation before appearing');
-assert.ok(game.includes('e.root.rotation.y=Math.PI')&&game.includes('e.root.rotation.y=Math.PI+Math.sin'),'All pursuing goons must face the same forward direction as the player while retaining subtle yaw sway');
+assert.ok(game.includes('facePlayer(e.root,dt)')&&game.includes('facePlayer(boss.root,dt,8)')&&game.includes('getWorldPosition(playerWorldPosition)'),'All goons and the approaching boss must steer toward the player using world-space positions');
+assert.ok(game.includes('e.root.rotation.y=Math.PI/2')&&game.includes('boss.root.rotation.y=-Math.PI/2'),'Goons and the boss must start with the inspected GLB forward axis aligned to their initial approach directions');
+assert.ok(loader.includes('new THREE.AnimationMixer(model)'),'Animation mixers must remain on the GLB child so chase-root yaw is not overwritten by animation clips');
+assert.ok(game.includes('smoothYaw(root.rotation.y,desiredYaw,dt,turnSpeed)'),'Chase-root rotation must use wrap-safe smoothed yaw');
+assert.ok(enemy.includes('Math.atan2(-dz, dx)')&&enemy.includes('local +Z face normal composes through the Bip01 bone hierarchy'),'Chase yaw must match the inspected Rocketbox GLB +X forward axis');
 assert.ok(game.includes("setModelAnimation(instance,ambientAnimation)")&&game.includes("o.userData.ambientAnimation||'idle'"),'Roadside NPCs must use supported native idle/walk/social animations assigned per crowd instance');
 assert.ok(game.includes('arcCount>1?Math.sin((arcIndex/(arcCount-1))*Math.PI)*.78:0')&&game.includes('c.userData.baseY??1.1'),'Coin rows must use a smooth vertical arc with stable pooled-coin reset data');
 assert.ok(css.includes('bottom:calc(env(safe-area-inset-bottom) + 14px)')&&css.includes('top:max(72px,calc(env(safe-area-inset-top) + 62px))'),'Power tray and hints must respect mobile safe areas and avoid occupying the same bottom strip');
@@ -192,7 +207,7 @@ assert.ok(game.includes('data.ready')||cinematicModule.includes("canvas.dataset.
 assert.ok(cinematicModule.includes('new THREE.WebGLRenderer')&&cinematicModule.includes('function buildScene')&&cinematicModule.includes("'rain-boss'"),'Chapter scenes must be built with actual Three.js geometry and a WebGL renderer');
 assert.ok(html.includes('id="cutscene3d"')&&game.includes("createCinematicStage($('cutscene3d'))")&&game.includes("cinematicStage?.render(elapsed)"),'Cutscene story cards must render the live 3D stage');
 assert.ok(game.includes("'./shadow-powers.js','./cinematic-scenes.js'"),'PWA startup preload must include the power and cinematic modules');
-assert.ok(sw.includes('lucknow-run-r26-cinematic-rain-fog')&&sw.includes("'./shadow-powers.js'")&&sw.includes("'./cinematic-scenes.js'"),'Offline cache must include the new Shadow and 3D scene modules');
+assert.ok(sw.includes('lucknow-run-r28-world-space-enemy-facing')&&sw.includes("'./shadow-powers.js'")&&sw.includes("'./cinematic-scenes.js'"),'Offline cache must include the new Shadow and 3D scene modules');
 assert.ok(getTutorial().text.includes('Shadow King')&&getTutorial().text.includes('Phantom Decoy'),'Tutorial must describe the new enemy-specific powers');
 
 assert.ok(ui.includes('activeCutscene') && ui.includes('clearTimeout(timer)') && ui.includes('cancelCutscene'), 'Cutscene framework must prevent duplicate timers and support clean cancellation');
@@ -248,7 +263,7 @@ for (const name of allowedModels) assert.ok(sw.includes("'" + name + "'"), 'Serv
 for (const path of ['audio-system.js','asset-loader.js','character-outfits.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js','three.module.js','icon-192.png','icon-512.png','manifest.webmanifest','models/manifest.json']) {
   assert.ok(sw.includes('./' + path), 'Not precached: ' + path);
 }
-assert.ok(sw.includes('lucknow-run-r26-cinematic-rain-fog'), 'PWA cache version must bump when collision, human assets and graphics pipeline change');
+assert.ok(sw.includes('lucknow-run-r28-world-space-enemy-facing'), 'PWA cache version must bump when collision, human assets and graphics pipeline change');
 assert.ok(sw.includes("'./collision.js'"), 'Offline PWA must precache the collision module');
 for (const path of ['./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md']) assert.ok(sw.includes(path), 'Offline PWA must cache: '+path);
 assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));

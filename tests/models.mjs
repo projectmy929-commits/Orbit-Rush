@@ -103,6 +103,23 @@ for(const key of required){
   assert.equal(document.animations?.length||0,0,key+': source character GLB should rely on the shared male/female animation sets');
   const nodeParents=new Array(document.nodes.length).fill(-1);
   document.nodes.forEach((node,parent)=>{for(const child of node.children||[]){assert.ok(Number.isInteger(child)&&child>=0&&child<document.nodes.length,key+': skeleton hierarchy has an invalid child node');assert.equal(nodeParents[child],-1,key+': node '+child+' has more than one parent');nodeParents[child]=parent;}});
+  if(['goon-1','goon-2','goon-3','boss-bhura'].includes(key)){
+    const headIndex=document.nodes.findIndex(node=>node.name==='Bip01 Head');
+    assert.ok(headIndex>=0,key+': missing head node needed to inspect the avatar forward axis');
+    const headChain=[];
+    for(let cursor=headIndex;cursor!==-1;cursor=nodeParents[cursor])headChain.unshift(document.nodes[cursor]);
+    const multiplyQuaternions=(a,b)=>[
+      a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],
+      a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
+      a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],
+      a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]
+    ];
+    let faceOrientation=[0,0,0,1];
+    for(const node of headChain)faceOrientation=multiplyQuaternions(faceOrientation,node.rotation||[0,0,0,1]);
+    const q=faceOrientation,v=[0,0,1],qv=[v[0],v[1],v[2],0],qi=[-q[0],-q[1],-q[2],q[3]];
+    const faceRotation=multiplyQuaternions(multiplyQuaternions(q,qv),qi);
+    assert.ok(faceRotation[0]>.999&&Math.abs(faceRotation[1])<.001&&Math.abs(faceRotation[2])<.001,key+': inspected Rocketbox face normal must point along model-root +X');
+  }
   const sceneIndex=Number.isInteger(document.scene)?document.scene:0;
   const sceneRoots=document.scenes?.[sceneIndex]?.nodes||[];
   assert.ok(sceneRoots.length>0,key+': default glTF scene must have root nodes');
