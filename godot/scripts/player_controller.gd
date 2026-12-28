@@ -37,6 +37,7 @@ var outfit_material: StandardMaterial3D
 var animation_player: AnimationPlayer
 var current_model_animation := ""
 var selected_skin := "arjun"
+var equipped_ability := "none"
 
 func _ready() -> void:
 	collision_layer = 1
@@ -98,18 +99,22 @@ func _play_model_animation(candidates: PackedStringArray) -> void:
 			return
 
 func set_skin(character_id: String) -> void:
-	if character_id not in ["arjun", "meera", "kabir"]:
+	if character_id not in ["arjun", "meera", "kabir", "neon", "storm", "monsoon"]:
 		return
 	selected_skin = character_id
 	if not is_instance_valid(outfit_material):
 		return
 	match selected_skin:
-		"meera":
-			outfit_material.albedo_color = Color(0.52, 0.20, 0.34)
-		"kabir":
-			outfit_material.albedo_color = Color(0.22, 0.31, 0.18)
-		_:
-			outfit_material.albedo_color = Color(0.12, 0.34, 0.48)
+		"meera": outfit_material.albedo_color = Color(0.52, 0.20, 0.34)
+		"kabir": outfit_material.albedo_color = Color(0.22, 0.31, 0.18)
+		"neon": outfit_material.albedo_color = Color(0.05, 0.92, 0.78)
+		"storm": outfit_material.albedo_color = Color(0.32, 0.38, 0.72)
+		"monsoon": outfit_material.albedo_color = Color(0.10, 0.48, 0.30)
+		_: outfit_material.albedo_color = Color(0.12, 0.34, 0.48)
+
+func set_ability(ability_id: String) -> void:
+	if ability_id in ["none", "high_jump", "long_slide", "coin_bonus"]:
+		equipped_ability = ability_id
 
 func _make_limb(origin: Vector3, tint: Color, arm := false) -> Node3D:
 	var pivot := Node3D.new()
@@ -209,14 +214,14 @@ func change_lane(direction: int) -> void:
 
 func jump() -> void:
 	if is_on_floor() and slide_time <= 0.0:
-		velocity.y = JUMP_SPEED
-		jump_time = 0.42
+		velocity.y = JUMP_SPEED + (1.8 if equipped_ability == "high_jump" else 0.0)
+		jump_time = 0.52 if equipped_ability == "high_jump" else 0.42
 		_play_model_animation(jump_animation_names)
 		jump_started.emit()
 
 func slide() -> void:
 	if is_on_floor() and slide_time <= 0.0:
-		slide_time = 0.72
+		slide_time = 1.0 if equipped_ability == "long_slide" else 0.72
 		capsule_shape.height = 0.92
 		collision_node.position.y = 0.46
 		visual_root.scale.y = 0.62
