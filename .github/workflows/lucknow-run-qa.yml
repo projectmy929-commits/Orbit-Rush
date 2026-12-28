@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feature/godot4-native-runner-20261229]
   workflow_dispatch:
 
 permissions:
