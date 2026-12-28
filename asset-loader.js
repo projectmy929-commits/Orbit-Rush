@@ -337,6 +337,10 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
   const ownedOutfitGeometries = (outfit?.meshes || []).map(mesh => mesh.geometry).filter(Boolean);
   const bones = [];
   model.traverse(node => { if (node.isBone) bones.push(node); });
+  const poseBoneNames = ['Bip01_Pelvis','Bip01_Spine','Bip01_L_Thigh','Bip01_R_Thigh','Bip01_L_UpperArm','Bip01_R_UpperArm'];
+  root.userData.modelPoseBones = Object.fromEntries(
+    poseBoneNames.map(name => [name, bones.find(bone => bone.name === name)]).filter(([, bone]) => !!bone)
+  );
   root.userData.modelMixer = new THREE.AnimationMixer(model);
   root.userData.modelClips = source.animations || [];
   root.userData.proceduralClips = makeProceduralClips(model);
@@ -410,6 +414,13 @@ export function setModelAnimation(root, name = 'run') {
 
 export function getModelDebugInfo(root) {
   if (!root?.userData?.modelMixer) return null;
+  const currentAction = root.userData.modelActions.get(root.userData.modelCurrentAction);
+  const bonePose = Object.fromEntries(
+    Object.entries(root.userData.modelPoseBones || {}).map(([name, bone]) => [
+      name,
+      [bone.quaternion.x, bone.quaternion.y, bone.quaternion.z, bone.quaternion.w]
+    ])
+  );
   return {
     key: root.userData.modelKey,
     scale: root.scale.toArray(),
@@ -423,6 +434,9 @@ export function getModelDebugInfo(root) {
     modelMinY: root.userData.modelMinY,
     modelBounds: root.userData.modelBounds,
     resolvedClipName: root.userData.modelResolvedClip || '',
+    activeActionRunning: currentAction?.isRunning() || false,
+    activeActionTime: currentAction?.time ?? 0,
+    bonePose,
     characterBodyBuild: root.userData.characterBodyBuild || 'standard',
     characterBodyScale: root.userData.characterBodyScale || { x: 1, y: 1, z: 1 },
     nativeAnimations: (root.userData.modelClips || []).map(clip => clip.name),
