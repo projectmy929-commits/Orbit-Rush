@@ -89,7 +89,7 @@ try{
   const swState=await page.evaluate(async()=>{
     const registration=await navigator.serviceWorker.ready;
     const cacheNames=await caches.keys();
-    const cacheName=cacheNames.find(name=>name==='lucknow-run-r16-character-variants');
+    const cacheName=cacheNames.find(name=>name==='lucknow-run-r17-real-human-variants');
     if(!cacheName)return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName:null,modelKeys:[]};
     const keys=await (await caches.open(cacheName)).keys();
     return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName,modelKeys:keys.map(request=>new URL(request.url).pathname).filter(path=>path.endsWith('.glb'))};
@@ -118,6 +118,7 @@ try{
   if(await skip.isVisible().catch(()=>false))await skip.click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),{timeout:10000});
+  await page.screenshot({path:'lucknow-run-mobile-smoke.png',fullPage:false});
   await page.waitForTimeout(500);
   assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
   await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),{timeout:5000});
