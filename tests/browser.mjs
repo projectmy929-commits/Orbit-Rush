@@ -54,7 +54,7 @@ try{
   });
   assert.ok(modelStatus.every(item=>item.ok),'All eight same-origin GLB files must be served as valid GLB v2 binaries');
   const runtimeModels=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.());
-  const requiredModels=['arjun','meera','kabir','bike-rider'];
+  const requiredModels=['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
   assert.ok(runtimeModels,'QA runtime must expose the loaded character instances');
   assert.ok(requiredModels.every(key=>runtimeModels.loaded.includes(key)),'Every realistic character GLB must load into the Three.js model cache: '+JSON.stringify(runtimeModels));
   assert.ok(requiredModels.every(key=>!runtimeModels.fallback.includes(key)),'No required realistic model may fall back to procedural cartoon geometry: '+JSON.stringify(runtimeModels));
@@ -64,7 +64,7 @@ try{
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(runtimeModels.instances.some(item=>item.role===role),'Gameplay must instantiate role '+role+': '+JSON.stringify(runtimeModels.instances));
   for(const instance of runtimeModels.instances){
     assert.ok(instance.jointCount>=80,'Every active character must use the full Rocketbox biped rig: '+JSON.stringify(instance));
-    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role))assert.equal(instance.key,'arjun','Goon/boss must reuse the casual-man model');
+    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role))assert.equal(instance.key,instance.role,'Each goon/boss must use its dedicated GLB model');
     if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role)){assert.equal(instance.outfit,null,'Goon/boss must not inherit Arjun streetwear');assert.ok(instance.variantTint,'Goon/boss must have a distinct body tint');}
     if(instance.role==='player'&&instance.key==='arjun'){
        assert.ok(instance.outfit&&instance.outfit.meshCount>=30,'Arjun player must have actual rig-attached streetwear meshes: '+JSON.stringify(instance));
