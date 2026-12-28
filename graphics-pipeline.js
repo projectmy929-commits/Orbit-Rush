@@ -4,6 +4,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
     frame: 0,
     postFrames: 0,
     reflectionFrames: 0,
+    reflectionDirty: false,
     width: 1,
     height: 1,
     density: 0.16,
@@ -231,8 +232,11 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
   }
 
   function setWeather(weather) {
+    const wasWet = state.weather === 5;
     state.weather = Math.max(0, Math.min(5, Number(weather) || 0));
     const wet = state.weather === 5;
+    if (wet && !wasWet) state.reflectionDirty = true;
+    if (!wet) state.reflectionDirty = false;
     const color = new THREE.Color(fogColors[state.weather]);
     for (const layer of state.fogLayers) {
       layer.material.uniforms.uColor.value.copy(color);
@@ -280,13 +284,14 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
     postMaterial.uniforms.uTime.value = elapsed;
     for (const layer of state.fogLayers) layer.material.uniforms.uTime.value = elapsed;
 
-    if (wet && state.frame % 3 === 0) {
+    if (wet && (state.reflectionDirty || state.frame % 3 === 0)) {
       updateReflectionCamera();
       for (const object of reflectionObjects) object.visible = false;
       renderer.setRenderTarget(reflectionTarget);
       renderer.clear();
       renderer.render(scene, mirrorCamera);
       state.reflectionFrames++;
+      state.reflectionDirty = false;
       for (let i = 0; i < reflectionObjects.length; i++) reflectionObjects[i].visible = wasVisible[i];
     }
 
@@ -307,6 +312,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
       reflectionEnabled: true,
       postFrames: state.postFrames,
       reflectionFrames: state.reflectionFrames,
+      reflectionPending: state.reflectionDirty,
       fogLayers: state.fogLayers.length,
       volumetricBeams: state.beams.length,
       weather: state.weather,
