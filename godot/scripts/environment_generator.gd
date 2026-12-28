@@ -282,6 +282,7 @@ func _add_box_instances(parent: Node3D, transforms: Array, material: StandardMat
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.mesh = BoxMesh.new()
 	multimesh.instance_count = transforms.size()
+	multimesh.custom_aabb = AABB(Vector3(-20.0, -2.0, -24.0), Vector3(40.0, 24.0, 48.0))
 	for instance_index in range(transforms.size()):
 		var transform: Transform3D = transforms[instance_index]
 		multimesh.set_instance_transform(instance_index, transform)
