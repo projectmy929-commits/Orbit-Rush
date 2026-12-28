@@ -201,6 +201,10 @@ assert.ok(loader.includes('manifest.animations?.[gender]?.file') && loader.inclu
 assert.ok(loader.includes('canonicalBoneName') && loader.includes('Bip01[ _]Pelvis\\.position'), 'Rocketbox bone names must survive GLTFLoader sanitization and root-motion stripping');
 assert.ok(loader.includes('getModelDebugInfo') && game.includes('__LUCKNOW_QA_ANIMATE__') && game.includes('__LUCKNOW_QA_MODELS__') && game.includes('__LUCKNOW_QA_CREATE_MODEL__'));
 assert.ok(game.includes('__LUCKNOW_QA_SPAWN_OBSTACLE__') && game.includes('__LUCKNOW_QA_SET_WALLET__'), 'QA-only collision triggers must exercise gameplay animation outcomes without changing normal controls');
+assert.ok(game.includes("caught?'catch':'fall'"), 'Caught runs must play the rigged catch action instead of a missing death state');
+assert.ok(game.includes('input.clear();'), 'Starting or restarting a run must clear buffered gestures');
+assert.ok(game.includes('__LUCKNOW_QA_SPAWN_COIN__') && game.includes('__LUCKNOW_QA_SPAWN_PICKUP__') && game.includes('__LUCKNOW_QA_SET_PROGRESS__') && game.includes('__LUCKNOW_QA_BOSS_PASS__'), 'Gameplay QA must expose deterministic coin, pickup, campaign and boss fixtures');
+assert.ok(player.includes('lastTap = 0') && player.includes('lastLane = -Infinity'), 'Input clear must reset double-tap timing and lane debounce state');
 assert.ok(loader.includes('activeActionRunning') && loader.includes('modelPoseBones') && loader.includes('bonePose'), 'Character diagnostics must expose live AnimationAction and bone-pose evidence');
 assert.ok(loader.includes('inspectSkinBindings') && loader.includes('invalidInfluences') && loader.includes('modelSkinBinding'), 'Runtime loader must validate skinned vertex weights and skeleton joint indices');
 assert.ok(loader.includes("once('turn_left'") && loader.includes("once('turn_right'"), 'Both lane-turn animation clips must exist');

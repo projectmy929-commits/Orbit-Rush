@@ -221,6 +221,38 @@ try{
   const returnCenter=await projection();
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
+  // Exercise the real canvas pointer gesture path in both directions.
+  await page.evaluate(()=>{
+    const canvas=document.querySelector('#game'),rect=canvas.getBoundingClientRect();
+    const x=rect.left+rect.width*.5,y=rect.top+rect.height*.58;
+    const send=(type,clientX,id)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,isPrimary:true,pointerType:'touch',clientX,clientY:y}));
+    send('pointerdown',x,71);send('pointerup',x-55,71);
+  });
+  await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===0,null,{timeout:5000});
+  await page.evaluate(()=>{
+    const canvas=document.querySelector('#game'),rect=canvas.getBoundingClientRect();
+    const x=rect.left+rect.width*.5,y=rect.top+rect.height*.58;
+    const send=(type,clientX,id)=>canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,isPrimary:true,pointerType:'touch',clientX,clientY:y}));
+    send('pointerdown',x,72);send('pointerup',x+55,72);
+  });
+  await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===1,null,{timeout:5000});
+  // Vertical touch swipes must trigger jump and slide gameplay states too.
+  await page.evaluate(()=>{
+    const canvas=document.querySelector('#game'),rect=canvas.getBoundingClientRect();
+    const x=rect.left+rect.width*.5,y=rect.top+rect.height*.58;
+    canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:73,isPrimary:true,pointerType:'touch',clientX:x,clientY:y}));
+    canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:73,isPrimary:true,pointerType:'touch',clientX:x,clientY:y-55}));
+  });
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='jump',null,{timeout:5000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
+  await page.evaluate(()=>{
+    const canvas=document.querySelector('#game'),rect=canvas.getBoundingClientRect();
+    const x=rect.left+rect.width*.5,y=rect.top+rect.height*.58;
+    canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:74,isPrimary:true,pointerType:'touch',clientX:x,clientY:y}));
+    canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:74,isPrimary:true,pointerType:'touch',clientX:x,clientY:y+55}));
+  });
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='slide',null,{timeout:5000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:2000});
 
   // Gameplay-driven animation verification: these are real input/collision paths, not forced animation overrides.
@@ -252,6 +284,15 @@ try{
   assert.ok(changedPose(slidePose,(await livePlayer()).bonePose),'Gameplay slide input must move the rig, not only change the state label');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
 
+  const liveGame=()=>page.evaluate(()=>window.__LUCKNOW_QA_GAME__?.());
+  const coinBaseline=(await liveGame()).runCoins;
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_COIN__?.()),true,'Coin fixture should spawn in the current lane');
+  await page.waitForFunction(before=>window.__LUCKNOW_QA_GAME__?.().runCoins>before,coinBaseline,{timeout:6000});
+  assert.equal((await liveGame()).runCoins,coinBaseline+1,'Collecting a coin must increment the run wallet');
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_PICKUP__?.('score')),true,'Score pickup fixture should spawn in the current lane');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAME__?.().doubleScore>0,null,{timeout:6000});
+  assert.ok((await liveGame()).doubleScore>0,'Score pickup must activate its timed double-score effect');
+
   await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('branch'));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='stumble',null,{timeout:2000});
   const stumblePose=(await livePlayer()).bonePose;
@@ -272,6 +313,9 @@ try{
   if(await restartSkip.isVisible().catch(()=>false))await restartSkip.click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  const restartedPlayer=await projection();
+  assert.equal(restartedPlayer.lane,1,'Restart must reset the player to the centre lane');
+  assert.equal(restartedPlayer.currentAnimation,'run','Restart must restore the gameplay run animation');
 
   // Exercise native and procedural states through the QA-only override, independent of collision/game-over timing.
   // Exercise every native and procedural animation state on the 80-joint player rig.
@@ -352,10 +396,50 @@ try{
   await page.locator('#pauseHome').click();
   await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
 
+  // Upgrade purchases must be sequential, affordable, and persisted.
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(10000));
+  await page.locator('[data-upgrade="1"]').click();
+  let upgradeState=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(upgradeState.powerUpgrade,1,'Upgrade 1 should purchase successfully');
+  assert.equal(upgradeState.wallet,9500,'Upgrade 1 must deduct 500 coins');
+  await page.locator('[data-upgrade="3"]').click();
+  upgradeState=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(upgradeState.powerUpgrade,1,'Skipping upgrade level 2 must not unlock level 3');
+  await page.locator('[data-upgrade="2"]').click();
+  await page.locator('[data-upgrade="3"]').click();
+  upgradeState=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(upgradeState.powerUpgrade,3,'Sequential purchases should unlock upgrade level 3');
+
   // Check graphics preset changes and persisted preference.
   for(const quality of ['low','medium','high'])await page.locator('#graphicsQuality').selectOption(quality);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
   assert.equal(saved.settings?.graphics,'high','Graphics quality selection must persist');
+  await page.locator('#musicVolume').evaluate(element=>{element.value='0.31';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  let audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
+  assert.ok(Math.abs(audioSettings.musicVolume-.31)<.001,'Music volume setting must persist');
+  await page.locator('#muteAudioBtn').click();
+  audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
+  assert.equal(audioSettings.muted,true,'Mute toggle must persist its state');
+  assert.equal(await page.locator('#muteAudioBtn').getAttribute('aria-label'),'Unmute game audio');
+  await page.locator('#muteAudioBtn').click();
+  audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
+  assert.equal(audioSettings.muted,false,'Unmute toggle must persist its state');
+
+  // Complete Level 1 through the live distance/update loop and verify saved progression.
+  await page.locator('#start').click();
+  await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
+  await page.locator('[data-cutscene-skip]').click();
+  await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_PROGRESS__?.(799.9)),799.9,'QA campaign distance fixture must target the current level');
+  await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
+  await page.locator('[data-cutscene-skip]').click();
+  await page.waitForSelector('#over:not(.hidden)',{timeout:10000});
+  const campaignSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(campaignSave.level,2,'Completing Level 1 must unlock Level 2');
+  assert.ok(campaignSave.levelStars?.[0]>=1,'Campaign completion must persist at least one star');
+  await page.locator('#home').click();
+  await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
 
   // Load each saved campaign level directly and verify its own localized intro appears.
   const levelMoods=['सुबह','दिन','दोपहर','शाम','रात','बारिश'];
@@ -412,6 +496,14 @@ try{
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(0));
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_PROGRESS__?.(260)),260,'Level 6 should advance to the boss encounter threshold');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAME__?.().bossStarted&&window.__LUCKNOW_QA_GAME__?.().bossVisible,null,{timeout:15000});
+  for(let pass=1;pass<=3;pass++){
+    await page.waitForFunction(()=>window.__LUCKNOW_QA_GAME__?.().bossVisible,null,{timeout:15000});
+    assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_BOSS_PASS__?.()),true,'Boss pass '+pass+' should be accepted while Bhura Bhai is active');
+    await page.waitForFunction(expected=>window.__LUCKNOW_QA_GAME__?.().bossPasses===expected,pass,{timeout:7000});
+  }
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAME__?.().bossDefeated,null,{timeout:5000});
   await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('auto'));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='fall',null,{timeout:3000});
   const fallPlayer=await livePlayer();
