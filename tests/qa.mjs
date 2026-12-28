@@ -207,6 +207,7 @@ assert.ok(game.includes("caught?'catch':'fall'"), 'The caught outcome must play 
 assert.ok(game.includes('input.clear()') && player.includes('lastTap = 0; lastLane = -Infinity'), 'Run and pause transitions must clear buffered gestures and double-tap state');
 assert.ok(game.includes('__LUCKNOW_QA_SPAWN_COIN__') && game.includes('__LUCKNOW_QA_SPAWN_PICKUP__') && game.includes('__LUCKNOW_QA_GAMEPLAY__'), 'Gameplay QA must expose deterministic coin, pickup and live system diagnostics');
 assert.ok(game.includes('__LUCKNOW_QA_SET_DISTANCE__') && game.includes('bossWarnings:bossWarnings.length'), 'Boss encounter QA must be able to reach and inspect the real level-six encounter');
+assert.ok(game.includes('__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__') && game.includes('if(!qaDisableRandomSpawns)'), 'Deterministic QA runs must be able to suppress only the random spawn clock while keeping injected gameplay collisions live');
 assert.ok(loader.includes('activeActionRunning') && loader.includes('modelPoseBones') && loader.includes('bonePose'), 'Character diagnostics must expose live AnimationAction and bone-pose evidence');
 assert.ok(loader.includes('inspectSkinBindings') && loader.includes('invalidInfluences') && loader.includes('modelSkinBinding'), 'Runtime loader must validate skinned vertex weights and skeleton joint indices');
 assert.ok(loader.includes("once('turn_left'") && loader.includes("once('turn_right'"), 'Both lane-turn animation clips must exist');
