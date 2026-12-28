@@ -38,6 +38,11 @@ var animation_player: AnimationPlayer
 var current_model_animation := ""
 var selected_skin := "arjun"
 var equipped_ability := "none"
+var cloth_pivots: Array[Node3D] = []
+var cloth_angles: Array[float] = []
+var cloth_angular_velocities: Array[float] = []
+var cloth_material: StandardMaterial3D
+var cloth_quality := "medium"
 
 func _ready() -> void:
 	collision_layer = 1
@@ -79,6 +84,77 @@ func _build_procedural_character() -> void:
 	right_leg = _make_limb(Vector3(0.16, 0.72, 0), Color(0.18, 0.24, 0.31))
 	left_arm = _make_limb(Vector3(-0.34, 1.32, 0), Color(0.10, 0.13, 0.16), true)
 	right_arm = _make_limb(Vector3(0.34, 1.32, 0), Color(0.10, 0.13, 0.16), true)
+	_build_cloth_secondary_motion()
+
+func _build_cloth_secondary_motion() -> void:
+	cloth_material = StandardMaterial3D.new()
+	cloth_material.albedo_color = Color(0.10, 0.20, 0.25)
+	cloth_material.roughness = 0.96
+	cloth_material.metallic = 0.0
+	cloth_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var parent: Node3D = Node3D.new()
+	parent.name = "DynamicFabricAnchor"
+	parent.position = Vector3(0.0, 1.40, -0.20)
+	visual_root.add_child(parent)
+	for index in range(3):
+		var pivot := Node3D.new()
+		pivot.name = "FabricSpringSegment_%d" % index
+		if index > 0:
+			pivot.position.y = -0.17
+		parent.add_child(pivot)
+		var fabric_mesh := BoxMesh.new()
+		fabric_mesh.size = Vector3(0.32, 0.19, 0.025)
+		var fabric := MeshInstance3D.new()
+		fabric.name = "FabricPanel_%d" % index
+		fabric.mesh = fabric_mesh
+		fabric.position.y = -0.095
+		fabric.material_override = cloth_material
+		fabric.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(fabric)
+		cloth_pivots.append(pivot)
+		cloth_angles.append(0.0)
+		cloth_angular_velocities.append(0.0)
+		parent = pivot
+
+func set_graphics_quality(preset: String) -> void:
+	cloth_quality = preset if preset in ["low", "medium", "high"] else "medium"
+
+func _update_cloth_secondary_motion(delta: float, lateral_velocity: float, grounded: bool, just_landed: bool) -> void:
+	if cloth_pivots.is_empty():
+		return
+	var active_segments := 2 if cloth_quality == "low" else 3
+	var wind := sin(animation_clock * 1.65) * (0.055 if cloth_quality == "low" else 0.085)
+	var turn_force := clampf(-lateral_velocity * 0.035, -0.24, 0.24)
+	var vertical_force := clampf(velocity.y * 0.018, -0.18, 0.18)
+	for index in range(cloth_pivots.size()):
+		var target := wind + turn_force + vertical_force
+		target += sin(animation_clock * 12.0 + float(index) * 0.72) * (0.035 if grounded else 0.11)
+		if slide_time > 0.0:
+			target -= 0.08
+		if just_landed:
+			cloth_angular_velocities[index] -= 0.55 / float(index + 1)
+		if index < active_segments:
+			var stiffness := 19.0 if cloth_quality == "low" else (24.0 if cloth_quality == "medium" else 30.0)
+			var damping := 7.5 if cloth_quality != "high" else 8.8
+			var acceleration := (target - cloth_angles[index]) * stiffness - cloth_angular_velocities[index] * damping
+			cloth_angular_velocities[index] += acceleration * delta
+			cloth_angles[index] += cloth_angular_velocities[index] * delta
+			cloth_angles[index] = clampf(cloth_angles[index], -0.48, 0.48)
+		else:
+			cloth_angles[index] = move_toward(cloth_angles[index], 0.0, delta * 2.0)
+			cloth_angular_velocities[index] = 0.0
+		cloth_pivots[index].rotation.x = cloth_angles[index]
+
+func get_cloth_diagnostics() -> Dictionary:
+	var maximum_angle := 0.0
+	for angle in cloth_angles:
+		maximum_angle = maxf(maximum_angle, absf(angle))
+	return {
+		"panelCount": cloth_pivots.size(),
+		"activeSegments": 2 if cloth_quality == "low" else cloth_pivots.size(),
+		"quality": cloth_quality,
+		"maxAngle": maximum_angle
+	}
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
 	if root is AnimationPlayer:
@@ -102,6 +178,14 @@ func set_skin(character_id: String) -> void:
 	if character_id not in ["arjun", "meera", "kabir", "neon", "storm", "monsoon"]:
 		return
 	selected_skin = character_id
+	if is_instance_valid(cloth_material):
+		match selected_skin:
+			"meera": cloth_material.albedo_color = Color(0.12, 0.40, 0.39)
+			"kabir": cloth_material.albedo_color = Color(0.20, 0.24, 0.31)
+			"neon": cloth_material.albedo_color = Color(0.05, 0.92, 0.78)
+			"storm": cloth_material.albedo_color = Color(0.32, 0.38, 0.72)
+			"monsoon": cloth_material.albedo_color = Color(0.10, 0.48, 0.30)
+			_: cloth_material.albedo_color = Color(0.10, 0.20, 0.25)
 	if not is_instance_valid(outfit_material):
 		return
 	match selected_skin:
@@ -256,8 +340,10 @@ func _physics_process(delta: float) -> void:
 		if velocity.y <= 0.0:
 			jump_time = 0.0
 	velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
+	var previous_x := position.x
 	var target_x := LANE_POSITIONS[lane_index]
 	position.x = move_toward(position.x, target_x, LANE_RESPONSE * delta)
+	var lateral_velocity := (position.x - previous_x) / maxf(delta, 0.001)
 	if slide_time > 0.0:
 		slide_time = maxf(0.0, slide_time - delta)
 		if slide_time == 0.0:
@@ -269,6 +355,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = 0.0
 	move_and_slide()
 	var is_grounded := is_on_floor()
+	_update_cloth_secondary_motion(delta, lateral_velocity, is_grounded, not was_on_floor and is_grounded)
 	if animation_player != null:
 		if slide_time > 0.0:
 			_play_model_animation(slide_animation_names)
