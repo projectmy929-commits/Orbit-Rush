@@ -20,6 +20,21 @@ export function overlapsRunner({
     Math.abs(obstacleZ - playerZ) <= bounds.halfDepth + playerHalfDepth;
 }
 
+// Detect a collision swept between consecutive simulation frames so thin obstacles
+// cannot tunnel through the runner when frame time or world speed is high.
+export function sweptOverlapsRunner({
+  obstacleX = 0, previousZ = 0, obstacleZ = 0,
+  playerX = 0, playerZ = 4.2, bounds,
+  playerHalfWidth = 0.42, playerHalfDepth = 0.32
+}) {
+  if (!bounds) return false;
+  const reachZ = bounds.halfDepth + playerHalfDepth;
+  const minZ = Math.min(previousZ, obstacleZ);
+  const maxZ = Math.max(previousZ, obstacleZ);
+  return Math.abs(obstacleX - playerX) <= bounds.halfWidth + playerHalfWidth &&
+    minZ <= playerZ + reachZ && maxZ >= playerZ - reachZ;
+}
+
 export function canClearObstacle({
   kind, height = 0, jumpHeight = 0, jumpActive = false,
   slideActive = false, rushActive = false
