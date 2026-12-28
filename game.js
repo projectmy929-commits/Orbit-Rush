@@ -8,7 +8,7 @@ import { MAP_PLACES, CAMPAIGN_LEVELS, ROUTE_TOTAL_METRES, getTutorial, getLevelI
 import { showCutscene, setGameState } from './ui.js';
 import { loadGameSave, saveGameSave } from './save.js';
 import { createObjectPool } from './object-pool.js';
-import { getObstacleCollisionBounds, overlapsRunner, canClearObstacle } from './collision.js';
+import { getObstacleCollisionBounds, overlapsRunner, overlapsRunnerSwept, canClearObstacle } from './collision.js';
 import { createShadowPowerState, activateShadowPower as activateShadowPowerState, tickShadowPowerState, getShadowPowerStatus, SHADOW_POWER_DEFINITIONS } from './shadow-powers.js';
 import { createCinematicStage } from './cinematic-scenes.js';
 import { createCinematicGraphics } from './graphics-pipeline.js';
@@ -247,8 +247,8 @@ function update(dt){
  segments.forEach(segment=>{segment.position.z+=step;if(segment.position.z>42)segment.position.z-=segments.length*42;});
  for(let i=landmarks.length-1;i>=0;i--){const item=landmarks[i];item.position.z+=step;if(item.position.z>15){scene.remove(item);landmarks.splice(i,1);}}
  spawn-=dt;if(spawn<=0){spawnRow();const gap=speed*1.45+Math.random()*6;const difficultyGap=gap*(mode==='easy'?1.18:mode==='hard'?.92:1);spawn=Math.max(26,difficultyGap)/Math.max(speed,.1);}
- obstacles.forEach(o=>{o.userData.z+=step;o.position.z=o.userData.z;o.position.x=lanePosition(o.userData.lane)+(o.userData.type==='cycle'?Math.sin(elapsed*1.7+o.userData.z*.03)*.38:0);});
- for(let i=obstacles.length-1;i>=0;i--){const o=obstacles[i];if(o.userData.z>12){disposeSceneModels(o);scene.remove(o);obstacles.splice(i,1);continue;}const hitbox=o.userData.hitbox||{halfWidth:.65,halfDepth:.65,height:1};if(!o.userData.passed&&overlapsRunner({obstacleX:o.position.x,obstacleZ:o.userData.z,playerX:hero.root.position.x,playerZ:hero.root.position.z,bounds:hitbox})){o.userData.passed=true;const safe=canClearObstacle({kind:o.userData.kind,height:hitbox.height,jumpHeight:hero.torso.position.y,jumpActive:jumpT>.18,slideActive:slideT>.12,rushActive:rushT>0});if(safe)missions[2].progress++;else if(['auto','erickshaw','car','bus','tanga','cow','cycle'].includes(o.userData.type)){if(shieldT>0)crash('traffic');else{finish(false);return;}}else crash('traffic');}}
+ obstacles.forEach(o=>{o.userData.previousZ=o.userData.z;o.userData.z+=step;o.position.z=o.userData.z;o.position.x=lanePosition(o.userData.lane)+(o.userData.type==='cycle'?Math.sin(elapsed*1.7+o.userData.z*.03)*.38:0);});
+ for(let i=obstacles.length-1;i>=0;i--){const o=obstacles[i];if(o.userData.z>12){disposeSceneModels(o);scene.remove(o);obstacles.splice(i,1);continue;}const hitbox=o.userData.hitbox||{halfWidth:.65,halfDepth:.65,height:1};if(!o.userData.passed&&overlapsRunnerSwept({obstacleX:o.position.x,previousObstacleZ:o.userData.previousZ,obstacleZ:o.userData.z,playerX:hero.root.position.x,playerZ:hero.root.position.z,bounds:hitbox})){o.userData.passed=true;const safe=canClearObstacle({kind:o.userData.kind,height:hitbox.height,jumpHeight:hero.torso.position.y,jumpActive:jumpT>.18,slideActive:slideT>.12,rushActive:rushT>0});if(safe)missions[2].progress++;else if(['auto','erickshaw','car','bus','tanga','cow','cycle'].includes(o.userData.type)){if(shieldT>0)crash('traffic');else{finish(false);return;}}else crash('traffic');}}
  if(state!=='play')return;
  const decoyWasActive=getShadowPowerStatus(shadowPowerState,'phantomDecoy').active;
  shadowPowerState=tickShadowPowerState(shadowPowerState,dt);
