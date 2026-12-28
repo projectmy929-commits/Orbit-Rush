@@ -21,25 +21,31 @@ function showUpdateNotice() {
   banner.classList.remove('hidden');
 }
 
-function observeInstallingWorker(worker, currentRegistration) {
+function handleInstalledWorker(worker) {
+  if (worker.state !== 'installed') return;
+  if (navigator.serviceWorker.controller) {
+    showUpdateNotice();
+  } else {
+    // First install: activate silently because there is no previous game session to protect.
+    worker.postMessage({ type: 'SKIP_WAITING' });
+  }
+}
+
+function observeInstallingWorker(worker) {
   if (!worker) return;
-  worker.addEventListener('statechange', () => {
-    if (worker.state !== 'installed') return;
-    if (navigator.serviceWorker.controller) {
-      showUpdateNotice();
-    } else {
-      // First install: activate silently because there is no previous game session to protect.
-      worker.postMessage({ type: 'SKIP_WAITING' });
-    }
-  });
+  worker.addEventListener('statechange', () => handleInstalledWorker(worker));
+  handleInstalledWorker(worker);
 }
 
 function watchRegistration(currentRegistration) {
   registration = currentRegistration;
-  if (registration.waiting && navigator.serviceWorker.controller) showUpdateNotice();
-  observeInstallingWorker(registration.installing, registration);
+  if (registration.waiting) {
+    if (navigator.serviceWorker.controller) showUpdateNotice();
+    else registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+  }
+  observeInstallingWorker(registration.installing);
   registration.addEventListener('updatefound', () => {
-    observeInstallingWorker(registration.installing, registration);
+    observeInstallingWorker(registration.installing);
   });
 }
 
