@@ -12,7 +12,7 @@ const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'ut
 const exists = path => assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), 'Missing file: ' + path);
 
 const required = [
-  'index.html','style.css','game.js','collision.js','three.module.js','audio-system.js',
+  'index.html','style.css','game.js','graphics-pipeline.js','collision.js','three.module.js','audio-system.js',
   'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','shadow-powers.js','cinematic-scenes.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
@@ -24,6 +24,7 @@ for (const path of required) exists(path);
 const html = read('index.html');
 const css = read('style.css');
 const game = read('game.js');
+const graphics = read('graphics-pipeline.js');
 const audio = read('audio-system.js');
 const loader = read('asset-loader.js');
 const player = read('player.js');
@@ -109,6 +110,14 @@ assert.ok(game.includes('function spawnBurst') && game.includes('updateFx(dt)'))
 assert.ok(game.includes('puddleMeshes.forEach(p=>p.visible=w===5)'), 'Rain stage must show wet-road puddles');
 assert.ok(game.includes('headlightMaterial') && game.includes('neonMaterial'), 'Vehicle headlights and storefront glow must exist');
 assert.ok(game.includes('ACESFilmicToneMapping') && game.includes('shadowMap.enabled=true'));
+assert.ok(game.includes("from './graphics-pipeline.js'") && game.includes('createCinematicGraphics(THREE,renderer,scene,camera)'), 'The existing renderer must use the cinematic graphics pipeline');
+assert.ok(graphics.includes('createPuddleMaterial') && graphics.includes('uReflectionMatrix') && graphics.includes('reflectionTarget'), 'Wet-road puddles must use a camera-projected planar reflection target');
+assert.ok(graphics.includes('uBloomStrength') && graphics.includes('bright(vec3 c)') && graphics.includes('uContrast') && graphics.includes('uSaturation'), 'Selective emissive bloom and cinematic color grading must be active');
+assert.ok(graphics.includes('makeFogLayer(-22') && graphics.includes('createVolumetricBeam') && graphics.includes('uDensity'), 'Layered atmospheric fog and streetlight scattering beams must be present');
+assert.ok(game.includes('proceduralNormalTexture') && game.includes('roughnessMap=roadRoughness') && game.includes('normalMap=roadNormal') && game.includes('bumpMap=roadRoughness'), 'Road and architecture materials must use procedural PBR roughness, normal and height maps');
+assert.ok(game.includes('rainSplashes') && game.includes('lightningFlash') && game.includes('graphics.render({wet:weather===5'), 'Rain must include ground splashes, lightning and the wet reflection render path');
+assert.ok(game.includes('__LUCKNOW_QA_GRAPHICS__') && game.includes('__LUCKNOW_QA_SET_WEATHER__'), 'Graphics pipeline must expose deterministic QA diagnostics');
+assert.ok(sw.includes('lucknow-run-r22-cinematic-graphics') && sw.includes("'./graphics-pipeline.js'"), 'PWA must precache the cinematic graphics pipeline and bump its cache version');
 assert.ok(game.includes('adaptivePixelScale') && game.includes('fpsWindowTime') && game.includes('frameTimeAverage') && game.includes('q.pixel*adaptivePixelScale'), 'Adaptive pixel ratio and FPS/frame-time monitoring must be active');
 assert.ok(game.includes('adaptiveShadows') && game.includes('Math.max(.42,adaptivePixelScale-.12)') && game.includes('fpsAverage<28') && game.includes('q.shadows&&adaptiveShadows'), 'Low-frame-rate fallback must reduce render scale and temporarily disable shadows without changing the selected quality preset');
 assert.ok(game.includes('MeshStandardMaterial') && game.includes('proceduralTexture') && game.includes('roadTexture') && game.includes('wallTexture'));
