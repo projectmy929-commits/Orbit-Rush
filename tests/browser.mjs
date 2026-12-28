@@ -64,6 +64,8 @@ try{
   for(const key of ['arjun','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(activeKeys.includes(key),'Gameplay must instantiate '+key+': '+JSON.stringify(runtimeModels.instances));
   for(const instance of runtimeModels.instances){
     assert.ok(instance.jointCount>=80,'Every active character must use the full Rocketbox biped rig: '+JSON.stringify(instance));
+    assert.ok(instance.outfit&&instance.outfit.meshCount>=8,'Every active character must have actual rig-attached clothing meshes: '+JSON.stringify(instance));
+    assert.equal(instance.outfit.riggedToBones,true,'Clothing must follow the character rig: '+JSON.stringify(instance));
     assert.ok(instance.nativeAnimations.includes('walk')&&instance.nativeAnimations.includes('turn_left_90'),'Shared native animation clips must bind to '+instance.key);
     assert.ok(instance.proceduralAnimations.includes('jump')&&instance.proceduralAnimations.includes('slide')&&instance.proceduralAnimations.includes('recovery')&&instance.proceduralAnimations.includes('turn_left')&&instance.proceduralAnimations.includes('turn_right'),'Procedural action clips must be registered for '+instance.key);
   }
@@ -71,11 +73,12 @@ try{
     const debug=await page.evaluate(key=>window.__LUCKNOW_QA_CREATE_MODEL__?.(key),key);
     assert.ok(debug&&debug.jointCount>=80,'Story player '+key+' must be cloneable from its realistic 80-joint GLB: '+JSON.stringify(debug));
     assert.ok(debug.nativeAnimations.includes('walk')&&debug.proceduralAnimations.includes('turn_right'),'Story player '+key+' must bind native and procedural animations');
+    assert.ok(debug.outfit&&debug.outfit.meshCount>=8&&debug.outfit.riggedToBones,'Story player '+key+' must receive rig-attached clothing meshes');
   }
   const swState=await page.evaluate(async()=>{
     const registration=await navigator.serviceWorker.ready;
     const cacheNames=await caches.keys();
-    const cacheName=cacheNames.find(name=>name==='lucknow-run-r13-rocketbox-real-humans');
+    const cacheName=cacheNames.find(name=>name==='lucknow-run-r14-rigged-character-outfits');
     if(!cacheName)return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName:null,modelKeys:[]};
     const keys=await (await caches.open(cacheName)).keys();
     return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName,modelKeys:keys.map(request=>new URL(request.url).pathname).filter(path=>path.endsWith('.glb'))};
