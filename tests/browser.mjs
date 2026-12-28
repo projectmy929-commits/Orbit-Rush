@@ -79,6 +79,9 @@ try{
   assert.ok(runtimeModels.animationSets.includes('male')&&runtimeModels.animationSets.includes('female'),'Both shared male and female animation sets must load');
   const activeKeys=runtimeModels.instances.map(item=>item.key);
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(runtimeModels.instances.some(item=>item.role===role),'Gameplay must instantiate role '+role+': '+JSON.stringify(runtimeModels.instances));
+  const playerRig=runtimeModels.instances.find(item=>item.role==='player');
+  assert.ok(playerRig.facialMorphMeshCount>0&&playerRig.facialMorphTargetCount>=5,'The playable GLB face must expose live blink, gaze, jaw and smile morphs: '+JSON.stringify(playerRig));
+  assert.ok(playerRig.facialTargets.includes('AK_09_EyeBlinkLeft')&&playerRig.facialTargets.includes('AK_25_JawOpen'),'Player face diagnostics must include eye blink and jaw controls');
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura']){const instance=runtimeModels.instances.find(item=>item.role===role);assert.ok(instance.clothSimulation?.panelCount>=1,'Rigged outfit must include a live secondary-cloth panel for '+role+': '+JSON.stringify(instance.clothSimulation));assert.ok(Number.isFinite(instance.clothSimulation.maxDisplacement)&&instance.clothSimulation.maxDisplacement>=0,'Cloth displacement diagnostics must remain finite for '+role);}
   for(const instance of runtimeModels.instances){
     assert.ok(instance.modelHeight>=1.6&&instance.modelHeight<=2.1,'Every active character must fit the expected human height range: '+JSON.stringify({role:instance.role,height:instance.modelHeight}));
