@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { getObstacleCollisionBounds, overlapsRunner, canClearObstacle } from '../collision.js';
+import { getChaseFormation, getChaseWarning } from '../enemy.js';
 import {
   MAP_PLACES, CAMPAIGN_LEVELS, ROUTE_TOTAL_METRES,
   getTutorial, getLevelIntro, getEndingCutscene
