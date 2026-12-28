@@ -72,8 +72,8 @@ func _make_limb(origin: Vector3, tint: Color, arm := false) -> Node3D:
 
 func _add_capsule(parent: Node3D, origin: Vector3, size: Vector3, tint: Color) -> void:
 	var mesh := CapsuleMesh.new()
-	mesh.radius = size.x
-	mesh.height = size.y
+	mesh.radius = 0.32
+	mesh.height = maxf(size.y, 0.64)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = origin
