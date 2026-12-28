@@ -17,3 +17,28 @@ export const BOSS_PROFILE = {
 export function getEnemyDisplayName(index) {
   return GOON_PROFILES[index]?.name ?? "Gang member";
 }
+
+// Stable, staggered pursuit formation: the three rigged goons fan across the
+// available lanes and tighten their spacing as the chase pressure rises.
+export function getChaseFormation(index, distance, gap, laneCount = 3) {
+  const count = Math.max(1, Math.floor(Number(laneCount) || 1));
+  const slot = Math.max(0, Math.floor(Number(index) || 0)) % 3;
+  const phase = Math.floor(Math.max(0, Number(distance) || 0) / 75);
+  const laneIndex = (slot + phase) % count;
+  const pressure = Math.max(0, Math.min(1, (12 - (Number(gap) || 0)) / 10));
+  return {
+    laneIndex,
+    zOffset: slot * (2.4 - pressure * 0.55),
+    pressure,
+    runScale: 1.05 + pressure * 0.35
+  };
+}
+
+export function getChaseWarning(gap) {
+  const distance = Number(gap);
+  if (!Number.isFinite(distance)) return 'distant';
+  if (distance <= 3.2) return 'critical';
+  if (distance <= 5.5) return 'close';
+  if (distance <= 8) return 'near';
+  return 'distant';
+}
