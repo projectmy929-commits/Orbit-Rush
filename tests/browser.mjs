@@ -94,14 +94,24 @@ try{
   const swState=await page.evaluate(async()=>{
     const registration=await navigator.serviceWorker.ready;
     const cacheNames=await caches.keys();
-    const cacheName=cacheNames.find(name=>name==='lucknow-run-r20-shadow-king-scenes');
-    if(!cacheName)return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName:null,modelKeys:[]};
+    const scriptUrl=registration.active?.scriptURL;
+    const scriptResponse=scriptUrl?await fetch(scriptUrl):null;
+    const scriptText=scriptResponse?.ok?await scriptResponse.text():'';
+    const cacheName=scriptText.match(/const CACHE=['"]([^'"]+)['"]/)?.[1]||null;
+    if(!cacheName||!cacheNames.includes(cacheName))return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName:null,modelKeys:[]};
     const keys=await (await caches.open(cacheName)).keys();
     return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName,modelKeys:keys.map(request=>new URL(request.url).pathname).filter(path=>path.endsWith('.glb'))};
   });
   assert.equal(swState.active,'activated','Service worker should be active');
   assert.equal(swState.controlled,true,'Page should be controlled by the service worker');
-  assert.ok(swState.modelKeys.length>=10,'All eight models and two animation GLBs should be in the offline cache');
+  const requiredOfflineModels=[
+    '/models/arjun.glb','/models/meera.glb','/models/kabir.glb',
+    '/models/goon-1.glb','/models/goon-2.glb','/models/goon-3.glb',
+    '/models/bike-rider.glb','/models/boss-bhura.glb',
+    '/models/animations/rocketbox-anims-male.glb',
+    '/models/animations/rocketbox-anims-female.glb'
+  ];
+  assert.ok(requiredOfflineModels.every(modelPath=>swState.modelKeys.includes(modelPath)),'All eight character GLBs and both shared animation GLBs must be in the active service-worker cache: '+JSON.stringify(swState));
 
   await page.locator('#aboutBtn').click();
   assert.ok(await page.locator('#about').isVisible(),'About / Credits screen should open');
@@ -131,7 +141,7 @@ try{
   await page.waitForTimeout(500);
   const crowdAfterStart=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.filter(item=>item.role.startsWith('crowd-'))||[]);
   assert.equal(crowdAfterStart.length,12,'All twelve roadside NPCs should instantiate as rigged human models');
-  assert.ok(crowdAfterStart.every(item=>item.jointCount>=80&&['idle','phone_text','drink','idle_look_around','talk','walk'].includes(item.currentAnimation)),'Roadside NPCs must retain their AnimationMixer and play ambient human clips: '+JSON.stringify(crowdAfterStart));
+  assert.ok(crowdAfterStart.every(item=>item.jointCount>=80&&item.currentAnimation==='run'),'Roadside NPCs must use the rigged run controller without T-pose or unsupported ambient states: '+JSON.stringify(crowdAfterStart));
   assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
   await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),null,{timeout:5000});
   const fpsSample=await page.locator('#fpsMonitor').textContent();
