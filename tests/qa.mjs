@@ -107,6 +107,7 @@ assert.ok(game.includes('Fog(0x91b6a0,110,180)') && game.includes('PerspectiveCa
 assert.ok(game.includes("scene.fog.near=graphicsQuality==='low'?105:115") && game.includes("scene.fog.far=graphicsQuality==='low'?165:180"), 'Level weather must not overwrite the short, light fog range');
 assert.ok(game.includes('shopSignLabels') && game.includes('अमीनाबाद बाजार') && game.includes('चौक चिकनकारी') && game.includes('shopSignMaterials'), 'Street storefronts must carry readable Lucknow Hindi signs');
 assert.ok(game.includes('getObstacleCollisionBounds') && game.includes('overlapsRunner') && game.includes('canClearObstacle'), 'Obstacle collision must use measured visual bounds and action clearance');
+assert.ok(game.includes("trafficSide=oncoming?'oncoming-right':'same-direction-left'") && game.includes('g.rotation.y=oncoming?Math.PI:0'), 'Vehicle orientation must follow left-hand traffic flow');
 assert.ok(game.includes('torso.position.y=0') && game.includes('hero.model.position.y=0'), 'Player model pivot and feet must stay on the road');
 assert.ok(game.includes('laneDirection=Math.sign') && game.includes('Math.sin(Math.min(1,laneMoveT/.15)*Math.PI)'), 'Lane transitions must include smooth directional lean');
 assert.ok(game.includes('setWeather()') && game.includes('weather=levelStartIndex'), 'Stage time/weather must be stage-specific, not random cycling');
