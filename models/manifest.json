@@ -10,7 +10,7 @@
     "bike-rider",
     "boss-bhura"
   ],
-  "note": "Eight genuine rigged Microsoft Rocketbox human avatars at low mobile LOD, plus shared male/female animation GLBs. They are realistic human models, not exact custom-made likenesses or exact requested outfits.",
+  "note": "Eight genuine rigged Microsoft Rocketbox human base avatars plus shared male/female animation GLBs. Arjun's playable streetwear is a separate runtime-generated garment overlay attached to his 80-joint rig; the source base avatar and its face/hair remain Rocketbox.",
   "creator": "Microsoft Rocketbox Avatar Library",
   "sourceRepository": "https://github.com/microsoft/Microsoft-Rocketbox",
   "convertedSource": "https://github.com/ch-bas/rocketbox-threejs",
@@ -236,5 +236,22 @@
         "KHR_mesh_quantization"
       ]
     }
-  ]
+  ],
+  "playerCustomization": {
+    "key": "arjun",
+    "baseModel": "models/arjun.glb",
+    "module": "character-outfits.js",
+    "generatedAtRuntime": true,
+    "geometry": "separate Three.js garment meshes and accessory meshes parented to the Rocketbox humanoid skeleton",
+    "garments": [
+      "oversized black cotton T-shirt",
+      "white skull back print",
+      "baggy washed light-blue denim jeans",
+      "chunky white trainers",
+      "silver neck chain",
+      "black wristwatch"
+    ],
+    "textures": "procedural 512x512 fabric and print textures; not 4K scanned PBR maps",
+    "faceAndHair": "uses the original Rocketbox source face and hair; no custom facial sculpt or hair-card replacement"
+  }
 }
