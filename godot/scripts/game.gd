@@ -111,7 +111,7 @@ func start_story_mission(chapter: int) -> void:
 	story_coins = 0
 	start_run()
 	game_mode = "story"
-	hud.show_story_intro(chapter, STORY_DISTANCE_TARGETS[chapter], STORY_COIN_TARGETS[chapter])
+	hud.set_story_objective(0, STORY_DISTANCE_TARGETS[chapter], 0, STORY_COIN_TARGETS[chapter])
 
 func _update_story_mission() -> void:
 	if not running or game_mode != "story":
