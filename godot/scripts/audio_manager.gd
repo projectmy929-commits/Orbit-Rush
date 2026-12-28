@@ -32,11 +32,23 @@ func start_run() -> void:
 func pause_run() -> void:
 	running = false
 
+func set_volume(value: float) -> void:
+	master_gain = clampf(value, 0.0, 1.0)
+
+func set_muted(value: bool) -> void:
+	muted = value
+
 func coin() -> void:
 	_trigger_tone(880.0, 0.10)
 
 func jump() -> void:
 	_trigger_tone(520.0, 0.08)
+
+func slide() -> void:
+	_trigger_tone(310.0, 0.07)
+
+func collision() -> void:
+	_trigger_tone(125.0, 0.32)
 
 func game_over() -> void:
 	running = false

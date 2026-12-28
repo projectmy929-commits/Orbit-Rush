@@ -1,7 +1,7 @@
 extends Node
 
 func _ready() -> void:
-	get_tree().create_timer(15.0).timeout.connect(_on_timeout)
+	get_tree().create_timer(20.0).timeout.connect(_on_timeout)
 	call_deferred("_run_smoke")
 
 func _on_timeout() -> void:
@@ -35,9 +35,17 @@ func _run_smoke() -> void:
 	assert(bool(game.get("paused")) and not player.active, "Pause must freeze controls")
 	game.call("resume_run")
 	assert(not bool(game.get("paused")) and player.active, "Resume must restore controls")
+	game.set("distance", 275.0)
+	for coin_index in range(10):
+		game.call("_on_coin_collected")
+	assert(bool(game.get("distance_mission_complete")), "250 m mission should complete")
+	assert(bool(game.get("coin_mission_complete")), "10 coin mission should complete")
 	player.crash()
 	assert(not bool(game.get("running")) and not player.alive, "Collision must end the run")
 	var saved := ConfigFile.new()
 	assert(saved.load("user://orbit_rush_save.cfg") == OK, "Game over must save progress")
-	print("GODOT SMOKE PASS: scene, start, lanes, floor, jump, landing, slide, pause, resume, collision and save.")
+	assert(int(saved.get_value("progress", "wallet_coins", 0)) >= 85, "Run coins and mission rewards must be banked")
+	assert(bool(saved.get_value("missions", "distance_250_complete", false)), "Mission completion must persist")
+	assert(bool(saved.get_value("missions", "coins_10_complete", false)), "Coin mission completion must persist")
+	print("GODOT SMOKE PASS: scene, start, lanes, floor, jump, landing, slide, pause, resume, mission rewards, wallet persistence and collision.")
 	get_tree().quit(0)

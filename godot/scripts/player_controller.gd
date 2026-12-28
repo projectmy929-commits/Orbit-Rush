@@ -6,10 +6,17 @@ signal jump_started
 signal slide_started
 
 const LANE_POSITIONS: Array[float] = [-2.7, 0.0, 2.7]
-const RUN_SPEED := 10.5
 const LANE_RESPONSE := 13.0
 const JUMP_SPEED := 8.2
 const GRAVITY := 22.0
+
+# Assign a licensed, rigged GLB scene here when one is added to the project.
+# The procedural runner remains the safe fallback when this export is empty.
+@export var character_model: PackedScene
+@export var run_animation_names: PackedStringArray = PackedStringArray(["run", "Run", "walk", "Walk"])
+@export var jump_animation_names: PackedStringArray = PackedStringArray(["jump", "Jump"])
+@export var slide_animation_names: PackedStringArray = PackedStringArray(["slide", "Slide"])
+@export var land_animation_names: PackedStringArray = PackedStringArray(["land", "Land"])
 
 var lane_index := 1
 var active := false
@@ -26,6 +33,10 @@ var right_arm: Node3D
 var capsule_shape: CapsuleShape3D
 var collision_node: CollisionShape3D
 var animation_clock := 0.0
+var outfit_material: StandardMaterial3D
+var animation_player: AnimationPlayer
+var current_model_animation := ""
+var selected_skin := "arjun"
 
 func _ready() -> void:
 	collision_layer = 1
@@ -48,13 +59,57 @@ func _build_character() -> void:
 	visual_root.name = "CharacterVisual"
 	add_child(visual_root)
 
+	if character_model != null:
+		var model_instance := character_model.instantiate()
+		model_instance.name = "ImportedCharacterGLB"
+		visual_root.add_child(model_instance)
+		animation_player = _find_animation_player(model_instance)
+		_play_model_animation(run_animation_names)
+		return
+
+	_build_procedural_character()
+
+func _build_procedural_character() -> void:
 	_add_capsule(visual_root, Vector3(0, 1.08, 0), Vector3(0.48, 0.82, 0.32), Color(0.10, 0.13, 0.16))
 	_add_sphere(visual_root, Vector3(0, 1.82, 0), 0.23, Color(0.72, 0.48, 0.34))
-	_add_box(visual_root, Vector3(0, 1.02, 0.22), Vector3(0.52, 0.72, 0.08), Color(0.12, 0.34, 0.48))
+	outfit_material = _material(Color(0.12, 0.34, 0.48))
+	_add_box(visual_root, Vector3(0, 1.02, 0.22), Vector3(0.52, 0.72, 0.08), outfit_material)
 	left_leg = _make_limb(Vector3(-0.16, 0.72, 0), Color(0.18, 0.24, 0.31))
 	right_leg = _make_limb(Vector3(0.16, 0.72, 0), Color(0.18, 0.24, 0.31))
 	left_arm = _make_limb(Vector3(-0.34, 1.32, 0), Color(0.10, 0.13, 0.16), true)
 	right_arm = _make_limb(Vector3(0.34, 1.32, 0), Color(0.10, 0.13, 0.16), true)
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root as AnimationPlayer
+	for child in root.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+func _play_model_animation(candidates: PackedStringArray) -> void:
+	if animation_player == null:
+		return
+	for animation_name in candidates:
+		if animation_player.has_animation(animation_name) and current_model_animation != animation_name:
+			current_model_animation = animation_name
+			animation_player.play(animation_name, 0.12)
+			return
+
+func set_skin(character_id: String) -> void:
+	if character_id not in ["arjun", "meera", "kabir"]:
+		return
+	selected_skin = character_id
+	if not is_instance_valid(outfit_material):
+		return
+	match selected_skin:
+		"meera":
+			outfit_material.albedo_color = Color(0.52, 0.20, 0.34)
+		"kabir":
+			outfit_material.albedo_color = Color(0.22, 0.31, 0.18)
+		_:
+			outfit_material.albedo_color = Color(0.12, 0.34, 0.48)
 
 func _make_limb(origin: Vector3, tint: Color, arm := false) -> Node3D:
 	var pivot := Node3D.new()
@@ -90,13 +145,13 @@ func _add_sphere(parent: Node3D, origin: Vector3, radius: float, tint: Color) ->
 	node.material_override = _material(tint)
 	parent.add_child(node)
 
-func _add_box(parent: Node3D, origin: Vector3, size: Vector3, tint: Color) -> void:
+func _add_box(parent: Node3D, origin: Vector3, size: Vector3, material: StandardMaterial3D) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = origin
-	node.material_override = _material(tint)
+	node.material_override = material
 	parent.add_child(node)
 
 func _material(tint: Color) -> StandardMaterial3D:
@@ -121,6 +176,8 @@ func reset_runner() -> void:
 	capsule_shape.height = 1.8
 	collision_node.position.y = 0.9
 	visual_root.scale = Vector3.ONE
+	current_model_animation = ""
+	_play_model_animation(run_animation_names)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not active or not alive:
@@ -154,6 +211,7 @@ func jump() -> void:
 	if is_on_floor() and slide_time <= 0.0:
 		velocity.y = JUMP_SPEED
 		jump_time = 0.42
+		_play_model_animation(jump_animation_names)
 		jump_started.emit()
 
 func slide() -> void:
@@ -162,6 +220,7 @@ func slide() -> void:
 		capsule_shape.height = 0.92
 		collision_node.position.y = 0.46
 		visual_root.scale.y = 0.62
+		_play_model_animation(slide_animation_names)
 		slide_started.emit()
 
 func can_clear_obstacle(kind: String) -> bool:
@@ -183,7 +242,8 @@ func _physics_process(delta: float) -> void:
 	if not active or not alive:
 		return
 	animation_clock += delta
-	if not is_on_floor():
+	var was_on_floor := is_on_floor()
+	if not was_on_floor:
 		velocity.y -= GRAVITY * delta
 	else:
 		if velocity.y < 0.0:
@@ -203,8 +263,19 @@ func _physics_process(delta: float) -> void:
 		jump_time = maxf(0.0, jump_time - delta)
 	velocity.z = 0.0
 	move_and_slide()
-	var swing := sin(animation_clock * 12.0) * (0.55 if is_on_floor() else 0.12)
-	left_leg.rotation.x = swing
-	right_leg.rotation.x = -swing
-	left_arm.rotation.x = -swing * 0.8
-	right_arm.rotation.x = swing * 0.8
+	var is_grounded := is_on_floor()
+	if animation_player != null:
+		if slide_time > 0.0:
+			_play_model_animation(slide_animation_names)
+		elif not is_grounded:
+			_play_model_animation(jump_animation_names)
+		elif not was_on_floor:
+			_play_model_animation(land_animation_names)
+		else:
+			_play_model_animation(run_animation_names)
+	var swing := sin(animation_clock * 12.0) * (0.55 if is_grounded else 0.12)
+	if left_leg != null:
+		left_leg.rotation.x = swing
+		right_leg.rotation.x = -swing
+		left_arm.rotation.x = -swing * 0.8
+		right_arm.rotation.x = swing * 0.8
