@@ -102,7 +102,7 @@ jobs:
       - name: Export ARM64 portrait debug APK
         run: |
           mkdir -p godot/build
-          godot --headless --path godot --export-debug "Android" build/OrbitRush-debug.apk
+          godot --headless --verbose --path godot --export-debug "Android" build/OrbitRush-debug.apk
           test -s godot/build/OrbitRush-debug.apk
 
       - name: Verify APK signature and package metadata
