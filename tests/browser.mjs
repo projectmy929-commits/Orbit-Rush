@@ -118,6 +118,10 @@ try{
 
   // Start the real game; skip the first-time tutorial and Level 1 intro.
   await page.locator('#start').click();
+  await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
+  const cutsceneCanvas=page.locator('#cutscene3d');
+  assert.equal(await cutsceneCanvas.getAttribute('data-ready'),'true','Story chapter canvas must be backed by a live Three.js WebGL renderer');
+  assert.equal(await cutsceneCanvas.evaluate(canvas=>canvas.parentElement?.classList.contains('has-3d')),true,'CSS silhouette fallback must be replaced by the actual rendered 3D scene');
   const skip=page.locator('[data-cutscene-skip]');
   if(await skip.isVisible().catch(()=>false))await skip.click();
   if(await skip.isVisible().catch(()=>false))await skip.click();
@@ -208,6 +212,14 @@ try{
   await page.locator('#magnetBtn').click();
   await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),{timeout:3000});
 
+  // All four Shadow abilities must activate in the live run and enter cooldown.
+  for(const [button,id] of [['shadowKingBtn','shadowKing'],['shadowVeilBtn','shadowVeil'],['phantomDecoyBtn','phantomDecoy'],['darkPulseBtn','darkPulse']]){
+    await page.locator('#'+button).click();
+    const powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
+    assert.equal(powerState?.[id]?.active,true,'Power '+id+' must be active after the real HUD button is pressed: '+JSON.stringify(powerState));
+    assert.equal(await page.locator('#'+button).isDisabled(),true,'Power '+id+' must disable during its active/cooldown window');
+  }
+
   await page.locator('#pauseBtn').click();
   await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
   await page.locator('#resumeBtn').click();
@@ -223,6 +235,7 @@ try{
 
   // Load each saved campaign level directly and verify its own localized intro appears.
   const levelMoods=['सुबह','दिन','दोपहर','शाम','रात','बारिश'];
+  const levelScenes=['station','market','old-city','heritage','night','rain-boss'];
   for(let level=1;level<=6;level++){
     await page.evaluate(level=>{
       const save=JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}');
@@ -236,6 +249,8 @@ try{
     await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
     const subtitle=await page.locator('[data-cutscene-subtitle]').textContent();
     assert.ok(subtitle.includes(levelMoods[level-1]),'Level '+level+' should show its correct authored mood, got: '+subtitle);
+    assert.equal(await page.locator('[data-cutscene-scene]').getAttribute('data-cutscene-scene'),levelScenes[level-1],'Level '+level+' must select its own authored 3D diorama scene');
+    assert.equal(await page.locator('#cutscene3d').getAttribute('data-ready'),'true','Level '+level+' 3D scene renderer must remain initialized');
     await page.locator('[data-cutscene-skip]').click();
     await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),{timeout:10000});
     await page.locator('#pauseBtn').click();
