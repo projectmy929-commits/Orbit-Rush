@@ -267,6 +267,7 @@ func show_story_complete(chapter: int, coin_reward: int, xp_reward: int, secret_
 	tween.parallel().tween_property(title_label, "modulate", Color.WHITE, 0.45)
 
 func show_story_claimed(chapter: int, wallet: int, xp: int, level: int, collectibles: int) -> void:
+	saved_story_chapter = maxi(saved_story_chapter, chapter)
 	mode = "story_claimed"
 	_set_menu_visibility(true, false)
 	title_label.text = "REWARDS CLAIMED!"
