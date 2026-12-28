@@ -30,7 +30,7 @@ for (const key of required) assert.ok(outfitModule.includes(key + ':') || outfit
 
 assert.ok(outfitModule.includes('makeSkullPrintTexture'), 'Arjun must have a generated white skull back print');
 assert.ok(outfitModule.includes('oversized black cotton T-shirt'), 'Arjun must have the black oversized cotton T-shirt');
-assert.ok(outfitModule.includes('baggy washed denim'), 'Arjun must have baggy washed denim jeans');
+assert.ok(outfitModule.includes('baggy washed light-blue denim'), 'Arjun must have baggy washed denim jeans');
 assert.ok(outfitModule.includes('white trainer') && outfitModule.includes('wristwatch') && outfitModule.includes('silver-neck-chain'), 'Arjun must include white sneakers, wristwatch and chain');
 assert.ok(outfitModule.includes("key === 'arjun'"), 'Arjun must use the custom streetwear build');
 const heroStart = game.indexOf('function heroModel(kind)');
