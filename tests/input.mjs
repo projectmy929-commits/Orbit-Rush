@@ -19,8 +19,9 @@ const canvas = {
 };
 
 const received = [];
+let acceptLane = true;
 const handlers = {
-  lane(value) { received.push(['lane', value]); return true; },
+  lane(value) { if (!acceptLane) return false; received.push(['lane', value]); return true; },
   jump() { received.push(['jump']); return true; },
   slide() { received.push(['slide']); return true; },
   rush() { received.push(['rush']); return true; },
@@ -64,6 +65,33 @@ windowListeners.get('keydown')({ key: 'ArrowDown', repeat: false, preventDefault
 assert.deepEqual(received.pop(), ['slide'], 'keyboard down arrow slides');
 windowListeners.get('keydown')({ key: 'p', repeat: false, preventDefault() {} });
 assert.deepEqual(received.pop(), ['pause'], 'P pauses the game');
+
+// clear() must discard queued gestures and reset timing state across restart.
+const beforeClearLaneHits = received.filter(([type]) => type === 'lane').length;
+now += 200;
+acceptLane = false;
+swipe(-40);
+input.clear();
+acceptLane = true;
+input.tick();
+assert.equal(received.filter(([type]) => type === 'lane').length, beforeClearLaneHits,
+  'clear must discard buffered lane input before the next run');
+
+const beforeResetRush = received.filter(([type]) => type === 'rush').length;
+tap();
+input.clear();
+now += 100;
+tap();
+assert.equal(received.filter(([type]) => type === 'rush').length, beforeResetRush,
+  'clear must reset double-tap history so taps cannot leak across restart');
+
+const pointerDown = canvasListeners.get('pointerdown');
+const pointerUp = canvasListeners.get('pointerup');
+pointerDown({ isPrimary: true, pointerId: 91, clientX: 100, clientY: 100 });
+input.clear();
+pointerUp({ pointerId: 91, clientX: 160, clientY: 100 });
+assert.equal(received.filter(([type]) => type === 'lane').length, beforeClearLaneHits,
+  'clear must cancel an in-progress pointer gesture');
 
 input.dispose();
 assert.equal(canvasListeners.size, 0, 'dispose removes canvas listeners');
