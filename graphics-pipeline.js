@@ -237,6 +237,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
     const wet = state.weather === 5;
     if (wet && !wasWet) state.reflectionDirty = true;
     if (!wet) state.reflectionDirty = false;
+    if (wet !== wasWet) resize();
     const color = new THREE.Color(fogColors[state.weather]);
     for (const layer of state.fogLayers) {
       layer.material.uniforms.uColor.value.copy(color);
@@ -317,7 +318,11 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
       volumetricBeams: state.beams.length,
       weather: state.weather,
       renderWidth: state.width,
-      renderHeight: state.height
+      renderHeight: state.height,
+      sceneTargetWidth: sceneTarget.width,
+      sceneTargetHeight: sceneTarget.height,
+      reflectionTargetWidth: reflectionTarget.width,
+      reflectionTargetHeight: reflectionTarget.height
     };
   }
 
