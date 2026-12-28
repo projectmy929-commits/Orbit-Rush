@@ -34,9 +34,11 @@ try{
   ]});
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'allow'});
   const page=await context.newPage();
-  const pageErrors=[],consoleErrors=[];
+  const pageErrors=[],consoleErrors=[],requestFailures=[],badResponses=[];
   page.on('pageerror',error=>pageErrors.push(error.message));
   page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
+  page.on('requestfailed',request=>requestFailures.push({url:request.url(),failure:request.failure()?.errorText||'request failed'}));
+  page.on('response',response=>{if(response.url().startsWith('http://127.0.0.1:4188/')&&response.status()>=400)badResponses.push({url:response.url(),status:response.status()});});
 
   await page.goto('http://127.0.0.1:4188/?qa=1',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
@@ -62,6 +64,8 @@ try{
   assert.ok(runtimeModels.animationSets.includes('male')&&runtimeModels.animationSets.includes('female'),'Both shared male and female animation sets must load');
   const activeKeys=runtimeModels.instances.map(item=>item.key);
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(runtimeModels.instances.some(item=>item.role===role),'Gameplay must instantiate role '+role+': '+JSON.stringify(runtimeModels.instances));
+  const bossInstance=runtimeModels.instances.find(item=>item.role==='boss-bhura');
+  assert.ok(bossInstance.scale&&Math.abs(bossInstance.scale[0]-1.296)<0.002&&Math.abs(bossInstance.scale[1]-1.2096)<0.002&&Math.abs(bossInstance.scale[2]-1.2744)<0.002,'Bhura Bhai runtime scale must honour the profile and manifest body-scale settings: '+JSON.stringify(bossInstance.scale));
   for(const instance of runtimeModels.instances){
     assert.ok(instance.jointCount>=80,'Every active character must use the full Rocketbox biped rig: '+JSON.stringify(instance));
     if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role))assert.equal(instance.key,instance.role,'Each goon/boss must use its dedicated GLB model');
@@ -262,7 +266,11 @@ try{
   await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
 
   assert.equal(pageErrors.length,0,'No uncaught page errors: '+pageErrors.join(' | '));
+  assert.equal(consoleErrors.length,0,'No browser console errors: '+consoleErrors.join(' | '));
+  assert.equal(requestFailures.length,0,'No failed browser requests: '+JSON.stringify(requestFailures));
+  assert.equal(badResponses.length,0,'No local game asset responses may fail: '+JSON.stringify(badResponses));
   console.log('Browser QA PASS: mobile viewport startup, GLB fetch, SW precache, tutorial/Level 1, full-map pause, map close/resume, Rush/Shield/Magnet timers, pause/home, graphics presets/save and offline reload.');
+  console.log('Console/resource diagnostics:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));
   console.log('GLB checks:',JSON.stringify(modelStatus));
   console.log('SW cache:',JSON.stringify(swState));
   console.log('Offline GLB reload:',JSON.stringify(offlineModels));
