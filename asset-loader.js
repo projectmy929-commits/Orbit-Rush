@@ -4,7 +4,7 @@ import { clone as cloneSkeleton } from './SkeletonUtils.js';
 import { MeshoptDecoder } from './meshopt_decoder.module.js';
 import { applyCharacterOutfit } from './character-outfits.js';
 
-export const MODEL_KEYS = ['arjun','meera','kabir','bike-rider'];
+export const MODEL_KEYS = ['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
 const originals = new Map();
 const active = new Set();
 const loader = new GLTFLoader();
