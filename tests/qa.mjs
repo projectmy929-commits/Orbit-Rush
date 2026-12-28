@@ -56,6 +56,7 @@ assert.ok(game.includes('swipeThreshold:25') && game.includes('bufferMs:150'));
 assert.ok(game.includes('laneDelayMs:150') && game.includes('doubleTapMs:300'));
 assert.ok(game.includes('12+runTime*.25') && game.includes('maxSpeed:20') && game.includes('maxSpeed:26') && game.includes('maxSpeed:30'));
 assert.ok(game.includes('speed*1.1+Math.random()*5'), 'Obstacle rows retain speed-aware spacing');
+assert.ok(game.includes('box(g,0,-.14,0,11.4,.26,42,M.road)') && game.includes('for(let q=-20;q<=20;q+=8)'), 'Road, sidewalks and lane markings must extend under the runner and camera without a foreground gap');
 assert.ok(game.includes('scoreNow()') && game.includes('doubleScoreT=10'), '10-second score boost must affect the score function');
 assert.ok(game.includes('rushN=2') && game.includes('rushCD=15') && game.includes('rushFactor=2'), 'Rush must have two charges, a 15-second recharge and 2x speed');
 assert.ok(game.includes("selected==='rush'?1.5:1"), 'Arjun must have the longer Rush duration');
@@ -145,7 +146,7 @@ for (const name of allowedModels) assert.ok(sw.includes("'" + name + "'"), 'Serv
 for (const path of ['audio-system.js','asset-loader.js','character-outfits.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js','three.module.js','icon-192.png','icon-512.png','manifest.webmanifest','models/manifest.json']) {
   assert.ok(sw.includes('./' + path), 'Not precached: ' + path);
 }
-assert.ok(sw.includes('lucknow-run-r17-real-human-variants'), 'PWA cache version must bump for expanded real-human models');
+assert.ok(sw.includes('lucknow-run-r18-full-road'), 'PWA cache version must bump for expanded real-human models');
 for (const path of ['./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md']) assert.ok(sw.includes(path), 'Offline PWA must cache: '+path);
 assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
 assert.ok(css.includes('.loadingScreen') && css.includes('#musicVolume') && css.includes('.upgradePanel'));
