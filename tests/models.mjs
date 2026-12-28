@@ -85,7 +85,7 @@ for(const gender of ['male','female']){
       targets.add(canonicalBoneName(targetName));
     }
   }
-  const requiredTargets=['bip01 pelvis','bip01 spine','bip01 l thigh','bip01 r thigh','bip01 l upperarm','bip01 r upperarm'];
+  const requiredTargets=['bip01 pelvis','bip01 spine','bip01 head','bip01 l thigh','bip01 r thigh','bip01 l upperarm','bip01 r upperarm','bip01 l hand','bip01 r hand','bip01 l finger0','bip01 r finger0'];
   for(const target of requiredTargets)assert.ok(targets.has(target),gender+': shared animation pack does not target required rig bone '+target);
   animationTargetsByGender[gender]=targets;
 }
@@ -165,10 +165,16 @@ for(const key of required){
   }
   assert.ok(skinnedPrimitiveCount>0,key+': no mesh primitive has valid skin weights');
   const boneNames=document.skins[0].joints.map(index=>document.nodes[index]?.name||'');
-  for(const bone of ['Bip01 Pelvis','Bip01 Spine','Bip01 Spine1','Bip01 Spine2','Bip01 Neck','Bip01 Head','Bip01 L Thigh','Bip01 R Thigh','Bip01 L Calf','Bip01 R Calf','Bip01 L Foot','Bip01 R Foot','Bip01 L UpperArm','Bip01 R UpperArm','Bip01 L Forearm','Bip01 R Forearm']) assert.ok(boneNames.includes(bone),key+': missing required articulated bone '+bone);
+  for(const bone of ['Bip01 Pelvis','Bip01 Spine','Bip01 Spine1','Bip01 Spine2','Bip01 Neck','Bip01 Head','Bip01 MJaw','Bip01 LEye','Bip01 REye','Bip01 L Thigh','Bip01 R Thigh','Bip01 L Calf','Bip01 R Calf','Bip01 L Foot','Bip01 R Foot','Bip01 L Toe0','Bip01 R Toe0','Bip01 L UpperArm','Bip01 R UpperArm','Bip01 L Forearm','Bip01 R Forearm','Bip01 L Hand','Bip01 R Hand','Bip01 L Finger0','Bip01 R Finger0']) assert.ok(boneNames.includes(bone),key+': missing required articulated bone '+bone);
   const matchingTargets=[...animationTargetsByGender[manifest.files.find(file=>file.key===key)?.gender||'male']].filter(name=>boneNames.some(bone=>canonicalBoneName(bone)===name));
   assert.ok(matchingTargets.length>=16,key+': shared '+(manifest.files.find(file=>file.key===key)?.gender||'male')+' animation set has too few targets in common with this rig ('+matchingTargets.length+')');
   assert.ok(document.images?.length>=5,key+': detailed character textures missing');
+  const faceMesh=document.meshes.find(mesh=>(mesh.primitives||[]).some(primitive=>(primitive.targets||[]).length>=60));
+  if(['arjun','meera','kabir'].includes(key)){
+    assert.ok(faceMesh,key+': player/story avatar must expose facial blend shapes');
+    const morphNames=faceMesh.extras?.targetNames||[];
+    for(const target of ['AK_09_EyeBlinkLeft','AK_10_EyeBlinkRight','AK_25_JawOpen','AK_44_MouthSmileLeft','AK_45_MouthSmileRight']) assert.ok(morphNames.includes(target),key+': missing facial morph target '+target);
+  }
   assert.ok((document.extensionsUsed||[]).includes('EXT_meshopt_compression'),key+': Meshopt compression missing');
   assert.ok((document.extensionsUsed||[]).includes('EXT_texture_webp'),key+': WebP texture compression missing');
   assert.ok(document.images.every(image=>Number.isInteger(image.bufferView)),key+': textures must be embedded');
