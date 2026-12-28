@@ -89,7 +89,7 @@ try{
   const swState=await page.evaluate(async()=>{
     const registration=await navigator.serviceWorker.ready;
     const cacheNames=await caches.keys();
-    const cacheName=cacheNames.find(name=>name==='lucknow-run-r17-real-human-variants');
+    const cacheName=cacheNames.find(name=>name==='lucknow-run-r18-full-road');
     if(!cacheName)return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName:null,modelKeys:[]};
     const keys=await (await caches.open(cacheName)).keys();
     return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName,modelKeys:keys.map(request=>new URL(request.url).pathname).filter(path=>path.endsWith('.glb'))};
