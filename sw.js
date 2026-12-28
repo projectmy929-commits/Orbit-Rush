@@ -5,7 +5,7 @@ const CORE_FILES=[
  './audio-system.js','./asset-loader.js','./player.js','./enemy.js','./map.js','./ui.js','./save.js','./object-pool.js','./GLTFLoader.js',
  './BufferGeometryUtils.js','./SkeletonUtils.js',
  './manifest.webmanifest','./sw.js','./lucknow-run-icon.svg',
- './icon-192.png','./icon-512.png','./meshopt_decoder.module.js','./models/manifest.json','./models/README.md',
+ './icon-192.png','./icon-512.png','./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/manifest.json','./models/README.md',
  './models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb',
  './models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md',
  './README.md','./ASSET-CREDITS.md','./OFFLINE-TEST.md'
