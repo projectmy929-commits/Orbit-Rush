@@ -32,3 +32,16 @@ export function canClearObstacle({
   if (kind === 'slide') return slideActive;
   return false;
 }
+
+export function overlapsRunnerSwept({
+  obstacleX = 0, previousObstacleZ, obstacleZ = 0, playerX = 0, playerZ = 4.2,
+  bounds, playerHalfWidth = 0.42, playerHalfDepth = 0.32
+}) {
+  if (!bounds) return false;
+  const halfWidth = bounds.halfWidth + playerHalfWidth;
+  const halfDepth = bounds.halfDepth + playerHalfDepth;
+  const previousZ = Number.isFinite(previousObstacleZ) ? previousObstacleZ : obstacleZ;
+  return Math.abs(obstacleX - playerX) <= halfWidth &&
+    Math.min(previousZ, obstacleZ) <= playerZ + halfDepth &&
+    Math.max(previousZ, obstacleZ) >= playerZ - halfDepth;
+}
