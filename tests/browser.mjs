@@ -34,10 +34,16 @@ try{
   ]});
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'allow'});
   const page=await context.newPage();
-  const pageErrors=[],consoleErrors=[],requestFailures=[],badResponses=[];
+  const pageErrors=[],consoleErrors=[],requestFailures=[],abortedRequests=[],badResponses=[];
   page.on('pageerror',error=>pageErrors.push(error.message));
   page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
-  page.on('requestfailed',request=>requestFailures.push({url:request.url(),failure:request.failure()?.errorText||'request failed'}));
+  page.on('requestfailed',request=>{
+    const failure=request.failure()?.errorText||'request failed';
+    const item={url:request.url(),failure};
+    // A page reload intentionally cancels requests from the previous document. Treat those separately from genuine network failures.
+    if(failure==='net::ERR_ABORTED')abortedRequests.push(item);
+    else requestFailures.push(item);
+  });
   page.on('response',response=>{if(response.url().startsWith('http://127.0.0.1:4188/')&&response.status()>=400)badResponses.push({url:response.url(),status:response.status()});});
 
   await page.goto('http://127.0.0.1:4188/?qa=1',{waitUntil:'domcontentloaded'});
@@ -560,7 +566,7 @@ try{
   assert.equal(requestFailures.length,0,'No failed browser requests: '+JSON.stringify(requestFailures));
   assert.equal(badResponses.length,0,'No local game asset responses may fail: '+JSON.stringify(badResponses));
   console.log('Browser QA PASS: mobile viewport startup, GLB fetch, SW precache, tutorial/Level 1, full-map pause, map close/resume, Rush/Shield/Magnet timers, pause/home, graphics presets/save and offline reload.');
-  console.log('Console/resource diagnostics:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));
+  console.log('Console/resource diagnostics:',JSON.stringify({pageErrors,consoleErrors,requestFailures,abortedRequests,badResponses}));
   console.log('GLB checks:',JSON.stringify(modelStatus));
   console.log('Live skin binding checks:',JSON.stringify(runtimeModels.instances.map(item=>({role:item.role,key:item.key,skinBinding:item.skinBinding}))));
   console.log('SW cache:',JSON.stringify(swState));
