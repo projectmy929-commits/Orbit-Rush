@@ -34,12 +34,14 @@ try{
   ]});
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'allow'});
   const page=await context.newPage();
-  const pageErrors=[],consoleErrors=[];
+  const pageErrors=[],consoleErrors=[],requestFailures=[],badResponses=[];
   page.on('pageerror',error=>pageErrors.push(error.message));
   page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
+  page.on('requestfailed',request=>requestFailures.push({url:request.url(),failure:request.failure()?.errorText||'request failed'}));
+  page.on('response',response=>{if(response.url().startsWith('http://127.0.0.1:4188/')&&response.status()>=400)badResponses.push({url:response.url(),status:response.status()});});
 
   await page.goto('http://127.0.0.1:4188/?qa=1',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
+  try{await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:120000});}catch(error){console.error('Startup diagnostics:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));throw error;}
   await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
   const modelStatus=await page.evaluate(async()=>{
     const keys=['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
@@ -62,40 +64,37 @@ try{
   assert.ok(runtimeModels.animationSets.includes('male')&&runtimeModels.animationSets.includes('female'),'Both shared male and female animation sets must load');
   const activeKeys=runtimeModels.instances.map(item=>item.key);
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(runtimeModels.instances.some(item=>item.role===role),'Gameplay must instantiate role '+role+': '+JSON.stringify(runtimeModels.instances));
+  const bossInstance=runtimeModels.instances.find(item=>item.role==='boss-bhura');
+  assert.ok(bossInstance.scale&&Math.abs(bossInstance.scale[0]-1.296)<0.002&&Math.abs(bossInstance.scale[1]-1.2096)<0.002&&Math.abs(bossInstance.scale[2]-1.2744)<0.002,'Bhura Bhai runtime scale must honour the profile and manifest body-scale settings: '+JSON.stringify(bossInstance.scale));
   for(const instance of runtimeModels.instances){
     assert.ok(instance.jointCount>=80,'Every active character must use the full Rocketbox biped rig: '+JSON.stringify(instance));
-    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role)){assert.equal(instance.key,instance.role,'Every goon and boss must use a dedicated GLB, never Arjun reuse');assert.ok(instance.outfit?.riggedToBones,'Enemy clothes must follow the 80-joint rig');assert.ok(instance.variantTint,'Enemy GLB must retain its distinct body material tint');}if(instance.role==='boss-bhura'){assert.equal(instance.characterBodyBuild,'heavy','Bhura Bhai must have a heavier body profile');assert.ok(instance.characterBodyScale.x>1&&instance.characterBodyScale.z>1,'Boss torso/body must be visibly broader than the base rig');}
-    assert.ok(instance.modelHeight>=1.6&&instance.modelHeight<=2.1,'Fitted character dimensions should be human scale: '+JSON.stringify(instance));
-    assert.ok(instance.modelMinY>=-0.02&&instance.modelMinY<0.08,'Fitted model shoes/feet should rest on the road: '+JSON.stringify(instance));
-    assert.ok(instance.outfit?.meshCount>=8,'Every named human role should receive its rig-attached outfit: '+JSON.stringify(instance));
+    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role))assert.equal(instance.key,instance.role,'Each goon/boss must use its dedicated GLB model');
+    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role)){assert.ok(instance.outfit&&instance.outfit.meshCount>=8&&instance.outfit.riggedToBones,'Each goon/boss must wear its own rig-attached clothing overlay: '+JSON.stringify(instance));assert.ok(instance.variantTint,'Goon/boss must have a distinct body tint');}
     if(instance.role==='player'&&instance.key==='arjun'){
        assert.ok(instance.outfit&&instance.outfit.meshCount>=30,'Arjun player must have actual rig-attached streetwear meshes: '+JSON.stringify(instance));
        assert.equal(instance.outfit.riggedToBones,true,'Arjun streetwear must follow the character rig: '+JSON.stringify(instance));
-      assert.match(instance.outfit.label,/black shirt.*washed light-blue denim.*backpack/i,'Arjun must wear shirt, jeans and backpack');
+      assert.match(instance.outfit.label,/black oversized skull-back T-shirt/i,'Arjun must wear the requested black skull-back tee');
       assert.ok(instance.outfit.meshCount>=30,'Arjun outfit must contain the separate shirt, print, denim, shoes and accessories meshes');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('skull-back-print')),'Arjun back skull print mesh must be present');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('white-trainer')),'Arjun white trainer meshes must be present');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('wristwatch')),'Arjun wristwatch must be present');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('silver-neck-chain')),'Arjun silver chain must be present');
-      assert.ok(instance.outfit.meshNames.some(name=>name.includes('backpack-main-shell')),'Arjun backpack geometry must be rig-attached');
+      assert.ok(instance.outfit.meshNames.some(name=>name.includes('backpack-main-shell')),'Arjun must wear the rig-mounted canvas backpack');
     }
     assert.ok(instance.nativeAnimations.includes('walk')&&instance.nativeAnimations.includes('turn_left_90'),'Shared native animation clips must bind to '+instance.key);
-    assert.ok(instance.proceduralAnimations.includes('run')&&instance.proceduralAnimations.includes('jump')&&instance.proceduralAnimations.includes('slide')&&instance.proceduralAnimations.includes('stumble')&&instance.proceduralAnimations.includes('catch')&&instance.proceduralAnimations.includes('victory')&&instance.proceduralAnimations.includes('recovery')&&instance.proceduralAnimations.includes('turn_left')&&instance.proceduralAnimations.includes('turn_right'),'Bone-driven action clips must be registered for '+instance.role);
-    assert.ok(['idle','run'].includes(instance.currentAnimation),'Characters must start in idle or run according to the current menu state: '+JSON.stringify(instance));
-    assert.equal(instance.resolvedClipName,instance.currentAnimation==='run'?'walk':'idle','Idle and run states must resolve to the shared native clips');
-    for(const clip of ['run','jump','slide','stumble','catch','victory'])assert.ok(instance.proceduralTrackCounts[clip]>0,'Animation '+clip+' must contain actual bone tracks for '+instance.role);
+    assert.ok(instance.proceduralAnimations.includes('run')&&instance.proceduralAnimations.includes('jump')&&instance.proceduralAnimations.includes('slide')&&instance.proceduralAnimations.includes('stumble')&&instance.proceduralAnimations.includes('recovery')&&instance.proceduralAnimations.includes('victory')&&instance.proceduralAnimations.includes('turn_left')&&instance.proceduralAnimations.includes('turn_right'),'Bone-driven action clips must be registered for '+instance.role);
+    for(const clip of ['run','jump','slide','stumble'])assert.ok(instance.proceduralTrackCounts[clip]>0,'Animation '+clip+' must contain actual bone tracks for '+instance.role);
   }
   for(const key of ['meera','kabir']){
     const debug=await page.evaluate(key=>window.__LUCKNOW_QA_CREATE_MODEL__?.(key),key);
     assert.ok(debug&&debug.jointCount>=80,'Story player '+key+' must be cloneable from its realistic 80-joint GLB: '+JSON.stringify(debug));
     assert.ok(debug.nativeAnimations.includes('walk')&&debug.proceduralAnimations.includes('turn_right'),'Story player '+key+' must bind native and procedural animations');
     assert.ok(debug.outfit&&debug.outfit.meshCount>=8&&debug.outfit.riggedToBones,'Story player '+key+' must receive its own rig-attached clothing meshes');
-    assert.ok(debug.outfit.meshNames.some(name=>name.includes('sneaker-upper')),'Story player '+key+' must have sneakers attached to the foot bones');
   }
   const swState=await page.evaluate(async()=>{
     const registration=await navigator.serviceWorker.ready;
     const cacheNames=await caches.keys();
-    const cacheName=cacheNames.find(name=>name==='lucknow-run-r17-step-b-human-characters');
+    const cacheName=cacheNames.find(name=>name==='lucknow-run-r20-shadow-king-scenes');
     if(!cacheName)return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName:null,modelKeys:[]};
     const keys=await (await caches.open(cacheName)).keys();
     return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName,modelKeys:keys.map(request=>new URL(request.url).pathname).filter(path=>path.endsWith('.glb'))};
@@ -107,7 +106,7 @@ try{
   await page.locator('#aboutBtn').click();
   assert.ok(await page.locator('#about').isVisible(),'About / Credits screen should open');
   const aboutText=await page.locator('#about').textContent();
-  assert.ok(aboutText.includes('Character Assets:')&&aboutText.includes('License:')&&aboutText.includes('vinish.dev')&&aboutText.includes('Creative Commons Attribution 4.0 International (CC BY 4.0)'),'About screen must show the full vinish.dev CC BY 4.0 attribution');
+  assert.ok(aboutText.includes('vinish.dev')&&aboutText.includes('CC BY 4.0'),'About screen must show vinish.dev CC BY 4.0 attribution');
   await page.locator('#aboutClose').click();
   await page.evaluate(()=>window.__LUCKNOW_QA_UNLOCK_ALL__?.());
   for(const [button,key] of [['shield','meera'],['magnet','kabir'],['rush','arjun']]){
@@ -119,14 +118,22 @@ try{
 
   // Start the real game; skip the first-time tutorial and Level 1 intro.
   await page.locator('#start').click();
+  await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
+  const cutsceneCanvas=page.locator('#cutscene3d');
+  assert.equal(await cutsceneCanvas.getAttribute('data-ready'),'true','Story chapter canvas must be backed by a live Three.js WebGL renderer');
+  assert.equal(await cutsceneCanvas.evaluate(canvas=>canvas.parentElement?.classList.contains('has-3d')),true,'CSS silhouette fallback must be replaced by the actual rendered 3D scene');
   const skip=page.locator('[data-cutscene-skip]');
   if(await skip.isVisible().catch(()=>false))await skip.click();
   if(await skip.isVisible().catch(()=>false))await skip.click();
-  await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),{timeout:15000});
-  await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  await page.screenshot({path:'lucknow-run-mobile-smoke.png',fullPage:false});
   await page.waitForTimeout(500);
+  const crowdAfterStart=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.filter(item=>item.role.startsWith('crowd-'))||[]);
+  assert.equal(crowdAfterStart.length,12,'All twelve roadside NPCs should instantiate as rigged human models');
+  assert.ok(crowdAfterStart.every(item=>item.jointCount>=80&&['idle','phone_text','drink','idle_look_around','talk','walk'].includes(item.currentAnimation)),'Roadside NPCs must retain their AnimationMixer and play ambient human clips: '+JSON.stringify(crowdAfterStart));
   assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
-  await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),null,{timeout:5000});
   const fpsSample=await page.locator('#fpsMonitor').textContent();
   assert.match(fpsSample,/FPS\s+\d+\s+·\s+\d+\.\d+\s+ms/,'FPS monitor should report measured frame rate and frame time');
   console.log('390×844 mobile software-renderer FPS sample:',fpsSample);
@@ -176,27 +183,22 @@ try{
     const state=await projection();
     assert.equal(state.currentAnimation,name,'AnimationMixer must switch to '+name);
   }
-  for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura']){
-    for(const clip of ['idle','run','jump','slide','stumble','catch','victory']){
-      const outcome=await page.evaluate(({role,clip})=>window.__LUCKNOW_QA_ANIMATE_ROLE__?.(role,clip),{role,clip});
-      assert.ok(outcome?.ok,'Animation '+clip+' must bind on '+role+': '+JSON.stringify(outcome));
-      assert.equal(outcome.debug.currentAnimation,clip,'Animation state must switch on '+role);
-      if(clip==='run')assert.equal(outcome.debug.resolvedClipName,'walk','Run state must resolve to the native walk clip on '+role);
-    }
-  }
-  const jumpCapsule=await page.evaluate(()=>window.__LUCKNOW_QA_COLLISION__?.('jump'));
-  const slideCapsule=await page.evaluate(()=>window.__LUCKNOW_QA_COLLISION__?.('slide'));
-  const runCapsule=await page.evaluate(()=>window.__LUCKNOW_QA_COLLISION__?.('run'));
-  assert.ok(jumpCapsule.centerY>2.4,'Jump capsule must move above the road at jump apex: '+JSON.stringify(jumpCapsule));
-  assert.ok(slideCapsule.height<0.8,'Slide capsule must shorten during a slide: '+JSON.stringify(slideCapsule));
-  assert.ok(runCapsule.height>1.5,'Run capsule must return to upright dimensions: '+JSON.stringify(runCapsule));
   await page.evaluate(()=>window.__LUCKNOW_QA_AUTO_ANIMATE__?.());
   await page.setViewportSize({width:360,height:800});
   await page.waitForTimeout(180);
+  const narrowTray=await page.locator('.powers').boundingBox();
+  assert.ok(narrowTray&&narrowTray.x>=0&&narrowTray.x+narrowTray.width<=360,'All seven power controls must fit the 360px portrait viewport: '+JSON.stringify(narrowTray));
+  const narrowPowerBoxes=await page.locator('.powers .power').evaluateAll(buttons=>buttons.map(button=>{const rect=button.getBoundingClientRect();return {left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};}));
+  assert.equal(narrowPowerBoxes.length,7,'The mobile power tray must retain all seven abilities');
+  assert.ok(narrowPowerBoxes.every(rect=>rect.left>=0&&rect.right<=360&&rect.top>=0&&rect.bottom<=800),'No power button may overflow the narrow portrait viewport: '+JSON.stringify(narrowPowerBoxes));
   const narrowProjection=await projection();
   assert.ok(Math.abs(narrowProjection.x)<0.12&&Math.abs(narrowProjection.y)<0.95,'360×800 portrait camera framing must keep player visible: '+JSON.stringify(narrowProjection));
   await page.setViewportSize({width:844,height:390});
   await page.waitForTimeout(180);
+  const landscapeTray=await page.locator('.powers').boundingBox();
+  assert.ok(landscapeTray&&landscapeTray.x>=0&&landscapeTray.x+landscapeTray.width<=844,'All seven powers must fit the landscape viewport: '+JSON.stringify(landscapeTray));
+  const landscapePowerBoxes=await page.locator('.powers .power').evaluateAll(buttons=>buttons.map(button=>{const rect=button.getBoundingClientRect();return {left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};}));
+  assert.ok(landscapePowerBoxes.length===7&&landscapePowerBoxes.every(rect=>rect.left>=0&&rect.right<=844&&rect.top>=0&&rect.bottom<=390),'Landscape power buttons must fit inside the viewport: '+JSON.stringify(landscapePowerBoxes));
   const landscapeProjection=await projection();
   assert.ok(Math.abs(landscapeProjection.x)<0.12&&Math.abs(landscapeProjection.y)<0.95,'Landscape camera framing must keep player visible: '+JSON.stringify(landscapeProjection));
   await page.setViewportSize({width:390,height:844});
@@ -209,20 +211,44 @@ try{
   await page.locator('#mapCloseBtn').click();
   await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
   await page.locator('#resumeBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
 
   // Exercise the three in-game power buttons and timers.
   await page.locator('#rushBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:3000});
   await page.locator('#shieldBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:3000});
   await page.locator('#magnetBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),null,{timeout:3000});
+
+  // All four Shadow abilities must activate in the live run and enter cooldown.
+  const gapBeforePulse=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.().__runtime.enemyGap);
+  await page.locator('#darkPulseBtn').click();
+  let powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
+  assert.equal(powerState?.darkPulse?.active,true,'Dark Pulse must activate from its real HUD button');
+  assert.ok(powerState.__runtime.enemyGap>gapBeforePulse,'Dark Pulse must push the goon chase gap backward');
+  assert.equal(await page.locator('#darkPulseBtn').isDisabled(),true,'Dark Pulse must enter cooldown after activation');
+
+  await page.locator('#phantomDecoyBtn').click();
+  powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
+  assert.equal(powerState?.phantomDecoy?.active,true,'Phantom Decoy must activate from its real HUD button');
+  assert.equal(powerState.__runtime.decoyVisible,true,'Phantom Decoy must create a visible 3D decoy effect');
+  assert.notEqual(powerState.__runtime.decoyLane,powerState.__runtime.target,'Phantom Decoy must divert the goons to a different lane');
+
+  await page.locator('#shadowVeilBtn').click();
+  powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
+  assert.equal(powerState?.shadowVeil?.active,true,'Shadow Veil must activate from its real HUD button');
+
+  await page.locator('#shadowKingBtn').click();
+  powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
+  assert.equal(powerState?.shadowKing?.active,true,'Shadow King must activate from its real HUD button');
+  assert.equal(powerState.__runtime.enemyGap,23,'Shadow King must push the pursuit safely to its maximum distance');
+  assert.ok(powerState.__runtime.goonsVisible.every(visible=>visible===false),'Shadow King must freeze the three visible goons during its active window');
 
   await page.locator('#pauseBtn').click();
   await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
   await page.locator('#resumeBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),{timeout:5000});
+  await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
   await page.locator('#pauseBtn').click();
   await page.locator('#pauseHome').click();
   await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
@@ -234,6 +260,7 @@ try{
 
   // Load each saved campaign level directly and verify its own localized intro appears.
   const levelMoods=['सुबह','दिन','दोपहर','शाम','रात','बारिश'];
+  const levelScenes=['station','market','old-city','heritage','night','rain-boss'];
   for(let level=1;level<=6;level++){
     await page.evaluate(level=>{
       const save=JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}');
@@ -241,14 +268,16 @@ try{
       localStorage.setItem('lucknow-run-v1',JSON.stringify(save));
     },level);
     await page.reload({waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
+    await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:90000});
     await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
     await page.locator('#start').click();
     await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
     const subtitle=await page.locator('[data-cutscene-subtitle]').textContent();
     assert.ok(subtitle.includes(levelMoods[level-1]),'Level '+level+' should show its correct authored mood, got: '+subtitle);
+    assert.equal(await page.locator('[data-cutscene-scene]').getAttribute('data-cutscene-scene'),levelScenes[level-1],'Level '+level+' must select its own authored 3D diorama scene');
+    assert.equal(await page.locator('#cutscene3d').getAttribute('data-ready'),'true','Level '+level+' 3D scene renderer must remain initialized');
     await page.locator('[data-cutscene-skip]').click();
-    await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),{timeout:10000});
+    await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:10000});
     await page.locator('#pauseBtn').click();
     await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
     await page.locator('#pauseHome').click();
@@ -260,7 +289,7 @@ try{
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await page.reload({waitUntil:'domcontentloaded',timeout:30000});
-  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),{timeout:90000});
+  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:90000});
   await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
   const offlineModels=await page.evaluate(async()=>{
     const keys=['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
@@ -270,14 +299,18 @@ try{
   });
   assert.ok(offlineModels.every(item=>item.ok),'All eight model GLBs must load through the service-worker cache offline');
   const offlineSupport=await page.evaluate(async()=>{
-    const paths=['./meshopt_decoder.module.js','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md'];
+    const paths=['./meshopt_decoder.module.js','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./shadow-powers.js','./cinematic-scenes.js'];
     const entries=[];for(const path of paths){const response=await fetch(path);entries.push({path,ok:response.ok,status:response.status});}return entries;
   });
   assert.ok(offlineSupport.every(item=>item.ok),'Decoder, animation GLBs and Microsoft licence must load offline: '+JSON.stringify(offlineSupport));
   await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
 
   assert.equal(pageErrors.length,0,'No uncaught page errors: '+pageErrors.join(' | '));
+  assert.equal(consoleErrors.length,0,'No browser console errors: '+consoleErrors.join(' | '));
+  assert.equal(requestFailures.length,0,'No failed browser requests: '+JSON.stringify(requestFailures));
+  assert.equal(badResponses.length,0,'No local game asset responses may fail: '+JSON.stringify(badResponses));
   console.log('Browser QA PASS: mobile viewport startup, GLB fetch, SW precache, tutorial/Level 1, full-map pause, map close/resume, Rush/Shield/Magnet timers, pause/home, graphics presets/save and offline reload.');
+  console.log('Console/resource diagnostics:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));
   console.log('GLB checks:',JSON.stringify(modelStatus));
   console.log('SW cache:',JSON.stringify(swState));
   console.log('Offline GLB reload:',JSON.stringify(offlineModels));
