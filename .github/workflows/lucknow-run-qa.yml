@@ -23,6 +23,8 @@ jobs:
         run: |
           node --check game.js
           node --check graphics-pipeline.js
+          node --check environment-textures.js
+          node --check tests/browser.mjs
           node --check retry-logic.js
           node --check collision.js
           node --check shadow-powers.js
