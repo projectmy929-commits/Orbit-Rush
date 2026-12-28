@@ -35,11 +35,11 @@ Each character includes two skins/meshes, two or three PBR materials and embedde
 - Native shared clips: idle, idle_breathe, idle_look_around, yawn, walk, stroll, walk_start, walk_stop, turn_left_90, turn_right_90, sit_down_chair, sit_chair_idle, stand_up_chair, sit_down_table, sit_table_idle, stand_up_table, talk, listen, wave, phone_talk, phone_text, drink, newspaper, knock_door and work_table.
 - Game mappings: native `idle`, `walk` (used as an accelerated run gait), and native left/right turns; procedural jump, slide, stumble, fall, catch and recovery.
 
-The source pack does not include a clip named `run` or `jump`. The game therefore accelerates the native walk cycle for running and creates a rig-aware procedural jump/slide/stumble/catch/recovery. These are not described as motion-captured run/jump clips.
+The source pack contains 25 native clips per gender, including idle, walk and turn clips. The runtime maps native `walk` to the `run` state at 1.32× and removes horizontal pelvis root travel to keep the player in place on the runner track. Jump, slide, stumble, fall, catch, recovery and victory are procedural bone animations; they are not described as motion-captured clips.
 
 ## Outfit and likeness limitations
 
-The models are realistic rigged humans, but they are not a custom likeness generated from the uploaded photograph and do not exactly match every requested outfit. Arjun is a casual Rocketbox male and is not yet wearing the exact dark-green sweatshirt/black-pants reference outfit. Meera is a Rocketbox female adult with her source outfit, not a custom Indian kurta. Kabir and the goons retain their distinct original human models/outfits, not bespoke jacket/cargo costumes. Bhura Bhai uses a dark Security character source outfit, not a custom black kurta. No global tint is applied to skin or hair.
+The eight source GLBs are distinct adult human avatars, each with an 80-joint Biped skeleton, two skinned meshes, PBR materials and embedded WebP textures. Runtime garment overlays now add the requested hero and enemy wardrobe details: Arjun's black shirt, washed jeans, white sneakers and backpack; Meera's kurta, denim jeans and sneakers; Kabir's jacket, cargo trousers and sneakers; individual goon outfits; and Bhura Bhai's black long kurta with a larger body scale. These are rig-attached procedural garments rather than photogrammetry or exact likenesses. No global tint is applied to the head/face materials.
 
 ## Previous sample pack
 
