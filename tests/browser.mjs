@@ -152,10 +152,16 @@ try{
   assert.ok(graphicsInitial.fogEnabled&&graphicsInitial.fogLayers>=3&&graphicsInitial.volumetricBeams>=12,'Atmospheric fog layers and streetlight scattering beams must be active: '+JSON.stringify(graphicsInitial));
   assert.ok(graphicsInitial.postFrames>0,'The game must render through the post-processing pipeline: '+JSON.stringify(graphicsInitial));
   const rainyGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
-  await page.waitForTimeout(240);
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>0,null,{timeout:5000});
   const wetGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
   assert.ok(rainyGraphics?.reflectionEnabled&&wetGraphics?.rainVisible&&wetGraphics?.wetRoad,'Rain must enable rain particles and wet PBR road response: '+JSON.stringify(wetGraphics));
-  assert.ok(wetGraphics.reflectionFrames>0,'Rainy puddles must render at least one planar reflection update: '+JSON.stringify(wetGraphics));
+  assert.ok(wetGraphics.reflectionFrames>0&&!wetGraphics.reflectionPending,'Rain transition must immediately complete a first planar reflection refresh: '+JSON.stringify(wetGraphics));
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
+  const dryGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
+  assert.equal(dryGraphics.weather,0,'Weather reset must restore the dry state');
+  const previousReflectionFrames=dryGraphics.reflectionFrames;
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
+  await page.waitForFunction(previous=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>previous,previousReflectionFrames,{timeout:5000});
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
 
   // The player must remain inside the portrait camera frustum in all three lanes.
