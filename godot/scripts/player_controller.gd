@@ -10,8 +10,7 @@ const LANE_RESPONSE := 13.0
 const JUMP_SPEED := 8.2
 const GRAVITY := 22.0
 
-# Assign a licensed, rigged GLB scene here when one is added to the project.
-# The procedural runner remains the safe fallback when this export is empty.
+# Optional external override. Bundled Rocketbox GLBs are the native default when this is empty.
 @export var character_model: PackedScene
 @export var run_animation_names: PackedStringArray = PackedStringArray(["run", "Run", "walk", "Walk"])
 @export var jump_animation_names: PackedStringArray = PackedStringArray(["jump", "Jump"])
@@ -26,6 +25,13 @@ var jump_time := 0.0
 var swipe_origin := Vector2.ZERO
 var swipe_tracking := false
 var visual_root: Node3D
+var procedural_visual_root: Node3D
+var rig_manager: RunnerCharacterRig
+var rig_load_error := ""
+var lane_turn_time := 0.0
+var lane_turn_animation := "turn_left"
+var landing_animation_time := 0.0
+var run_speed := 10.5
 var left_leg: Node3D
 var right_leg: Node3D
 var left_arm: Node3D
@@ -67,19 +73,28 @@ func _build_character() -> void:
 
 	if character_model != null:
 		var model_instance := character_model.instantiate()
-		model_instance.name = "ImportedCharacterGLB"
+		model_instance.name = "ImportedCharacterOverride"
 		visual_root.add_child(model_instance)
 		animation_player = _find_animation_player(model_instance)
 		_play_model_animation(run_animation_names)
 		return
 
+	rig_manager = RunnerCharacterRig.new()
+	rig_manager.name = "CharacterRigManager"
+	add_child(rig_manager)
+	if rig_manager.configure(visual_root, selected_skin, cloth_quality):
+		return
+	rig_load_error = "; ".join(rig_manager.rig_errors)
 	_build_procedural_character()
 
 func _build_procedural_character() -> void:
-	_add_capsule(visual_root, Vector3(0, 1.08, 0), Vector3(0.48, 0.82, 0.32), Color(0.10, 0.13, 0.16))
-	_add_sphere(visual_root, Vector3(0, 1.82, 0), 0.23, Color(0.72, 0.48, 0.34))
+	procedural_visual_root = Node3D.new()
+	procedural_visual_root.name = "ProceduralFallbackVisual"
+	visual_root.add_child(procedural_visual_root)
+	_add_capsule(procedural_visual_root, Vector3(0, 1.08, 0), Vector3(0.48, 0.82, 0.32), Color(0.10, 0.13, 0.16))
+	_add_sphere(procedural_visual_root, Vector3(0, 1.82, 0), 0.23, Color(0.72, 0.48, 0.34))
 	outfit_material = _material(Color(0.12, 0.34, 0.48))
-	_add_box(visual_root, Vector3(0, 1.02, 0.22), Vector3(0.52, 0.72, 0.08), outfit_material)
+	_add_box(procedural_visual_root, Vector3(0, 1.02, 0.22), Vector3(0.52, 0.72, 0.08), outfit_material)
 	left_leg = _make_limb(Vector3(-0.16, 0.72, 0), Color(0.18, 0.24, 0.31))
 	right_leg = _make_limb(Vector3(0.16, 0.72, 0), Color(0.18, 0.24, 0.31))
 	left_arm = _make_limb(Vector3(-0.34, 1.32, 0), Color(0.10, 0.13, 0.16), true)
@@ -108,7 +123,7 @@ func _build_cloth_secondary_motion() -> void:
 	var parent: Node3D = Node3D.new()
 	parent.name = "DynamicFabricAnchor"
 	parent.position = Vector3(0.0, 1.40, -0.20)
-	visual_root.add_child(parent)
+	procedural_visual_root.add_child(parent)
 	for index in range(3):
 		var pivot := Node3D.new()
 		pivot.name = "FabricSpringSegment_%d" % index
@@ -131,6 +146,8 @@ func _build_cloth_secondary_motion() -> void:
 
 func set_graphics_quality(preset: String) -> void:
 	cloth_quality = preset if preset in ["low", "medium", "high"] else "medium"
+	if is_instance_valid(rig_manager):
+		rig_manager.set_quality(cloth_quality)
 
 func _update_cloth_secondary_motion(delta: float, lateral_velocity: float, grounded: bool, just_landed: bool) -> void:
 	if cloth_pivots.is_empty():
@@ -162,6 +179,14 @@ func get_cloth_diagnostics() -> Dictionary:
 	var maximum_angle := 0.0
 	for angle in cloth_angles:
 		maximum_angle = maxf(maximum_angle, absf(angle))
+	if is_instance_valid(rig_manager) and rig_manager.is_rigged():
+		var rig_diagnostics: Dictionary = rig_manager.get_diagnostics()
+		return {
+			"panelCount": rig_diagnostics.get("clothPanelCount", 0),
+			"activeSegments": 2 if cloth_quality == "low" else rig_diagnostics.get("clothPanelCount", 0),
+			"quality": cloth_quality,
+			"maxAngle": rig_diagnostics.get("maxClothAngle", 0.0)
+		}
 	return {
 		"panelCount": cloth_pivots.size(),
 		"activeSegments": 2 if cloth_quality == "low" else cloth_pivots.size(),
@@ -191,6 +216,28 @@ func set_skin(character_id: String) -> void:
 	if character_id not in ["arjun", "meera", "kabir", "neon", "storm", "monsoon"]:
 		return
 	selected_skin = character_id
+	if is_instance_valid(rig_manager) and character_model == null:
+		var rig_key := character_id if character_id in ["arjun", "meera", "kabir"] else (rig_manager.selected_character if rig_manager.selected_character in ["arjun", "meera", "kabir"] else "arjun")
+		if rig_manager.select_character(visual_root, rig_key):
+			if is_instance_valid(procedural_visual_root):
+				procedural_visual_root.queue_free()
+				procedural_visual_root = null
+			left_leg = null
+			right_leg = null
+			left_arm = null
+			right_arm = null
+			rig_manager.set_quality(cloth_quality)
+			rig_manager.set_animation("run")
+		else:
+			rig_load_error = "; ".join(rig_manager.rig_errors)
+		if is_instance_valid(cloth_material):
+			match selected_skin:
+				"meera": rig_manager.set_cloth_tint(Color(0.12, 0.40, 0.39))
+				"kabir": rig_manager.set_cloth_tint(Color(0.20, 0.24, 0.31))
+				"neon": rig_manager.set_cloth_tint(Color(0.05, 0.92, 0.78))
+				"storm": rig_manager.set_cloth_tint(Color(0.32, 0.38, 0.72))
+				"monsoon": rig_manager.set_cloth_tint(Color(0.10, 0.48, 0.30))
+				_: rig_manager.set_cloth_tint(Color(0.10, 0.20, 0.25))
 	if is_instance_valid(cloth_material):
 		match selected_skin:
 			"meera": cloth_material.albedo_color = Color(0.12, 0.40, 0.39)
@@ -216,7 +263,7 @@ func set_ability(ability_id: String) -> void:
 func _make_limb(origin: Vector3, tint: Color, arm := false) -> Node3D:
 	var pivot := Node3D.new()
 	pivot.position = origin
-	visual_root.add_child(pivot)
+	procedural_visual_root.add_child(pivot)
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.105 if arm else 0.13
 	mesh.height = 0.66 if arm else 0.78
@@ -269,6 +316,8 @@ func set_active(value: bool) -> void:
 
 func reset_runner() -> void:
 	lane_index = 1
+	lane_turn_time = 0.0
+	landing_animation_time = 0.0
 	position = Vector3.ZERO
 	velocity = Vector3.ZERO
 	slide_time = 0.0
@@ -279,7 +328,10 @@ func reset_runner() -> void:
 	collision_node.position.y = 0.9
 	visual_root.scale = Vector3.ONE
 	current_model_animation = ""
-	_play_model_animation(run_animation_names)
+	if is_instance_valid(rig_manager) and rig_manager.is_rigged():
+		rig_manager.set_animation("run")
+	else:
+		_play_model_animation(run_animation_names)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not active or not alive:
@@ -307,13 +359,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_DOWN: slide()
 
 func change_lane(direction: int) -> void:
+	var previous_lane := lane_index
 	lane_index = clampi(lane_index + direction, 0, 2)
+	if lane_index != previous_lane:
+		lane_turn_time = 0.22
+		lane_turn_animation = "turn_left" if direction < 0 else "turn_right"
+		if is_instance_valid(rig_manager) and rig_manager.is_rigged():
+			rig_manager.set_animation(lane_turn_animation)
 
 func jump() -> void:
 	if is_on_floor() and slide_time <= 0.0:
 		velocity.y = JUMP_SPEED + (1.8 if equipped_ability == "high_jump" else 0.0)
 		jump_time = 0.52 if equipped_ability == "high_jump" else 0.42
-		_play_model_animation(jump_animation_names)
+		if is_instance_valid(rig_manager) and rig_manager.is_rigged():
+			rig_manager.set_animation("jump")
+		else:
+			_play_model_animation(jump_animation_names)
 		jump_started.emit()
 
 func slide() -> void:
@@ -322,7 +383,10 @@ func slide() -> void:
 		capsule_shape.height = 0.92
 		collision_node.position.y = 0.46
 		visual_root.scale.y = 0.62
-		_play_model_animation(slide_animation_names)
+		if is_instance_valid(rig_manager) and rig_manager.is_rigged():
+			rig_manager.set_animation("slide")
+		else:
+			_play_model_animation(slide_animation_names)
 		slide_started.emit()
 
 func can_clear_obstacle(kind: String) -> bool:
@@ -335,6 +399,8 @@ func can_clear_obstacle(kind: String) -> bool:
 func crash() -> void:
 	if not alive:
 		return
+	if is_instance_valid(rig_manager) and rig_manager.is_rigged():
+		rig_manager.set_animation("defeat")
 	alive = false
 	active = false
 	velocity = Vector3.ZERO
@@ -368,19 +434,52 @@ func _physics_process(delta: float) -> void:
 	velocity.z = 0.0
 	move_and_slide()
 	var is_grounded := is_on_floor()
-	_update_cloth_secondary_motion(delta, lateral_velocity, is_grounded, not was_on_floor and is_grounded)
-	if animation_player != null:
+	var just_landed := not was_on_floor and is_grounded
+	if lane_turn_time > 0.0:
+		lane_turn_time = maxf(0.0, lane_turn_time - delta)
+	if landing_animation_time > 0.0:
+		landing_animation_time = maxf(0.0, landing_animation_time - delta)
+	if just_landed:
+		landing_animation_time = 0.18
+	if is_instance_valid(rig_manager) and rig_manager.is_rigged():
+		rig_manager.update_motion(delta, lateral_velocity, velocity.y, is_grounded, slide_time > 0.0, just_landed)
+		if slide_time > 0.0:
+			rig_manager.set_animation("slide")
+		elif not is_grounded:
+			rig_manager.set_animation("jump" if velocity.y > 0.0 else "fall")
+		elif lane_turn_time > 0.0:
+			rig_manager.set_animation(lane_turn_animation)
+		elif landing_animation_time > 0.0:
+			rig_manager.set_animation("land")
+		else:
+			rig_manager.set_animation("sprint" if run_speed_factor > 1.18 else "run")
+	elif animation_player != null:
 		if slide_time > 0.0:
 			_play_model_animation(slide_animation_names)
 		elif not is_grounded:
 			_play_model_animation(jump_animation_names)
-		elif not was_on_floor:
+		elif just_landed:
 			_play_model_animation(land_animation_names)
 		else:
 			_play_model_animation(run_animation_names)
+	else:
+		_update_cloth_secondary_motion(delta, lateral_velocity, is_grounded, just_landed)
 	var swing := sin(animation_clock * 12.0) * (0.55 if is_grounded else 0.12)
 	if left_leg != null:
 		left_leg.rotation.x = swing
 		right_leg.rotation.x = -swing
 		left_arm.rotation.x = -swing * 0.8
 		right_arm.rotation.x = swing * 0.8
+
+func set_run_speed(speed: float) -> void:
+	run_speed = clampf(speed, 0.0, 30.0)
+	run_speed_factor = clampf(run_speed / 10.5, 0.9, 1.55)
+	if is_instance_valid(rig_manager) and rig_manager.is_rigged():
+		rig_manager.set_run_speed(run_speed)
+
+func get_rig_diagnostics() -> Dictionary:
+	if is_instance_valid(rig_manager):
+		var result: Dictionary = rig_manager.get_diagnostics()
+		result["loadError"] = rig_load_error
+		return result
+	return {"rigged": false, "loadError": rig_load_error, "selectedCharacter": selected_skin}
