@@ -101,7 +101,7 @@ assert.ok(game.includes('ACESFilmicToneMapping') && game.includes('shadowMap.ena
 assert.ok(game.includes('adaptivePixelScale') && game.includes('fpsWindowTime') && game.includes('frameTimeAverage') && game.includes('q.pixel*adaptivePixelScale'), 'Adaptive pixel ratio and FPS/frame-time monitoring must be active');
 assert.ok(game.includes('adaptiveShadows') && game.includes('Math.max(.42,adaptivePixelScale-.12)') && game.includes('fpsAverage<28') && game.includes('q.shadows&&adaptiveShadows'), 'Low-frame-rate fallback must reduce render scale and temporarily disable shadows without changing the selected quality preset');
 assert.ok(game.includes('MeshStandardMaterial') && game.includes('proceduralTexture') && game.includes('roadTexture') && game.includes('wallTexture'));
-assert.ok(game.includes('Fog(0x91b6a0,250,680)') && game.includes('camera.position.x=safePlayerX') && game.includes('camera.lookAt(safePlayerX,1.2,-2)'));
+assert.ok(game.includes('Fog(0x91b6a0,110,180)') && game.includes('PerspectiveCamera(48,1,.1,180)') && game.includes('camera.position.set(0,4.9,15.5)') && game.includes('Math.max(13.5,Math.abs(x))') && game.includes('camera.position.x=safePlayerX') && game.includes('camera.lookAt(safePlayerX,1.1,-2)') && game.includes('viewport?.width') && game.includes('camera.fov=w>h?55:48'));
 assert.ok(game.includes('torso.position.y=0') && game.includes('hero.model.position.y=0'), 'Player model pivot and feet must stay on the road');
 assert.ok(game.includes('laneDirection=Math.sign') && game.includes('Math.sin(Math.min(1,laneMoveT/.15)*Math.PI)'), 'Lane transitions must include smooth directional lean');
 assert.ok(game.includes('setWeather()') && game.includes('weather=levelStartIndex'), 'Stage time/weather must be stage-specific, not random cycling');
@@ -148,6 +148,6 @@ assert.ok(sw.includes('lucknow-run-r16-character-variants'), 'PWA cache version 
 for (const path of ['./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md']) assert.ok(sw.includes(path), 'Offline PWA must cache: '+path);
 assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
 assert.ok(css.includes('.loadingScreen') && css.includes('#musicVolume') && css.includes('.upgradePanel'));
-assert.ok(css.includes('100dvh') && css.includes('safe-area-inset-bottom'));
+assert.ok(css.includes('100dvh') && css.includes('safe-area-inset-bottom') && css.includes('safe-area-inset-top') && css.includes('safe-area-inset-left') && css.includes('safe-area-inset-right'));
 
 console.log('Lucknow Run QA PASS: campaign, controls, powers, boss, graphics, PWA and GLB manifest. Binary checks run in tests/models.mjs.');
