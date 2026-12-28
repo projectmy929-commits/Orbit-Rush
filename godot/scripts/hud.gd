@@ -13,10 +13,12 @@ signal menu_requested
 signal quality_changed(preset: String)
 signal audio_setting_changed(volume: float, muted: bool)
 signal character_requested(character_id: String)
+signal reward_claim_requested(chapter: int)
+signal ability_requested(ability_id: String)
 
 const CHARACTERS := ["arjun", "meera", "kabir"]
 const AUDIO_LEVELS: Array[float] = [0.32, 0.65, 1.0, 0.0]
-const CHAPTER_TITLES := ["THE FIRST CHASE", "OLD CITY RUN", "MONSOON ESCAPE"]
+const CHAPTER_TITLES := ["THE FIRST CHASE", "OLD CITY RUN", "MONSOON ESCAPE", "NIGHT PURSUIT", "FINAL HORIZON"]
 
 var score_label: Label
 var coin_label: Label
@@ -31,6 +33,15 @@ var primary_button: Button
 var secondary_button: Button
 var audio_button: Button
 var character_button: Button
+var ability_button: Button
+var level_label: Label
+var unlocked_skins: Array[String] = ["arjun", "meera", "kabir"]
+var unlocked_abilities: Array[String] = ["none"]
+var equipped_ability := "none"
+var current_xp := 0
+var current_level := 1
+var total_relics := 0
+var achievement_ids: Array[String] = []
 var endless_card: Button
 var story_card: Button
 var open_world_card: Button
@@ -131,6 +142,13 @@ func _build_ui() -> void:
 	character_button.custom_minimum_size = Vector2(0, 42)
 	character_button.pressed.connect(_on_character_pressed)
 	content.add_child(character_button)
+	ability_button = Button.new()
+	ability_button.custom_minimum_size = Vector2(0, 42)
+	ability_button.pressed.connect(_on_ability_pressed)
+	content.add_child(ability_button)
+	level_label = Label.new()
+	level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(level_label)
 	for index in range(CHAPTER_TITLES.size()):
 		var chapter_button := _make_card("")
 		chapter_button.pressed.connect(_on_chapter_pressed.bind(index))
@@ -179,14 +197,17 @@ func show_mode_selection(best: int = 0, wallet: int = 0, completed_chapter: int 
 	secondary_button.text = "GRAPHICS: " + selected_quality.to_upper()
 	audio_button.visible = true
 	character_button.visible = true
+	ability_button.visible = true
+	level_label.visible = true
 	for button in chapter_buttons: button.visible = false
 	_refresh_setting_buttons()
+	_refresh_progress_buttons()
 
 func show_story_chapters() -> void:
 	mode = "chapter_select"
 	_set_menu_visibility(true, false)
 	title_label.text = "STORY RUNNER"
-	detail_label.text = "THREE CHAPTERS · COMPLETE OBJECTIVES TO UNLOCK THE NEXT"
+	detail_label.text = "FIVE CHAPTERS · CLAIM EACH REWARD TO UNLOCK THE NEXT"
 	endless_card.visible = false
 	story_card.visible = false
 	open_world_card.visible = false
@@ -195,6 +216,8 @@ func show_story_chapters() -> void:
 	secondary_button.text = "← MAIN MENU"
 	audio_button.visible = false
 	character_button.visible = false
+	ability_button.visible = false
+	level_label.visible = false
 	for index in range(chapter_buttons.size()):
 		var unlocked := index <= saved_story_chapter + 1
 		chapter_buttons[index].visible = true
@@ -218,19 +241,51 @@ func show_story_intro(chapter: int, distance_target: int, coin_target: int) -> v
 	secondary_button.text = "← CHAPTERS"
 	audio_button.visible = false
 	character_button.visible = false
+	ability_button.visible = false
+	level_label.visible = false
 	for button in chapter_buttons: button.visible = false
 
-func show_story_complete(chapter: int, wallet: int) -> void:
-	mode = "story_complete"
+func show_story_complete(chapter: int, coin_reward: int, xp_reward: int, secret_reward: bool) -> void:
+	active_chapter = chapter
+	mode = "reward_claim"
 	_set_menu_visibility(true, false)
-	title_label.text = "CHAPTER COMPLETE"
-	detail_label.text = "%s\nMission cleared. Reward added.\nWallet: %d coins" % [CHAPTER_TITLES[chapter], wallet]
-	primary_button.visible = chapter < CHAPTER_TITLES.size() - 1
-	primary_button.text = "NEXT CHAPTER"
+	title_label.text = "CHAPTER COMPLETE!"
+	detail_label.text = "%s\nMISSION CLEARED\n\n+%d COINS  ·  +%d XP\n%s\n\nRewards are pending. Claim once to bank them." % [CHAPTER_TITLES[chapter], coin_reward, xp_reward, "SECRET CACHE FOUND  ·  +100 COINS +50 XP +RELIC" if secret_reward else "STANDARD REWARD"]
+	primary_button.visible = true
+	primary_button.text = "CLAIM REWARDS"
 	secondary_button.visible = true
 	secondary_button.text = "MAIN MENU"
 	audio_button.visible = false
 	character_button.visible = false
+	ability_button.visible = false
+	level_label.visible = false
+	for button in chapter_buttons: button.visible = false
+	var tween := create_tween()
+	title_label.scale = Vector2(0.86, 0.86)
+	title_label.modulate = Color(1.0, 0.82, 0.35)
+	tween.tween_property(title_label, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(title_label, "modulate", Color.WHITE, 0.45)
+
+func show_story_claimed(chapter: int, wallet: int, xp: int, level: int, collectibles: int) -> void:
+	mode = "story_claimed"
+	_set_menu_visibility(true, false)
+	title_label.text = "REWARDS CLAIMED!"
+	var achievement_text := "None yet"
+	if not achievement_ids.is_empty():
+		achievement_text = ""
+		for achievement_id in achievement_ids:
+			if not achievement_text.is_empty():
+				achievement_text += " · "
+			achievement_text += achievement_id.replace("_", " ").to_upper()
+	detail_label.text = "%s\nWallet: %d coins\nXP: %d  ·  LEVEL %d\nRelics collected: %d\nAchievements: %s\n\nProgress saved. This chapter reward cannot be claimed again." % [CHAPTER_TITLES[chapter], wallet, xp, level, collectibles, achievement_text]
+	primary_button.visible = chapter < CHAPTER_TITLES.size() - 1
+	primary_button.text = "NEXT CHAPTERS"
+	secondary_button.visible = true
+	secondary_button.text = "MAIN MENU"
+	audio_button.visible = false
+	character_button.visible = false
+	ability_button.visible = false
+	level_label.visible = false
 	for button in chapter_buttons: button.visible = false
 
 func show_story_failed(chapter: int, distance: int, coins: int) -> void:
@@ -244,6 +299,8 @@ func show_story_failed(chapter: int, distance: int, coins: int) -> void:
 	secondary_button.text = "MAIN MENU"
 	audio_button.visible = false
 	character_button.visible = false
+	ability_button.visible = false
+	level_label.visible = false
 	for button in chapter_buttons: button.visible = false
 
 func show_menu(best: int = 0, wallet: int = 0) -> void:
@@ -263,6 +320,8 @@ func show_pause() -> void:
 	secondary_button.text = "MAIN MENU"
 	audio_button.visible = true
 	character_button.visible = false
+	ability_button.visible = false
+	level_label.visible = false
 	for button in chapter_buttons: button.visible = false
 
 func show_game_over(distance: int, best: int, coins: int, wallet: int) -> void:
@@ -290,16 +349,35 @@ func _set_menu_visibility(show_overlay: bool, show_pause: bool) -> void:
 	overlay.visible = show_overlay
 	pause_button.visible = show_pause
 
+func apply_reward_progress(xp: int, level: int, skins: Array[String], abilities: Array[String], equipped: String, relics: int = 0, unlocked_achievements: Array[String] = []) -> void:
+	current_xp = xp
+	current_level = level
+	unlocked_skins = skins.duplicate()
+	unlocked_abilities = abilities.duplicate()
+	equipped_ability = equipped
+	total_relics = relics
+	achievement_ids.assign(unlocked_achievements)
+	_refresh_progress_buttons()
+
+func _refresh_progress_buttons() -> void:
+	if is_instance_valid(level_label):
+		level_label.text = "LEVEL %d  ·  %d XP  ·  RELICS %d" % [current_level, current_xp, total_relics]
+	if is_instance_valid(ability_button):
+		ability_button.text = "ABILITY: %s  ·  TAP TO EQUIP" % equipped_ability.replace("_", " ").to_upper()
+
 func _refresh_setting_buttons() -> void:
 	secondary_button.text = "GRAPHICS: " + selected_quality.to_upper()
 	var sound_text := "OFF" if audio_muted else "%d%%" % roundi(audio_volume * 100.0)
 	audio_button.text = "SOUND: " + sound_text
 	character_button.text = "RUNNER: " + selected_character.to_upper()
+	if is_instance_valid(ability_button):
+		ability_button.text = "ABILITY: " + equipped_ability.replace("_", " ").to_upper() + "  ·  TAP TO EQUIP"
 
 func _on_primary() -> void:
 	match mode:
 		"story_intro": story_chapter_requested.emit(active_chapter)
-		"story_complete": story_chapter_requested.emit(active_chapter + 1)
+		"reward_claim": reward_claim_requested.emit(active_chapter)
+		"story_claimed": show_story_chapters()
 		"story_failed": story_chapter_requested.emit(active_chapter)
 		"pause": resume_requested.emit()
 		"game_over": restart_requested.emit()
@@ -312,7 +390,7 @@ func _on_secondary() -> void:
 			quality_changed.emit(selected_quality)
 		"chapter_select": menu_requested.emit()
 		"story_intro": show_story_chapters()
-		"story_complete", "story_failed", "pause", "game_over": menu_requested.emit()
+		"story_complete", "reward_claim", "story_claimed", "story_failed", "pause", "game_over": menu_requested.emit()
 		"menu":
 			selected_quality = "medium" if selected_quality == "low" else ("high" if selected_quality == "medium" else "low")
 			_refresh_setting_buttons()
@@ -335,7 +413,17 @@ func _on_audio_pressed() -> void:
 	audio_setting_changed.emit(audio_volume, audio_muted)
 
 func _on_character_pressed() -> void:
-	var index := CHARACTERS.find(selected_character)
-	selected_character = CHARACTERS[(index + 1) % CHARACTERS.size()]
+	if unlocked_skins.is_empty():
+		return
+	var index := unlocked_skins.find(selected_character)
+	selected_character = unlocked_skins[(index + 1) % unlocked_skins.size()]
 	_refresh_setting_buttons()
 	character_requested.emit(selected_character)
+
+func _on_ability_pressed() -> void:
+	if unlocked_abilities.is_empty():
+		return
+	var index := unlocked_abilities.find(equipped_ability)
+	equipped_ability = unlocked_abilities[(index + 1) % unlocked_abilities.size()]
+	_refresh_progress_buttons()
+	ability_requested.emit(equipped_ability)
