@@ -90,7 +90,7 @@ export function createInputController(canvas, handlers, options = {}) {
 
   return {
     tick: flush,
-    clear() { pending.length = 0; pointer = null; },
+    clear() { pending.length = 0; pointer = null; lastTap = 0; lastLane = -Infinity; },
     dispose() {
       disposed = true;
       pending.length = 0;
