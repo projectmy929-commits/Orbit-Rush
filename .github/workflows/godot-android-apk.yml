@@ -109,10 +109,20 @@ jobs:
         shell: bash
         run: |
           set -e
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose godot/build/OrbitRush-debug.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging godot/build/OrbitRush-debug.apk | tee /tmp/orbit-rush-apk-badging.txt
-          grep -q "package: name='com.orbitrush.native.runner'" /tmp/orbit-rush-apk-badging.txt
-          sha256sum godot/build/OrbitRush-debug.apk
+          APK="$GITHUB_WORKSPACE/godot/build/OrbitRush-debug.apk"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+
+          # Use Google's APK Analyzer for the binary manifest. The legacy
+          # aapt badging command can reject valid Godot-generated manifests
+          # while parsing android:required attributes.
+          APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | sort | tail -n 1)"
+          test -x "$APKANALYZER"
+          PACKAGE_ID="$("$APKANALYZER" manifest application-id "$APK")"
+          echo "Verified application ID: $PACKAGE_ID"
+          test "$PACKAGE_ID" = "com.orbitrush.native.runner"
+          "$APKANALYZER" manifest version-name "$APK"
+          "$APKANALYZER" manifest version-code "$APK"
+          sha256sum "$APK"
 
       - name: Upload verified native Godot APK
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
