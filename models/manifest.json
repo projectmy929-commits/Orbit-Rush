@@ -291,8 +291,8 @@
       "file": "models/kabir.glb"
     },
     "goons": {
-      "modelKey": "arjun",
-      "preset": "casual-man",
+      "modelKeys": ["goon-1", "goon-2", "goon-3"],
+      "preset": "distinct-casual-men",
       "outfitOverlay": false,
       "variants": [
         {
@@ -313,8 +313,8 @@
       ]
     },
     "boss": {
-      "modelKey": "arjun",
-      "preset": "casual-man",
+      "modelKey": "boss-bhura",
+      "preset": "security-man",
       "outfitOverlay": false,
       "tint": "0x454545",
       "scale": 1.3
