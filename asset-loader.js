@@ -263,6 +263,8 @@ export function makeModelInstance(key, parent, scale = 1) {
   const ownedMaterials = cloneMaterials(model);
   root.add(model);
   const outfit = applyCharacterOutfit(model, key);
+  // Refit after garment/shoe geometry is attached so the lowest footwear vertex sits on the road.
+  if (outfit) fitToRunner(model, targetHeightFor(key));
   const ownedOutfitMaterials = outfit?.ownedMaterials || [];
   const ownedOutfitTextures = outfit?.ownedTextures || [];
   const ownedOutfitGeometries = (outfit?.meshes || []).map(mesh => mesh.geometry).filter(Boolean);
