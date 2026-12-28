@@ -122,7 +122,7 @@ assert.ok(game.includes("from './graphics-pipeline.js'") && game.includes('creat
 assert.ok(retry.includes('RETRYABLE_HTTP_STATUS') && retry.includes('Math.min(5') && retry.includes('timeoutMs'), 'Network retry must be bounded, transient-status-only and timeout-protected');
 assert.ok(game.includes('fetchWithRetry(path') && game.includes("'./retry-logic.js'"), 'Startup files must use bounded retry and precache the helper');
 assert.ok(loader.includes('fetchWithRetry') && loader.includes('loadGlbWithRetry'), 'GLB and animation downloads must use bounded retry before parsing');
-assert.ok(sw.includes('fetchWithRetry') && sw.includes('lucknow-run-r29-free-pbr-environment'), 'Service worker must retry transient failures and use the new cache namespace');
+assert.ok(sw.includes('fetchWithRetry') && sw.includes('lucknow-run-r30-auto-updates'), 'Service worker must retry transient failures and use the new cache namespace');
 const pinnedCheckout = 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6';
 const pinnedSetupNode = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7';
 const pinnedUploadArtifact = 'actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6';
@@ -140,7 +140,7 @@ assert.ok(graphics.includes('finally {') && graphics.includes('reflectionObjects
 assert.ok(game.includes('applyEnvironmentSurface(roadMaterial,environmentTextures.asphalt') && game.includes('applyEnvironmentSurface(M.side,environmentTextures.concrete') && game.includes('applyEnvironmentSurface(M.cream,environmentTextures.plaster'), 'Road and architecture materials must bind the generated PBR map sets');
 assert.ok(game.includes('rainSplashes') && game.includes('lightningFlash') && game.includes('graphics.render({wet:weather===5') && game.includes('screen-space-streaks') && game.includes('gl_PointCoord'), 'Rain must render tapered streak particles, ground splashes, lightning and wet reflections');
 assert.ok(game.includes('__LUCKNOW_QA_GRAPHICS__') && game.includes('__LUCKNOW_QA_SET_WEATHER__'), 'Graphics pipeline must expose deterministic QA diagnostics');
-assert.ok(sw.includes('lucknow-run-r29-free-pbr-environment') && sw.includes("'./graphics-pipeline.js'") && sw.includes("'./environment-textures.js'"), 'PWA must precache both cinematic and procedural PBR graphics modules');
+assert.ok(sw.includes('lucknow-run-r30-auto-updates') && sw.includes("'./graphics-pipeline.js'") && sw.includes("'./environment-textures.js'"), 'PWA must precache both cinematic and procedural PBR graphics modules');
 assert.ok(game.includes('adaptivePixelScale') && game.includes('fpsWindowTime') && game.includes('frameTimeAverage') && game.includes('q.pixel*adaptivePixelScale'), 'Adaptive pixel ratio and FPS/frame-time monitoring must be active');
 assert.ok(game.includes('adaptiveShadows') && game.includes('Math.max(.42,adaptivePixelScale-.12)') && game.includes('fpsAverage<28') && game.includes('q.shadows&&adaptiveShadows'), 'Low-frame-rate fallback must reduce render scale and temporarily disable shadows without changing the selected quality preset');
 assert.ok(game.includes("from './environment-textures.js'") && game.includes('createEnvironmentTextures(THREE,renderer)'), 'The game must create local procedural PBR textures without network dependencies');
@@ -211,7 +211,7 @@ assert.ok(game.includes('data.ready')||cinematicModule.includes("canvas.dataset.
 assert.ok(cinematicModule.includes('new THREE.WebGLRenderer')&&cinematicModule.includes('function buildScene')&&cinematicModule.includes("'rain-boss'"),'Chapter scenes must be built with actual Three.js geometry and a WebGL renderer');
 assert.ok(html.includes('id="cutscene3d"')&&game.includes("createCinematicStage($('cutscene3d'))")&&game.includes("cinematicStage?.render(elapsed)"),'Cutscene story cards must render the live 3D stage');
 assert.ok(game.includes("'./shadow-powers.js','./cinematic-scenes.js'"),'PWA startup preload must include the power and cinematic modules');
-assert.ok(sw.includes('lucknow-run-r29-free-pbr-environment')&&sw.includes("'./shadow-powers.js'")&&sw.includes("'./cinematic-scenes.js'"),'Offline cache must include the new Shadow and 3D scene modules');
+assert.ok(sw.includes('lucknow-run-r30-auto-updates')&&sw.includes("'./shadow-powers.js'")&&sw.includes("'./cinematic-scenes.js'"),'Offline cache must include the new Shadow and 3D scene modules');
 assert.ok(getTutorial().text.includes('Shadow King')&&getTutorial().text.includes('Phantom Decoy'),'Tutorial must describe the new enemy-specific powers');
 
 assert.ok(ui.includes('activeCutscene') && ui.includes('clearTimeout(timer)') && ui.includes('cancelCutscene'), 'Cutscene framework must prevent duplicate timers and support clean cancellation');
@@ -267,7 +267,7 @@ for (const name of allowedModels) assert.ok(sw.includes("'" + name + "'"), 'Serv
 for (const path of ['audio-system.js','asset-loader.js','character-outfits.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js','three.module.js','icon-192.png','icon-512.png','manifest.webmanifest','models/manifest.json']) {
   assert.ok(sw.includes('./' + path), 'Not precached: ' + path);
 }
-assert.ok(sw.includes('lucknow-run-r29-free-pbr-environment'), 'PWA cache version must bump when graphics or offline assets change');
+assert.ok(sw.includes('lucknow-run-r30-auto-updates'), 'PWA cache version must bump when graphics or offline assets change');
 assert.ok(sw.includes("'./collision.js'"), 'Offline PWA must precache the collision module');
 for (const path of ['./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md']) assert.ok(sw.includes(path), 'Offline PWA must cache: '+path);
 assert.ok(html.includes('<script type="module" src="./update-manager.js"></script>'),'The game shell must load its dedicated update manager');
