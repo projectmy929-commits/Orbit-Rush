@@ -328,25 +328,27 @@ try{
     assert.equal(state.currentAnimation,name,'AnimationMixer must switch to '+name);
   }
   await page.evaluate(()=>window.__LUCKNOW_QA_AUTO_ANIMATE__?.());
-  await page.setViewportSize({width:360,height:800});
-  await page.waitForTimeout(180);
-  const narrowTray=await page.locator('.powers').boundingBox();
-  assert.ok(narrowTray&&narrowTray.x>=0&&narrowTray.x+narrowTray.width<=360,'All seven power controls must fit the 360px portrait viewport: '+JSON.stringify(narrowTray));
-  const narrowPowerBoxes=await page.locator('.powers .power').evaluateAll(buttons=>buttons.map(button=>{const rect=button.getBoundingClientRect();return {left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};}));
-  assert.equal(narrowPowerBoxes.length,7,'The mobile power tray must retain all seven abilities');
-  assert.ok(narrowPowerBoxes.every(rect=>rect.left>=0&&rect.right<=360&&rect.top>=0&&rect.bottom<=800),'No power button may overflow the narrow portrait viewport: '+JSON.stringify(narrowPowerBoxes));
-  const narrowProjection=await projection();
-  assert.ok(Math.abs(narrowProjection.x)<0.12&&Math.abs(narrowProjection.y)<0.95,'360×800 portrait camera framing must keep player visible: '+JSON.stringify(narrowProjection));
-  await page.setViewportSize({width:844,height:390});
-  await page.waitForTimeout(180);
-  const landscapeTray=await page.locator('.powers').boundingBox();
-  assert.ok(landscapeTray&&landscapeTray.x>=0&&landscapeTray.x+landscapeTray.width<=844,'All seven powers must fit the landscape viewport: '+JSON.stringify(landscapeTray));
-  const landscapePowerBoxes=await page.locator('.powers .power').evaluateAll(buttons=>buttons.map(button=>{const rect=button.getBoundingClientRect();return {left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};}));
-  assert.ok(landscapePowerBoxes.length===7&&landscapePowerBoxes.every(rect=>rect.left>=0&&rect.right<=844&&rect.top>=0&&rect.bottom<=390),'Landscape power buttons must fit inside the viewport: '+JSON.stringify(landscapePowerBoxes));
-  const landscapeProjection=await projection();
-  assert.ok(Math.abs(landscapeProjection.x)<0.12&&Math.abs(landscapeProjection.y)<0.95,'Landscape camera framing must keep player visible: '+JSON.stringify(landscapeProjection));
-  await page.setViewportSize({width:390,height:844});
-  await page.waitForTimeout(100);
+  const viewportSamples=[];
+  for(const viewport of [{name:'360×800 portrait',width:360,height:800},{name:'390×844 portrait',width:390,height:844},{name:'844×390 landscape',width:844,height:390}]){
+    await page.setViewportSize({width:viewport.width,height:viewport.height});
+    await page.waitForTimeout(1250); // collect at least one complete one-second FPS window after resize
+    const sample=await page.evaluate(()=>{const rect=element=>{const r=element.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};return {perf:window.__LUCKNOW_QA_PERF__?.(),canvas:rect(document.querySelector('#game')),hud:rect(document.querySelector('.hud')),tray:rect(document.querySelector('.powers')),buttons:[...document.querySelectorAll('.powers .power')].map(rect),viewport:{width:innerWidth,height:innerHeight}};});
+    assert.equal(sample.buttons.length,7,viewport.name+' must retain all seven power buttons');
+    for(const [label,box] of [['canvas',sample.canvas],['HUD',sample.hud],['power tray',sample.tray],...sample.buttons.map((box,index)=>['power '+index,box])]){
+      assert.ok(box.left>=-1&&box.top>=-1&&box.right<=viewport.width+1&&box.bottom<=viewport.height+1,viewport.name+' '+label+' must stay inside viewport: '+JSON.stringify(box));
+    }
+    assert.ok(Math.abs(sample.canvas.width-viewport.width)<=1&&Math.abs(sample.canvas.height-viewport.height)<=1,viewport.name+' canvas CSS size must follow viewport: '+JSON.stringify(sample.canvas));
+    assert.ok(sample.perf?.drawingBufferWidth>0&&sample.perf?.drawingBufferHeight>0,viewport.name+' must have a non-empty WebGL drawing buffer');
+    assert.ok(Math.abs(sample.perf.canvasWidth-sample.perf.drawingBufferWidth)<=1&&Math.abs(sample.perf.canvasHeight-sample.perf.drawingBufferHeight)<=1,viewport.name+' canvas backing store must match drawing buffer');
+    assert.ok(sample.perf.fps>0&&sample.perf.frameTimeMs>0,viewport.name+' must expose measured FPS/frame time: '+JSON.stringify(sample.perf));
+    assert.ok(sample.perf.drawCalls>0&&sample.perf.triangles>0,viewport.name+' must report real Three.js draw/triangle counters: '+JSON.stringify(sample.perf));
+    assert.ok(Math.abs(sample.perf.renderTargets.sceneWidth-Math.floor(sample.perf.drawingBufferWidth*.68))<=1,viewport.name+' scene render target must resize with the drawing buffer: '+JSON.stringify(sample.perf.renderTargets));
+    assert.ok(Math.abs(sample.perf.renderTargets.reflectionWidth-Math.floor(sample.perf.renderTargets.sceneWidth*.52))<=1,viewport.name+' reflection target must resize with the scene target: '+JSON.stringify(sample.perf.renderTargets));
+    const projectionState=await projection();
+    assert.ok(Math.abs(projectionState.x)<0.12&&Math.abs(projectionState.y)<0.95,viewport.name+' camera framing must keep player visible: '+JSON.stringify(projectionState));
+    viewportSamples.push({name:viewport.name,fps:sample.perf.fps,frameTimeMs:sample.perf.frameTimeMs,renderPixelRatio:sample.perf.renderPixelRatio,adaptivePixelScale:sample.perf.adaptivePixelScale,shadows:sample.perf.adaptiveShadows,drawCalls:sample.perf.drawCalls,triangles:sample.perf.triangles,geometries:sample.perf.rendererMemory.geometries,textures:sample.perf.rendererMemory.textures,particles:sample.perf.particles,renderTargets:sample.perf.renderTargets});
+  }
+  console.log('Mobile viewport performance samples (Playwright Chromium + SwiftShader software renderer; not physical devices):',JSON.stringify(viewportSamples));
 
   // Full map pauses the game, close returns to the pause dialog, Resume returns to play.
   await page.locator('#mapPanel').click();
@@ -525,7 +527,7 @@ try{
   console.log('Offline decoder/animation/licence:',JSON.stringify(offlineSupport));
   console.log('Player animation states:',JSON.stringify(['idle','walk','run','jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']));
   console.log('Gameplay-driven transitions PASS: idle → run/walk, jump, slide, stumble → recovery, catch and fall.');
-  console.log('360×800 and 844×390 viewport framing: PASS');
+  console.log('360×800, 390×844 and 844×390 viewport, safe-area containment, canvas resize, render-target resize and performance diagnostics: PASS');
   console.log('Page errors:',JSON.stringify(pageErrors));
   console.log('Console errors:',JSON.stringify(consoleErrors));
   await context.close();
