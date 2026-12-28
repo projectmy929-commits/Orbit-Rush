@@ -67,6 +67,9 @@ try{
   for(const instance of runtimeModels.instances){
     assert.ok(instance.modelHeight>=1.6&&instance.modelHeight<=2.1,'Every active character must fit the expected human height range: '+JSON.stringify({role:instance.role,height:instance.modelHeight}));
     assert.ok(instance.modelMinY>=-.02&&instance.modelMinY<.08,'Every active character must be grounded after outfit fitting: '+JSON.stringify({role:instance.role,minY:instance.modelMinY}));
+    assert.ok(instance.skinBinding?.meshCount>=1&&instance.skinBinding.vertexCount>0,'Every active character must expose inspected mesh-to-skeleton bindings: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
+    assert.equal(instance.skinBinding.invalidInfluences,0,'Skin weights must not reference joints outside the skeleton: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
+    assert.ok(instance.skinBinding.maxJointIndex<instance.jointCount,'Maximum weighted joint index must be within the character rig: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding,jointCount:instance.jointCount}));
   }
   const goonTints=runtimeModels.instances.filter(item=>['goon-1','goon-2','goon-3'].includes(item.role)).map(item=>item.variantTint);
   assert.equal(new Set(goonTints).size,3,'Each goon must retain a distinct material tint');
@@ -420,6 +423,7 @@ try{
   console.log('Browser QA PASS: mobile viewport startup, GLB fetch, SW precache, tutorial/Level 1, full-map pause, map close/resume, Rush/Shield/Magnet timers, pause/home, graphics presets/save and offline reload.');
   console.log('Console/resource diagnostics:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));
   console.log('GLB checks:',JSON.stringify(modelStatus));
+  console.log('Live skin binding checks:',JSON.stringify(runtimeModels.instances.map(item=>({role:item.role,key:item.key,skinBinding:item.skinBinding}))));
   console.log('SW cache:',JSON.stringify(swState));
   console.log('Offline GLB reload:',JSON.stringify(offlineModels));
   console.log('Offline decoder/animation/licence:',JSON.stringify(offlineSupport));
