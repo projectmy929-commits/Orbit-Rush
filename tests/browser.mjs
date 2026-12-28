@@ -236,6 +236,23 @@ try{
     send('pointerdown',x,72);send('pointerup',x+55,72);
   });
   await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===1,null,{timeout:5000});
+  // Vertical touch swipes must trigger jump and slide gameplay states too.
+  await page.evaluate(()=>{
+    const canvas=document.querySelector('#game'),rect=canvas.getBoundingClientRect();
+    const x=rect.left+rect.width*.5,y=rect.top+rect.height*.58;
+    canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:73,isPrimary:true,pointerType:'touch',clientX:x,clientY:y}));
+    canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:73,isPrimary:true,pointerType:'touch',clientX:x,clientY:y-55}));
+  });
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='jump',null,{timeout:5000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
+  await page.evaluate(()=>{
+    const canvas=document.querySelector('#game'),rect=canvas.getBoundingClientRect();
+    const x=rect.left+rect.width*.5,y=rect.top+rect.height*.58;
+    canvas.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:74,isPrimary:true,pointerType:'touch',clientX:x,clientY:y}));
+    canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:74,isPrimary:true,pointerType:'touch',clientX:x,clientY:y+55}));
+  });
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='slide',null,{timeout:5000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:2000});
 
   // Gameplay-driven animation verification: these are real input/collision paths, not forced animation overrides.
@@ -380,6 +397,7 @@ try{
   await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
 
   // Upgrade purchases must be sequential, affordable, and persisted.
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(10000));
   await page.locator('[data-upgrade="1"]').click();
   let upgradeState=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
   assert.equal(upgradeState.powerUpgrade,1,'Upgrade 1 should purchase successfully');
@@ -396,6 +414,16 @@ try{
   for(const quality of ['low','medium','high'])await page.locator('#graphicsQuality').selectOption(quality);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
   assert.equal(saved.settings?.graphics,'high','Graphics quality selection must persist');
+  await page.locator('#musicVolume').evaluate(element=>{element.value='0.31';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  let audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
+  assert.ok(Math.abs(audioSettings.musicVolume-.31)<.001,'Music volume setting must persist');
+  await page.locator('#muteAudioBtn').click();
+  audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
+  assert.equal(audioSettings.muted,true,'Mute toggle must persist its state');
+  assert.equal(await page.locator('#muteAudioBtn').getAttribute('aria-label'),'Unmute game audio');
+  await page.locator('#muteAudioBtn').click();
+  audioSettings=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}').settings);
+  assert.equal(audioSettings.muted,false,'Unmute toggle must persist its state');
 
   // Complete Level 1 through the live distance/update loop and verify saved progression.
   await page.locator('#start').click();
