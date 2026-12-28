@@ -20,12 +20,17 @@ func _run_smoke() -> void:
 	await physics_frame
 	player.jump()
 	assert(player.velocity.y > 0.0, "Jump must apply upward velocity")
+	await create_timer(0.85).timeout
+	player.slide()
+	assert(player.slide_time > 0.0 and player.capsule_shape.height < 1.0, "Slide must lower the collision capsule")
 	game.pause_run()
 	assert(game.paused and not player.active, "Pause must freeze player controls")
 	game.resume_run()
 	assert(not game.paused and player.active, "Resume must reactivate player controls")
-	game._on_player_crashed()
+	player.crash()
 	assert(not game.running and not player.alive, "Collision must end the run")
+	var saved := ConfigFile.new()
+	assert(saved.load("user://orbit_rush_save.cfg") == OK, "Game over must save progress")
 	game.queue_free()
 	print("GODOT SMOKE PASS: scene load, start, lane movement, jump, pause, resume, game over.")
 	quit(0)
