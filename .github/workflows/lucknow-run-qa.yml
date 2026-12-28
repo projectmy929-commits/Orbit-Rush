@@ -45,6 +45,7 @@ jobs:
           node --check tests/save.mjs
           node --check tests/models.mjs
           node --check tests/cross-browser.mjs
+          node --check tests/pool.mjs
       - name: Repository, PWA and offline checks
         run: npm run qa
 
