@@ -54,7 +54,7 @@ try{
   });
   assert.ok(modelStatus.every(item=>item.ok),'All eight same-origin GLB files must be served as valid GLB v2 binaries');
   const runtimeModels=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.());
-  const requiredModels=['arjun','meera','kabir','bike-rider'];
+  const requiredModels=['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider','boss-bhura'];
   assert.ok(runtimeModels,'QA runtime must expose the loaded character instances');
   assert.ok(requiredModels.every(key=>runtimeModels.loaded.includes(key)),'Every realistic character GLB must load into the Three.js model cache: '+JSON.stringify(runtimeModels));
   assert.ok(requiredModels.every(key=>!runtimeModels.fallback.includes(key)),'No required realistic model may fall back to procedural cartoon geometry: '+JSON.stringify(runtimeModels));
@@ -64,32 +64,38 @@ try{
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(runtimeModels.instances.some(item=>item.role===role),'Gameplay must instantiate role '+role+': '+JSON.stringify(runtimeModels.instances));
   for(const instance of runtimeModels.instances){
     assert.ok(instance.jointCount>=80,'Every active character must use the full Rocketbox biped rig: '+JSON.stringify(instance));
-    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role))assert.equal(instance.key,'arjun','Goon/boss must reuse the casual-man model');
-    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role)){assert.equal(instance.outfit,null,'Goon/boss must not inherit Arjun streetwear');assert.ok(instance.variantTint,'Goon/boss must have a distinct body tint');}
+    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role)){assert.equal(instance.key,instance.role,'Every goon and boss must use a dedicated GLB, never Arjun reuse');assert.ok(instance.outfit?.riggedToBones,'Enemy clothes must follow the 80-joint rig');assert.ok(instance.variantTint,'Enemy GLB must retain its distinct body material tint');}
+    assert.ok(instance.modelHeight>=1.6&&instance.modelHeight<=2.1,'Fitted character dimensions should be human scale: '+JSON.stringify(instance));
+    assert.ok(instance.modelMinY>=-0.02&&instance.modelMinY<0.08,'Fitted model shoes/feet should rest on the road: '+JSON.stringify(instance));
+    assert.ok(instance.outfit?.meshCount>=8,'Every named human role should receive its rig-attached outfit: '+JSON.stringify(instance));
     if(instance.role==='player'&&instance.key==='arjun'){
        assert.ok(instance.outfit&&instance.outfit.meshCount>=30,'Arjun player must have actual rig-attached streetwear meshes: '+JSON.stringify(instance));
        assert.equal(instance.outfit.riggedToBones,true,'Arjun streetwear must follow the character rig: '+JSON.stringify(instance));
-      assert.match(instance.outfit.label,/black oversized skull-back T-shirt/i,'Arjun must wear the requested black skull-back tee');
+      assert.match(instance.outfit.label,/black shirt.*washed light-blue denim.*backpack/i,'Arjun must wear shirt, jeans and backpack');
       assert.ok(instance.outfit.meshCount>=30,'Arjun outfit must contain the separate shirt, print, denim, shoes and accessories meshes');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('skull-back-print')),'Arjun back skull print mesh must be present');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('white-trainer')),'Arjun white trainer meshes must be present');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('wristwatch')),'Arjun wristwatch must be present');
       assert.ok(instance.outfit.meshNames.some(name=>name.includes('silver-neck-chain')),'Arjun silver chain must be present');
+      assert.ok(instance.outfit.meshNames.some(name=>name.includes('backpack-main-shell')),'Arjun backpack geometry must be rig-attached');
     }
     assert.ok(instance.nativeAnimations.includes('walk')&&instance.nativeAnimations.includes('turn_left_90'),'Shared native animation clips must bind to '+instance.key);
-    assert.ok(instance.proceduralAnimations.includes('run')&&instance.proceduralAnimations.includes('jump')&&instance.proceduralAnimations.includes('slide')&&instance.proceduralAnimations.includes('stumble')&&instance.proceduralAnimations.includes('recovery')&&instance.proceduralAnimations.includes('turn_left')&&instance.proceduralAnimations.includes('turn_right'),'Bone-driven action clips must be registered for '+instance.role);
-    for(const clip of ['run','jump','slide','stumble'])assert.ok(instance.proceduralTrackCounts[clip]>0,'Animation '+clip+' must contain actual bone tracks for '+instance.role);
+    assert.ok(instance.proceduralAnimations.includes('run')&&instance.proceduralAnimations.includes('jump')&&instance.proceduralAnimations.includes('slide')&&instance.proceduralAnimations.includes('stumble')&&instance.proceduralAnimations.includes('catch')&&instance.proceduralAnimations.includes('victory')&&instance.proceduralAnimations.includes('recovery')&&instance.proceduralAnimations.includes('turn_left')&&instance.proceduralAnimations.includes('turn_right'),'Bone-driven action clips must be registered for '+instance.role);
+    assert.equal(instance.currentAnimation,'run','Every active character starts with a run state');
+    assert.equal(instance.resolvedClipName,'walk','The run state must use the native shared walk clip');
+    for(const clip of ['run','jump','slide','stumble','catch','victory'])assert.ok(instance.proceduralTrackCounts[clip]>0,'Animation '+clip+' must contain actual bone tracks for '+instance.role);
   }
   for(const key of ['meera','kabir']){
     const debug=await page.evaluate(key=>window.__LUCKNOW_QA_CREATE_MODEL__?.(key),key);
     assert.ok(debug&&debug.jointCount>=80,'Story player '+key+' must be cloneable from its realistic 80-joint GLB: '+JSON.stringify(debug));
     assert.ok(debug.nativeAnimations.includes('walk')&&debug.proceduralAnimations.includes('turn_right'),'Story player '+key+' must bind native and procedural animations');
     assert.ok(debug.outfit&&debug.outfit.meshCount>=8&&debug.outfit.riggedToBones,'Story player '+key+' must receive its own rig-attached clothing meshes');
+    assert.ok(debug.outfit.meshNames.some(name=>name.includes('sneaker-upper')),'Story player '+key+' must have sneakers attached to the foot bones');
   }
   const swState=await page.evaluate(async()=>{
     const registration=await navigator.serviceWorker.ready;
     const cacheNames=await caches.keys();
-    const cacheName=cacheNames.find(name=>name==='lucknow-run-r16-character-variants');
+    const cacheName=cacheNames.find(name=>name==='lucknow-run-r17-step-b-human-characters');
     if(!cacheName)return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName:null,modelKeys:[]};
     const keys=await (await caches.open(cacheName)).keys();
     return {active:registration.active?.state||null,controlled:!!navigator.serviceWorker.controller,cacheName,modelKeys:keys.map(request=>new URL(request.url).pathname).filter(path=>path.endsWith('.glb'))};
@@ -101,7 +107,7 @@ try{
   await page.locator('#aboutBtn').click();
   assert.ok(await page.locator('#about').isVisible(),'About / Credits screen should open');
   const aboutText=await page.locator('#about').textContent();
-  assert.ok(aboutText.includes('vinish.dev')&&aboutText.includes('CC BY 4.0'),'About screen must show vinish.dev CC BY 4.0 attribution');
+  assert.ok(aboutText.includes('Character Assets:')&&aboutText.includes('License:')&&aboutText.includes('vinish.dev')&&aboutText.includes('Creative Commons Attribution 4.0 International (CC BY 4.0)'),'About screen must show the full vinish.dev CC BY 4.0 attribution');
   await page.locator('#aboutClose').click();
   await page.evaluate(()=>window.__LUCKNOW_QA_UNLOCK_ALL__?.());
   for(const [button,key] of [['shield','meera'],['magnet','kabir'],['rush','arjun']]){
@@ -163,13 +169,26 @@ try{
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
   // Exercise native and procedural states through the QA-only override, independent of collision/game-over timing.
   // Exercise every native and procedural animation state on the 80-joint player rig.
-  for(const name of ['idle','walk','run','jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']){
+  for(const name of ['idle','walk','run','jump','slide','stumble','fall','catch','recovery','victory','turn_left','turn_right']){
     const ok=await page.evaluate(name=>window.__LUCKNOW_QA_ANIMATE__?.(name),name);
     assert.equal(ok,true,'Animation action must resolve and bind: '+name);
     await page.waitForTimeout(90);
     const state=await projection();
     assert.equal(state.currentAnimation,name,'AnimationMixer must switch to '+name);
   }
+  for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura']){
+    for(const clip of ['idle','run','jump','slide','stumble','catch','victory']){
+      const outcome=await page.evaluate(({role,clip})=>window.__LUCKNOW_QA_ANIMATE_ROLE__?.(role,clip),{role,clip});
+      assert.ok(outcome?.ok,'Animation '+clip+' must bind on '+role+': '+JSON.stringify(outcome));
+      assert.equal(outcome.debug.currentAnimation,clip,'Animation state must switch on '+role);
+    }
+  }
+  const jumpCapsule=await page.evaluate(()=>window.__LUCKNOW_QA_COLLISION__?.('jump'));
+  const slideCapsule=await page.evaluate(()=>window.__LUCKNOW_QA_COLLISION__?.('slide'));
+  const runCapsule=await page.evaluate(()=>window.__LUCKNOW_QA_COLLISION__?.('run'));
+  assert.ok(jumpCapsule.centerY>2.4,'Jump capsule must move above the road at jump apex: '+JSON.stringify(jumpCapsule));
+  assert.ok(slideCapsule.height<0.8,'Slide capsule must shorten during a slide: '+JSON.stringify(slideCapsule));
+  assert.ok(runCapsule.height>1.5,'Run capsule must return to upright dimensions: '+JSON.stringify(runCapsule));
   await page.evaluate(()=>window.__LUCKNOW_QA_AUTO_ANIMATE__?.());
   await page.setViewportSize({width:360,height:800});
   await page.waitForTimeout(180);
