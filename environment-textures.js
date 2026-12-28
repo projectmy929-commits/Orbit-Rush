@@ -169,7 +169,7 @@ export function createEnvironmentTextures(THREE, renderer) {
     details(color, height, random, size) {
       const rowHeight = 42, brickWidth = 82;
       color.fillStyle = '#796b5e'; color.fillRect(0, 0, size, size);
-      height.fillStyle = '#82'; height.fillRect(0, 0, size, size);
+      height.fillStyle = '#828282'; height.fillRect(0, 0, size, size);
       for (let row = 0; row < Math.ceil(size / rowHeight); row++) {
         const offset = row % 2 ? -brickWidth / 2 : 0;
         for (let x = offset; x < size; x += brickWidth) {
