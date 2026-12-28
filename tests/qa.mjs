@@ -24,6 +24,7 @@ for (const path of required) exists(path);
 const html = read('index.html');
 const css = read('style.css');
 const game = read('game.js');
+const collision = read('collision.js');
 const graphics = read('graphics-pipeline.js');
 const retry = read('retry-logic.js');
 const audio = read('audio-system.js');
