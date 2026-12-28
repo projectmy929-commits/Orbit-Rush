@@ -240,7 +240,7 @@ func _build_segment(index: int) -> Node3D:
 			# stays untouched until a bundled Devanagari font is added.
 			var sign_variant: int = abs(index + building_index * 2 + int(side)) % sign_materials.size()
 			sign_frame_instances.append(Transform3D(Basis.from_scale(Vector3(width * 0.68, 0.58, 0.07)), Vector3(x, 1.70, z + 4.34)))
-		sign_instances[sign_variant].append(Transform3D(Basis.from_scale(Vector3(width * 0.62, 0.46, 0.035)), Vector3(x, 1.70, z + 4.39)))
+			sign_instances[sign_variant].append(Transform3D(Basis.from_scale(Vector3(width * 0.62, 0.46, 0.035)), Vector3(x, 1.70, z + 4.39)))
 			_add_streetlight(root, side, z + 5.0, side > 0.0 and building_index == 1)
 			if building_index % 2 == 0:
 				_add_tree(root, side * 6.8, z - 3.0)
