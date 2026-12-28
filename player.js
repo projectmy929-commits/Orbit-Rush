@@ -1,18 +1,18 @@
 export const PLAYER_PROFILES = {
   rush: {
     id: "arjun", name: "Arjun", age: 21, modelKey: "arjun",
-    power: "RUSH", outfit: "Black oversized skull-back T-shirt, baggy light-blue denim, white trainers",
-    cloth: 0x111214, pants: 0x739bc4, backpack: false
+    power: "RUSH", outfit: "Black shirt, light-blue jeans, white sneakers and rig-attached backpack",
+    cloth: 0x111214, pants: 0x739bc4, backpack: true
   },
   shield: {
     id: "meera", name: "Meera", age: 22, modelKey: "meera",
-    power: "SHIELD", outfit: "Casual-woman GLB character",
-    cloth: 0x111214, pants: 0x739bc4, backpack: false
+    power: "SHIELD", outfit: "Turquoise kurta, dark denim jeans and white sneakers",
+    cloth: 0x111214, pants: 0x27384f, backpack: false
   },
   magnet: {
     id: "kabir", name: "Kabir", age: 24, modelKey: "kabir",
-    power: "MAGNET", outfit: "Business-man GLB character",
-    cloth: 0x111214, pants: 0x739bc4, backpack: false
+    power: "MAGNET", outfit: "Dark jacket, cargo trousers and white sneakers",
+    cloth: 0x111214, pants: 0x343d32, backpack: false
   }
 };
 
