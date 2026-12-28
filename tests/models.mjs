@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import { PLAYER_PROFILES } from '../player.js';
+import { GOON_PROFILES, BOSS_PROFILE } from '../enemy.js';
 
 const base = new URL('../models/', import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL('manifest.json', base), 'utf8'));
@@ -21,6 +23,12 @@ function readGlb(path) {
   return {file,document};
 }
 
+assert.equal(PLAYER_PROFILES.rush.modelKey,'arjun','Arjun must use casual-man');
+assert.equal(PLAYER_PROFILES.shield.modelKey,'meera','Meera must use casual-woman');
+assert.equal(PLAYER_PROFILES.magnet.modelKey,'kabir','Kabir must use business-man');
+assert.ok(GOON_PROFILES.every(profile=>profile.modelKey==='arjun'&&profile.tint&&profile.scale!==1),'Goons must reuse casual-man with individual tint/scale');
+assert.equal(BOSS_PROFILE.modelKey,'arjun','Boss must reuse casual-man');
+assert.ok(BOSS_PROFILE.tint&&BOSS_PROFILE.scale>1,'Boss must have a distinct tint and larger scale');
 const game = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
 const outfitModule = fs.readFileSync(new URL('../character-outfits.js', import.meta.url), 'utf8');
 assert.ok(outfitModule.includes('CylinderGeometry'), 'Custom clothing must be actual 3D garment geometry');
@@ -38,7 +46,7 @@ const heroStart = game.indexOf('function heroModel(kind)');
 const heroEnd = game.indexOf('function auto(', heroStart);
 assert.ok(heroStart >= 0 && heroEnd > heroStart, 'Playable hero constructor must exist');
 const heroSource = game.slice(heroStart, heroEnd);
-assert.ok(heroSource.includes("makeModelInstance('arjun'"), 'The playable hero must instantiate Arjun');
+assert.ok(heroSource.includes('makeModelInstance(profile.modelKey'), 'The playable hero must instantiate the selected profile GLB');
 assert.ok(!heroSource.includes('CapsuleGeometry'), 'The old cartoon hero fallback must be removed');
 
 const output=[];
@@ -80,6 +88,9 @@ for(const key of ['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider
   assert.ok(loader.includes("models/")||loader.includes("'./models/'"),'Loader should use local model paths');
 }
 assert.ok(loader.includes("setMeshoptDecoder(MeshoptDecoder)")&&loader.includes("MeshoptDecoder.ready"),'Meshopt decoder must be wired and ready before GLB loading');
+assert.ok(loader.includes("const run = loop('run'"),'A dedicated cyclic bone-driven run clip must exist');
+for(const bone of ['Bip01 L Thigh','Bip01 R Thigh','Bip01 L Calf','Bip01 R Calf','Bip01 L UpperArm','Bip01 R UpperArm'])assert.ok(loader.includes(bone),'Run/action clips must animate '+bone);
+assert.ok(loader.includes('copy.color.multiply(new THREE.Color(tint))'),'Enemy variants must tint body materials independently');
 assert.ok(decoder.includes('export { MeshoptDecoder }'),'Meshopt decoder must expose its ES module export');
 assert.ok(loader.includes('manifest.animations?.[gender]?.file')&&loader.includes('stripRootTravel'),'Manifest-declared male/female animation sets must be loaded and root travel stripped');
 for(const state of ['jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']) assert.ok(loader.includes("'" + state + "'")||loader.includes(state),'Missing procedural animation state: '+state);
