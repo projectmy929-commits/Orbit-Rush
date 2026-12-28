@@ -66,6 +66,8 @@ func _run_smoke() -> void:
 	assert(int(game.get("story_completed_chapter")) == -1, "Chapter progression must wait until reward claim")
 	assert(not bool(game.get("running")) and hud.mode == "reward_claim", "Story mission should open the claimable reward screen")
 	var pre_claim_wallet := int(game.get("wallet_coins"))
+	var pending_save := ConfigFile.new()
+	assert(pending_save.load("user://orbit_rush_save.cfg") == OK and int(pending_save.get_value("story", "pending_chapter", -1)) == 0, "Pending reward must survive app restart")
 	game.call("claim_story_reward", 0)
 	assert(int(game.get("story_completed_chapter")) == 0, "Claiming chapter reward must unlock next chapter")
 	assert(bool(game.get("chapter_claimed")[0]), "Chapter reward must be marked claimed")
@@ -77,10 +79,11 @@ func _run_smoke() -> void:
 	assert(hud.mode == "story_claimed", "Claim should show reward confirmation")
 	game.call("_on_ability_requested", "high_jump")
 	assert(player.get("equipped_ability") == "high_jump", "Unlocked ability must be usable by the player")
+	var completed_flags: Array = game.get("chapter_completed")
 	for chapter_index in range(1, 5):
 		game.set("pending_story_chapter", chapter_index)
 		game.set("pending_secret_reward", false)
-		game.get("chapter_completed")[chapter_index] = true
+		completed_flags[chapter_index] = true
 		game.call("claim_story_reward", chapter_index)
 	assert("neon" in game.get("unlocked_skins") and "storm" in game.get("unlocked_skins") and "monsoon" in game.get("unlocked_skins"), "All chapter skins must unlock")
 	assert("long_slide" in game.get("unlocked_abilities") and "coin_bonus" in game.get("unlocked_abilities"), "All chapter abilities must unlock")
