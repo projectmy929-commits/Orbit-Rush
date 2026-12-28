@@ -45,6 +45,7 @@ func _ready() -> void:
 	hud.start_requested.connect(start_run)
 	hud.endless_requested.connect(start_run)
 	hud.story_requested.connect(hud.show_story_chapters)
+	hud.story_preview_requested.connect(_show_story_intro)
 	hud.story_chapter_requested.connect(start_story_mission)
 	hud.resume_requested.connect(resume_run)
 	hud.restart_requested.connect(start_run)
@@ -97,8 +98,13 @@ func start_run() -> void:
 	audio_manager.start_run()
 	store_progress()
 
+func _show_story_intro(chapter: int) -> void:
+	if not RunnerStoryProgress.is_chapter_unlocked(chapter, story_completed_chapter):
+		return
+	hud.show_story_intro(chapter, STORY_DISTANCE_TARGETS[chapter], STORY_COIN_TARGETS[chapter])
+
 func start_story_mission(chapter: int) -> void:
-	if chapter < 0 or chapter >= STORY_DISTANCE_TARGETS.size() or chapter > story_completed_chapter + 1:
+	if not RunnerStoryProgress.is_chapter_unlocked(chapter, story_completed_chapter):
 		return
 	game_mode = "story"
 	story_chapter = chapter

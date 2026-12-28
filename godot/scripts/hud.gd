@@ -5,6 +5,7 @@ signal start_requested
 signal endless_requested
 signal story_requested
 signal story_chapter_requested(chapter: int)
+signal story_preview_requested(chapter: int)
 signal resume_requested
 signal restart_requested
 signal pause_requested
@@ -174,7 +175,8 @@ func show_mode_selection(best: int = 0, wallet: int = 0, completed_chapter: int 
 	open_world_card.visible = true
 	open_world_card.disabled = true
 	primary_button.visible = false
-	secondary_button.visible = false
+	secondary_button.visible = true
+	secondary_button.text = "GRAPHICS: " + selected_quality.to_upper()
 	audio_button.visible = true
 	character_button.visible = true
 	for button in chapter_buttons: button.visible = false
@@ -304,7 +306,10 @@ func _on_primary() -> void:
 
 func _on_secondary() -> void:
 	match mode:
-		"mode_select": return
+		"mode_select":
+			selected_quality = "medium" if selected_quality == "low" else ("high" if selected_quality == "medium" else "low")
+			_refresh_setting_buttons()
+			quality_changed.emit(selected_quality)
 		"chapter_select": menu_requested.emit()
 		"story_intro": show_story_chapters()
 		"story_complete", "story_failed", "pause", "game_over": menu_requested.emit()
@@ -316,7 +321,7 @@ func _on_secondary() -> void:
 func _on_chapter_pressed(chapter: int) -> void:
 	active_chapter = chapter
 	mode = "chapter_preview"
-	story_chapter_requested.emit(chapter)
+	story_preview_requested.emit(chapter)
 
 func _on_audio_pressed() -> void:
 	var next_index := 0
