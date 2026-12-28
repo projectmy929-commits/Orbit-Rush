@@ -29,6 +29,13 @@ assert.equal(PLAYER_PROFILES.magnet.modelKey,'kabir','Kabir must use business-ma
 assert.ok(GOON_PROFILES.every(profile=>profile.modelKey==='arjun'&&profile.tint&&profile.scale!==1),'Goons must reuse casual-man with individual tint/scale');
 assert.equal(BOSS_PROFILE.modelKey,'arjun','Boss must reuse casual-man');
 assert.ok(BOSS_PROFILE.tint&&BOSS_PROFILE.scale>1,'Boss must have a distinct tint and larger scale');
+assert.equal(manifest.runtimeAssignments.player.preset,'casual-man');
+assert.equal(manifest.runtimeAssignments.meera.preset,'casual-woman');
+assert.equal(manifest.runtimeAssignments.kabir.preset,'business-man');
+assert.equal(manifest.runtimeAssignments.goons.modelKey,'arjun');
+assert.equal(manifest.runtimeAssignments.boss.modelKey,'arjun');
+assert.equal(manifest.credits.additional3DAssetCredit.creator,'vinish.dev');
+assert.equal(manifest.credits.additional3DAssetCredit.license,'CC BY 4.0');
 const game = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
 const outfitModule = fs.readFileSync(new URL('../character-outfits.js', import.meta.url), 'utf8');
 assert.ok(outfitModule.includes('CylinderGeometry'), 'Custom clothing must be actual 3D garment geometry');
