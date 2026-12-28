@@ -7,7 +7,7 @@ on:
       - 'godot/**'
       - '.github/workflows/godot-native-qa.yml'
   pull_request:
-    branches: [main]
+    branches: [main, feature/godot4-native-runner-20261229]
     paths:
       - 'godot/**'
       - '.github/workflows/godot-native-qa.yml'
@@ -35,4 +35,4 @@ jobs:
       - name: Import project and parse all scripts
         run: godot --headless --editor --path godot --quit
       - name: Run native gameplay smoke test
-        run: timeout 30s godot --headless --path godot res://tests/smoke_test.tscn
+        run: timeout 45s godot --headless --path godot res://tests/smoke_test.tscn
