@@ -174,6 +174,7 @@ try{
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>0,null,{timeout:5000});
   const wetGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
   assert.ok(rainyGraphics?.reflectionEnabled&&wetGraphics?.rainVisible&&wetGraphics?.wetRoad,'Rain must enable rain particles and wet PBR road response: '+JSON.stringify(wetGraphics));
+  assert.ok(wetGraphics.wetRoadClearcoat>=.8&&wetGraphics.wetRoadClearcoatRoughness<=.08&&wetGraphics.wetRoadMetalness<=.06,'Wet asphalt must use a clear-coated, low-metalness physical material: '+JSON.stringify(wetGraphics));
    assert.equal(wetGraphics.rainStyle,'screen-space-streaks','Rain particles must render as tapered streaks rather than round point sprites');
    assert.ok(wetGraphics.rainParticleCount>=260,'Rain streak system must allocate the quality-tier particle budget: '+JSON.stringify(wetGraphics));
   assert.ok(wetGraphics.reflectionFrames>0&&!wetGraphics.reflectionPending,'Rain transition must immediately complete a first planar reflection refresh: '+JSON.stringify(wetGraphics));
