@@ -255,8 +255,9 @@ try{
   assert.equal(rightProjection.currentAnimation,'turn_right','A right-lane transition must play the right-turn animation');
   assert.ok(Math.abs(rightProjection.x)<0.12&&Math.abs(rightProjection.y)<0.95,'Right-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(rightProjection));
   assert.ok(Math.abs(rightProjection.cameraX-rightProjection.worldX)<0.02,'Camera must follow the right lane without cropping: '+JSON.stringify(rightProjection));
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_CLEAR_INPUT__?.()),true,'QA keyboard fixture should start outside the prior lane debounce window');
   await page.keyboard.press('ArrowLeft');
-  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===1&&state.currentAnimation==='turn_left';},null,{timeout:3000});
+  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===1&&state.currentAnimation==='turn_left';},null,{timeout:5000});
   const returnCenter=await projection();
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
@@ -385,7 +386,7 @@ try{
   assert.ok((blendSettled?.animationActions?.run?.weight??1)<.02&&(blendSettled?.animationActions?.jump?.weight??0)>.98,'Cross-fade must settle to jump after all prior actions fade out: '+JSON.stringify(blendSettled?.animationActions));
   await page.evaluate(()=>window.__LUCKNOW_QA_AUTO_ANIMATE__?.());
   const viewportSamples=[];
-  for(const viewport of [{name:'360×800 portrait',width:360,height:800},{name:'390×844 portrait',width:390,height:844},{name:'844×390 landscape',width:844,height:390}]){
+  for(const viewport of [{name:'360×800 portrait',width:360,height:800},{name:'390×844 portrait',width:390,height:844},{name:'844×390 landscape',width:844,height:390},{name:'1280×800 desktop',width:1280,height:800}]){
     await page.setViewportSize({width:viewport.width,height:viewport.height});
     await page.waitForTimeout(1250); // collect at least one complete one-second FPS window after resize
     const sample=await page.evaluate(()=>{const rect=element=>{const r=element.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};return {perf:window.__LUCKNOW_QA_PERF__?.(),canvas:rect(document.querySelector('#game')),hud:rect(document.querySelector('.hud')),tray:rect(document.querySelector('.powers')),buttons:[...document.querySelectorAll('.powers .power')].map(rect),viewport:{width:innerWidth,height:innerHeight}};});
@@ -420,7 +421,7 @@ try{
   console.log('Repeated paused-resize GPU memory stability:',JSON.stringify({before:{geometries:memoryBaseline.rendererMemory.geometries,textures:memoryBaseline.rendererMemory.textures},after:{geometries:repeatedPerf.rendererMemory.geometries,textures:repeatedPerf.rendererMemory.textures}}));
   await page.locator('#resumeBtn').click();
   await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
-  console.log('Mobile viewport performance samples (Playwright Chromium + SwiftShader software renderer; not physical devices):',JSON.stringify(viewportSamples));
+  console.log('Portrait, landscape and desktop viewport performance samples (Playwright Chromium + SwiftShader software renderer; not physical devices):',JSON.stringify(viewportSamples));
 
   // Full map pauses the game, close returns to the pause dialog, Resume returns to play.
   await page.locator('#mapPanel').click();

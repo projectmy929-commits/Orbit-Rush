@@ -1,0 +1,9 @@
+{
+  "appId": "com.orbitrush.lucknowrun",
+  "appName": "Lucknow Run",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -17,7 +17,7 @@ const required = [
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
   'MESHOPT-LICENSE.txt','models/manifest.json','models/README.md','models/animations/rocketbox-anims-male.glb','models/animations/rocketbox-anims-female.glb','models/LICENSE-ROCKETBOX.md','models/LICENSE-ROCKETBOX-THREEJS.md','models/CREDITS-ROCKETBOX.md','meshopt_decoder.module.js','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
-  'tests/input.mjs','tests/save.mjs','tests/models.mjs','tests/retry.mjs'
+  'tests/input.mjs','tests/pool.mjs','tests/save.mjs','tests/models.mjs','tests/retry.mjs'
 ];
 for (const path of required) exists(path);
 
@@ -198,7 +198,7 @@ assert.ok(ui.includes('activeCutscene') && ui.includes('clearTimeout(timer)') &&
 assert.ok(map.includes('duration: 10000') && map.includes('corrupt-police-reveal') && map.includes('evidence-on-tv'), 'Level intros must provide ten-second story beats including the L5 corrupt-police twist and TV evidence ending');
 assert.ok(game.includes("modelKey='arjun'"), 'Crowd helper default must resolve to a manifest-declared GLB rather than missing pedestrian.glb');
 assert.ok(saveModule.includes('lucknow-run-v1') && saveModule.includes('levelStars') && saveModule.includes('powerUpgrade') && saveModule.includes('endlessUnlocked'));
-assert.ok(pool.includes('acquire(') && pool.includes('release('));
+assert.ok(pool.includes('acquire(') && pool.includes('release(') && pool.includes('freeSet') && pool.includes('onDiscard'), 'Object pool must track free objects and dispose overflow items safely');
 assert.ok(!/https?:\/\/(?!localhost)/.test(game), 'Game JS must not require remote assets');
 assert.ok(!/from\s+['"]three['"]/.test(loader), 'GLTF loader must use the vendored local Three.js module');
 
