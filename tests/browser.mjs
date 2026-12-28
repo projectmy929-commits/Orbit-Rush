@@ -132,6 +132,29 @@ try{
   assert.ok(aboutText.includes('vinish.dev')&&aboutText.includes('CC BY 4.0'),'About screen must show vinish.dev CC BY 4.0 attribution');
   await page.locator('#aboutClose').click();
   await page.evaluate(()=>window.__LUCKNOW_QA_UNLOCK_ALL__?.());
+  for(const level of [1,2,3])await page.locator('.upgrade[data-upgrade="'+level+'"]').click();
+  let menuSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(menuSave.powerUpgrade,3,'All three sequential power upgrades must purchase through the menu');
+  assert.equal(menuSave.wallet,6500,'Upgrade purchases must debit the correct cumulative coin cost');
+
+  await page.locator('[data-mode="hard"]').click();
+  assert.equal(await page.locator('[data-mode="hard"]').evaluate(el=>el.classList.contains('selected')),true,'Difficulty setting must respond to touch UI selection');
+  await page.locator('[data-mode="normal"]').click();
+  await page.locator('#musicVolume').evaluate(el=>{el.value='0.35';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  menuSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(menuSave.settings.musicVolume,0.35,'Music volume setting must persist');
+  await page.locator('#muteAudioBtn').click();
+  menuSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(menuSave.settings.muted,true,'Mute setting must persist');
+  await page.locator('#muteAudioBtn').click();
+  menuSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(menuSave.settings.muted,false,'Unmute setting must persist');
+
+  const touchButton=async id=>{
+    const rect=await page.locator('#'+id).boundingBox();
+    assert.ok(rect,'Touch control must be visible: #'+id);
+    await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2);
+  };
   for(const [button,key] of [['shield','meera'],['magnet','kabir'],['rush','arjun']]){
     await page.locator('[data-char="'+button+'"]').click();
     const selected=await page.evaluate(()=>window.__LUCKNOW_QA__?.());
@@ -223,6 +246,23 @@ try{
   assert.ok(Math.abs(returnCenter.x)<0.12,'Centre return should remain horizontally centred: '+JSON.stringify(returnCenter));
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:2000});
 
+  // Real mobile taps on the game canvas must trigger the documented double-tap Rush action.
+  await page.touchscreen.tap(190,500);
+  await page.waitForTimeout(100);
+  await page.touchscreen.tap(190,500);
+  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:3000});
+  await page.waitForFunction(()=>!document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:15000});
+
+  // Verify actual coin and collectible collision paths, not only the object constructors.
+  const coinsBefore=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins);
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_COIN__?.()),true,'QA coin spawn must be available only during gameplay');
+  await page.waitForFunction(before=>Number(document.querySelector('#coins')?.textContent||0)>before,coinsBefore,{timeout:5000});
+  const coinsAfter=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins);
+  assert.equal(coinsAfter,coinsBefore+1,'A collected coin must update the live run wallet');
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_PICKUP__?.('score')),true,'Score pickup must spawn in the live run');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().doubleScoreT>9,null,{timeout:5000});
+  assert.ok((await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().doubleScoreT))>9,'Score collectible must activate its timed score boost');
+
   // Gameplay-driven animation verification: these are real input/collision paths, not forced animation overrides.
   const livePlayer=()=>page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player'));
   const changedPose=(before,after)=>Object.keys(before||{}).some(name=>{
@@ -260,6 +300,8 @@ try{
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='recovery',null,{timeout:8000});
   assert.equal((await livePlayer()).activeActionRunning,true,'Collision recovery must run as an active AnimationAction');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='run',null,{timeout:7000});
+  const enemyState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
+  assert.ok(enemyState?.__runtime?.goonsVisible?.some(Boolean),'Gameplay should activate the pursuing goon rigs during an active run');
 
   // A second collision inside the five-second hit window must take the gameplay catch path.
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WALLET__?.(0));
@@ -272,6 +314,11 @@ try{
   if(await restartSkip.isVisible().catch(()=>false))await restartSkip.click();
   await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  const restartedGameplay=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.());
+  assert.equal(restartedGameplay?.runCoins,0,'Restart must reset run-only coins');
+  assert.equal(restartedGameplay?.rushN,2,'Restart must restore the two Rush charges');
+  assert.equal(restartedGameplay?.rushT,0,'No prior Rush timer may leak into the restarted game');
+  assert.equal(restartedGameplay?.lane,1,'Restart must reset the runner lane to the centre');
 
   // Exercise native and procedural states through the QA-only override, independent of collision/game-over timing.
   // Exercise every native and procedural animation state on the 80-joint player rig.
@@ -313,32 +360,33 @@ try{
   await page.waitForFunction(()=>document.querySelector('#pause')?.classList.contains('hidden'),null,{timeout:5000});
 
   // Exercise the three in-game power buttons and timers.
-  await page.locator('#rushBtn').click();
+  await touchButton('rushBtn');
   await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:3000});
-  await page.locator('#shieldBtn').click();
+  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('RECHARGE'),null,{timeout:15000});
+  await touchButton('shieldBtn');
   await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:3000});
-  await page.locator('#magnetBtn').click();
+  await touchButton('magnetBtn');
   await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),null,{timeout:3000});
 
   // All four Shadow abilities must activate in the live run and enter cooldown.
   const gapBeforePulse=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.().__runtime.enemyGap);
-  await page.locator('#darkPulseBtn').click();
+  await touchButton('darkPulseBtn');
   let powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
   assert.equal(powerState?.darkPulse?.active,true,'Dark Pulse must activate from its real HUD button');
   assert.ok(powerState.__runtime.enemyGap>gapBeforePulse,'Dark Pulse must push the goon chase gap backward');
   assert.equal(await page.locator('#darkPulseBtn').isDisabled(),true,'Dark Pulse must enter cooldown after activation');
 
-  await page.locator('#phantomDecoyBtn').click();
+  await touchButton('phantomDecoyBtn');
   powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
   assert.equal(powerState?.phantomDecoy?.active,true,'Phantom Decoy must activate from its real HUD button');
   assert.equal(powerState.__runtime.decoyVisible,true,'Phantom Decoy must create a visible 3D decoy effect');
   assert.notEqual(powerState.__runtime.decoyLane,powerState.__runtime.target,'Phantom Decoy must divert the goons to a different lane');
 
-  await page.locator('#shadowVeilBtn').click();
+  await touchButton('shadowVeilBtn');
   powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
   assert.equal(powerState?.shadowVeil?.active,true,'Shadow Veil must activate from its real HUD button');
 
-  await page.locator('#shadowKingBtn').click();
+  await touchButton('shadowKingBtn');
   powerState=await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.());
   assert.equal(powerState?.shadowKing?.active,true,'Shadow King must activate from its real HUD button');
   assert.equal(powerState.__runtime.enemyGap,23,'Shadow King must push the pursuit safely to its maximum distance');
@@ -383,6 +431,55 @@ try{
     await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
   }
 
+  // Complete one campaign stage through the real run-completion path and verify progression is saved.
+  await page.evaluate(()=>{
+    const save=JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}');
+    save.level=1;save.tutorialSeen=true;localStorage.setItem('lucknow-run-v1',JSON.stringify(save));
+  });
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:90000});
+  await page.locator('#start').click();
+  await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
+  await page.locator('[data-cutscene-skip]').click();
+  await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  assert.ok(await page.evaluate(()=>window.__LUCKNOW_QA_SET_DISTANCE__?.(799.9)),'Campaign completion fixture must set a valid distance in the active run');
+  await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:15000});
+  assert.ok((await page.locator('[data-cutscene-title]').textContent()).includes('इलाका पूरा हुआ'),'Clearing a stage must launch its next-area story beat');
+  await page.locator('[data-cutscene-skip]').click();
+  await page.waitForSelector('#over:not(.hidden)',{timeout:10000});
+  const progressedSave=await page.evaluate(()=>JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}'));
+  assert.equal(progressedSave.level,2,'Completing Level 1 must unlock and persist Level 2');
+  assert.ok(progressedSave.levelStars?.[0]>=1,'Campaign completion must persist the earned stage star');
+  await page.locator('#home').click();
+  await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
+
+  // Exercise the live final-level boss encounter and its Shadow King interaction.
+  await page.evaluate(()=>{
+    const save=JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}');
+    save.level=6;save.tutorialSeen=true;localStorage.setItem('lucknow-run-v1',JSON.stringify(save));
+  });
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:90000});
+  await page.locator('#start').click();
+  await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
+  await page.locator('[data-cutscene-skip]').click();
+  await page.waitForFunction(()=>document.querySelector('#cutsceneOverlay')?.classList.contains('hidden'),null,{timeout:10000});
+  await page.waitForFunction(()=>document.querySelector('#menu')?.classList.contains('hidden'),null,{timeout:10000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_DISTANCE__?.(260)),260,'Final-level boss fixture must position the live campaign at the encounter threshold');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.started&&window.__LUCKNOW_QA_GAMEPLAY__?.().boss.visible,null,{timeout:10000});
+  const bossBeforePower=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.());
+  assert.equal(bossBeforePower.level,6,'Bhura Bhai encounter must only spawn in the final campaign stage');
+  assert.equal(bossBeforePower.boss.passes,0,'Boss encounter begins before any pass is counted');
+  await touchButton('shadowKingBtn');
+  const bossAfterPower=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.());
+  assert.equal(bossAfterPower.boss.started,true,'Shadow King must not cancel the boss encounter itself');
+  assert.equal(bossAfterPower.boss.warnings,0,'Shadow King must clear any active boss warning hazards');
+  assert.equal((await page.evaluate(()=>window.__LUCKNOW_QA_POWERS__?.().shadowKing.active)),true,'Shadow King must activate from the real mobile HUD while the boss is present');
+  await page.locator('#pauseBtn').click();
+  await page.locator('#pauseHome').click();
+  await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
+
   // Offline reload: all models should already be served from the active SW cache.
   const cdp=await context.newCDPSession(page);
   await cdp.send('Network.enable');
@@ -405,6 +502,12 @@ try{
   await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
 
   // Exercise the fall state through a real traffic collision in a fresh run.
+  await page.evaluate(()=>{
+    const save=JSON.parse(localStorage.getItem('lucknow-run-v1')||'{}');
+    save.level=1;save.tutorialSeen=true;localStorage.setItem('lucknow-run-v1',JSON.stringify(save));
+  });
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:90000});
   await page.locator('#start').click();
   await page.waitForSelector('#cutsceneOverlay:not(.hidden)',{timeout:10000});
   const finalSkip=page.locator('[data-cutscene-skip]');
@@ -416,6 +519,9 @@ try{
   await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='fall',null,{timeout:3000});
   const fallPlayer=await livePlayer();
   assert.equal(fallPlayer.resolvedClipName,'fall','Traffic collision must resolve to the fall clip');
+  await page.waitForSelector('#over:not(.hidden)',{timeout:10000});
+  await page.locator('#home').click();
+  await page.waitForSelector('#menu:not(.hidden)',{timeout:5000});
 
   assert.equal(pageErrors.length,0,'No uncaught page errors: '+pageErrors.join(' | '));
   assert.equal(consoleErrors.length,0,'No browser console errors: '+consoleErrors.join(' | '));
