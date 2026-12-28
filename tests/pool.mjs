@@ -45,6 +45,8 @@ assert.equal(overflow.visible, false, 'Overflow objects must be hidden');
 assert.equal(overflow.parent, null, 'Overflow objects must be detached, not left in the live scene');
 assert.deepEqual(parent.children, [], 'Overflow objects must not remain rendered after release');
 assert.equal(overflow.resource.disposed, 1, 'Overflow disposal callback must release owned GPU resources');
+assert.equal(pool.release(overflow), false, 'A discarded item must not be disposed a second time');
+assert.equal(overflow.resource.disposed, 1, 'A repeated overflow release must not double-dispose GPU resources');
 assert.deepEqual(discarded, [overflow]);
 assert.deepEqual(pool.stats, { created: 2, available: 1, maxSize: 1 });
 

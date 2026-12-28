@@ -1,6 +1,7 @@
 export function createObjectPool(factory, reset = () => {}, maxSize = 80, onDiscard = () => {}) {
   const free = [];
   const freeSet = new Set();
+  const discarded = new WeakSet();
   const capacity = Number.isFinite(Number(maxSize))
     ? Math.max(0, Math.floor(Number(maxSize)))
     : 80;
@@ -20,10 +21,11 @@ export function createObjectPool(factory, reset = () => {}, maxSize = 80, onDisc
       return item;
     },
     release(item) {
-      if (!item || freeSet.has(item)) return false;
+      if (!item || (typeof item !== 'object' && typeof item !== 'function') || freeSet.has(item) || discarded.has(item)) return false;
       item.visible = false;
       item.parent?.remove(item);
       if (free.length >= capacity) {
+        discarded.add(item);
         onDiscard(item);
         return false;
       }
