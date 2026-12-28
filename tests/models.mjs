@@ -46,6 +46,7 @@ assert.ok(outfitModule.includes('parentBone.add(mesh)'), 'Garment meshes must at
 for (const key of required) assert.ok(outfitModule.includes(key + ':') || outfitModule.includes("'" + key + "':"), 'Missing outfit profile: ' + key);
 
 assert.ok(outfitModule.includes('makeSkullPrintTexture'), 'Arjun must have a generated white skull back print');
+assert.ok(outfitModule.includes('outfit-arjun-backpack-body') && outfitModule.includes('outfit-arjun-backpack-shoulder-strap'), 'Arjun must have a rig-mounted backpack and shoulder straps');
 assert.ok(outfitModule.includes('oversized black cotton T-shirt'), 'Arjun must have the black oversized cotton T-shirt');
 assert.ok(outfitModule.includes('baggy washed light-blue denim'), 'Arjun must have baggy washed denim jeans');
 assert.ok(outfitModule.includes('white trainer') && outfitModule.includes('wristwatch') && outfitModule.includes('silver-neck-chain'), 'Arjun must include white sneakers, wristwatch and chain');
