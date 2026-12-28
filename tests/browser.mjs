@@ -342,11 +342,12 @@ try{
     assert.ok(Math.abs(sample.perf.canvasWidth-sample.perf.drawingBufferWidth)<=1&&Math.abs(sample.perf.canvasHeight-sample.perf.drawingBufferHeight)<=1,viewport.name+' canvas backing store must match drawing buffer');
     assert.ok(sample.perf.fps>0&&sample.perf.frameTimeMs>0,viewport.name+' must expose measured FPS/frame time: '+JSON.stringify(sample.perf));
     assert.ok(sample.perf.drawCalls>0&&sample.perf.triangles>0,viewport.name+' must report real Three.js draw/triangle counters: '+JSON.stringify(sample.perf));
+    assert.ok(sample.perf.shaderPrograms>0,viewport.name+' must report active compiled shader programs: '+JSON.stringify(sample.perf));
     assert.ok(Math.abs(sample.perf.renderTargets.sceneWidth-Math.floor(sample.perf.drawingBufferWidth*.68))<=1,viewport.name+' scene render target must resize with the drawing buffer: '+JSON.stringify(sample.perf.renderTargets));
     assert.ok(Math.abs(sample.perf.renderTargets.reflectionWidth-Math.floor(sample.perf.renderTargets.sceneWidth*.52))<=1,viewport.name+' reflection target must resize with the scene target: '+JSON.stringify(sample.perf.renderTargets));
     const projectionState=await projection();
     assert.ok(Math.abs(projectionState.x)<0.12&&Math.abs(projectionState.y)<0.95,viewport.name+' camera framing must keep player visible: '+JSON.stringify(projectionState));
-    viewportSamples.push({name:viewport.name,fps:sample.perf.fps,frameTimeMs:sample.perf.frameTimeMs,renderPixelRatio:sample.perf.renderPixelRatio,adaptivePixelScale:sample.perf.adaptivePixelScale,shadows:sample.perf.adaptiveShadows,drawCalls:sample.perf.drawCalls,triangles:sample.perf.triangles,geometries:sample.perf.rendererMemory.geometries,textures:sample.perf.rendererMemory.textures,particles:sample.perf.particles,renderTargets:sample.perf.renderTargets});
+    viewportSamples.push({name:viewport.name,fps:sample.perf.fps,frameTimeMs:sample.perf.frameTimeMs,renderPixelRatio:sample.perf.renderPixelRatio,adaptivePixelScale:sample.perf.adaptivePixelScale,shadows:sample.perf.adaptiveShadows,drawCalls:sample.perf.drawCalls,triangles:sample.perf.triangles,shaderPrograms:sample.perf.shaderPrograms,geometries:sample.perf.rendererMemory.geometries,textures:sample.perf.rendererMemory.textures,particles:sample.perf.particles,renderTargets:sample.perf.renderTargets});
   }
   // Repeat a prior orientation after all three sizes to catch resize-created GPU resource growth.
   await page.setViewportSize({width:360,height:800});
