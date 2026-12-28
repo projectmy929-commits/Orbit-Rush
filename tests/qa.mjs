@@ -118,11 +118,6 @@ assert.ok(game.includes('fetchWithRetry(path') && game.includes("'./retry-logic.
 assert.ok(loader.includes('fetchWithRetry') && loader.includes('loadGlbWithRetry'), 'GLB and animation downloads must use bounded retry before parsing');
 assert.ok(sw.includes('fetchWithRetry') && sw.includes('lucknow-run-r23-beast-reliability'), 'Service worker must retry transient failures and use the new cache namespace');
 assert.ok(workflow.includes('actions/checkout@v6') && workflow.includes('actions/setup-node@v7') && workflow.includes('actions/upload-artifact@v6'), 'QA workflow actions must use Node 24-compatible majors');
-assert.ok(retry.includes('RETRYABLE_HTTP_STATUS') && retry.includes('Math.min(5') && retry.includes('timeoutMs'), 'Network retry must be bounded, transient-status-only and timeout-protected');
-assert.ok(game.includes('fetchWithRetry(path') && game.includes("'./retry-logic.js'"), 'Startup files must use bounded retry and precache the helper');
-assert.ok(loader.includes('fetchWithRetry') && loader.includes('loadGlbWithRetry'), 'GLB and animation downloads must use bounded retry before parsing');
-assert.ok(sw.includes('fetchWithRetry') && sw.includes('lucknow-run-r23-beast-reliability'), 'Service worker must retry transient failures and use the new cache namespace');
-assert.ok(workflow.includes('actions/checkout@v6') && workflow.includes('actions/setup-node@v7') && workflow.includes('actions/upload-artifact@v6'), 'QA workflow actions must use Node 24-compatible majors');
 assert.ok(graphics.includes('createPuddleMaterial') && graphics.includes('uReflectionMatrix') && graphics.includes('reflectionTarget'), 'Wet-road puddles must use a camera-projected planar reflection target');
 assert.ok(graphics.includes('uBloomStrength') && graphics.includes('bright(vec3 c)') && graphics.includes('uContrast') && graphics.includes('uSaturation'), 'Selective emissive bloom and cinematic color grading must be active');
 assert.ok(graphics.includes('makeFogLayer(-22') && graphics.includes('createVolumetricBeam') && graphics.includes('uDensity'), 'Layered atmospheric fog and streetlight scattering beams must be present');
