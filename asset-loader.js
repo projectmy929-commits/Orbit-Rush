@@ -2,6 +2,7 @@ import * as THREE from './three.module.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { clone as cloneSkeleton } from './SkeletonUtils.js';
 import { MeshoptDecoder } from './meshopt_decoder.module.js';
+import { applyCharacterOutfit } from './character-outfits.js';
 
 export const MODEL_KEYS = ['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider'];
 const originals = new Map();
@@ -261,6 +262,9 @@ export function makeModelInstance(key, parent, scale = 1) {
   const model = cloneSkeleton(source.scene);
   const ownedMaterials = cloneMaterials(model);
   root.add(model);
+  const outfit = applyCharacterOutfit(model, key);
+  const ownedOutfitMaterials = outfit?.ownedMaterials || [];
+  const ownedOutfitGeometries = (outfit?.meshes || []).map(mesh => mesh.geometry).filter(Boolean);
   const bones = [];
   model.traverse(node => { if (node.isBone) bones.push(node); });
   root.userData.modelMixer = new THREE.AnimationMixer(model);
@@ -275,7 +279,15 @@ export function makeModelInstance(key, parent, scale = 1) {
   root.userData.modelBoneNames = bones.map(bone => bone.name);
   root.userData.modelMeshCount = source.meshCount;
   root.userData.modelMaterialCount = source.materialCount;
-  root.userData.ownedMaterials = ownedMaterials;
+  root.userData.ownedMaterials = [...ownedMaterials, ...ownedOutfitMaterials];
+  root.userData.ownedGeometries = ownedOutfitGeometries;
+  root.userData.outfitInfo = outfit ? {
+    key: outfit.key,
+    label: outfit.label,
+    meshCount: outfit.meshCount,
+    meshNames: outfit.meshNames,
+    riggedToBones: outfit.riggedToBones
+  } : null;
   active.add(root);
   setModelAnimation(root, 'run');
   return root;
@@ -336,7 +348,8 @@ export function getModelDebugInfo(root) {
     materialCount: root.userData.modelMaterialCount,
     nativeAnimations: (root.userData.modelClips || []).map(clip => clip.name),
     proceduralAnimations: Object.keys(root.userData.proceduralClips || {}),
-    currentAnimation: root.userData.modelCurrentAction
+    currentAnimation: root.userData.modelCurrentAction,
+    outfit: root.userData.outfitInfo || null
   };
 }
 
@@ -349,5 +362,7 @@ export function disposeModelInstance(root) {
   root.userData.modelMixer.stopAllAction();
   active.delete(root);
   for (const material of root.userData.ownedMaterials || []) material.dispose();
+  for (const geometry of root.userData.ownedGeometries || []) geometry.dispose();
   root.userData.ownedMaterials = [];
+  root.userData.ownedGeometries = [];
 }
