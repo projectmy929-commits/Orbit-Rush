@@ -10,7 +10,8 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
     density: 0.16,
     beams: [],
     fogLayers: [],
-    puddleMaterial: null
+    puddleMaterial: null,
+    renderStats: { calls: 0, triangles: 0, points: 0 }
   };
 
   const sceneTarget = new THREE.WebGLRenderTarget(1, 1, {
@@ -279,6 +280,8 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
 
   function render({ wet = false, elapsed = 0, reflectionObjects = [] } = {}) {
     state.frame++;
+    state.renderStats = { calls: 0, triangles: 0, points: 0 };
+    const captureRenderStats = () => { const stats = renderer.info.render; state.renderStats.calls += stats.calls; state.renderStats.triangles += stats.triangles; state.renderStats.points += stats.points; };
     const oldTarget = renderer.getRenderTarget();
     const wasVisible = reflectionObjects.map(object => object.visible);
     puddleMaterial.uniforms.uTime.value = elapsed;
@@ -291,6 +294,7 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
       renderer.setRenderTarget(reflectionTarget);
       renderer.clear();
       renderer.render(scene, mirrorCamera);
+      captureRenderStats();
       state.reflectionFrames++;
       state.reflectionDirty = false;
       for (let i = 0; i < reflectionObjects.length; i++) reflectionObjects[i].visible = wasVisible[i];
@@ -299,8 +303,10 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
     renderer.setRenderTarget(sceneTarget);
     renderer.clear();
     renderer.render(scene, camera);
+    captureRenderStats();
     renderer.setRenderTarget(oldTarget);
     renderer.render(postScene, postCamera);
+    captureRenderStats();
     state.postFrames++;
   }
 
@@ -322,7 +328,12 @@ export function createCinematicGraphics(THREE, renderer, scene, camera) {
       sceneTargetWidth: sceneTarget.width,
       sceneTargetHeight: sceneTarget.height,
       reflectionTargetWidth: reflectionTarget.width,
-      reflectionTargetHeight: reflectionTarget.height
+      reflectionTargetHeight: reflectionTarget.height,
+      drawCalls: state.renderStats.calls,
+      triangles: state.renderStats.triangles,
+      points: state.renderStats.points,
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures
     };
   }
 
