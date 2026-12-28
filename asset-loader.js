@@ -610,9 +610,16 @@ export function getModelDebugInfo(root) {
   };
 }
 
-export function updateModelAnimations(dt, quality = 'medium') {
+export function updateModelAnimations(dt, quality = 'medium', speedFactor = 1) {
+  const safeSpeed = THREE.MathUtils.clamp(Number.isFinite(speedFactor) ? speedFactor : 1, 0.75, 1.6);
   for (const root of active) {
     root.userData.modelMixer?.update(dt);
+    const currentAction = root.userData.modelActions.get(root.userData.modelCurrentAction);
+    if (currentAction) {
+      const state = root.userData.modelCurrentAction;
+      const baseSpeed = state === 'sprint' ? 1.55 : state === 'run' ? 1.32 : state === 'walk' ? 0.9 : 1;
+      currentAction.setEffectiveTimeScale(baseSpeed * safeSpeed);
+    }
     updateCharacterFace(root, dt, quality);
     const outfit = root.userData.outfit;
     if (!outfit?.clothPanels?.length || !Number.isFinite(dt) || dt <= 0) continue;
