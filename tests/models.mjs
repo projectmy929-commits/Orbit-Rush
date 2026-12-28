@@ -26,14 +26,17 @@ function readGlb(path) {
 assert.equal(PLAYER_PROFILES.rush.modelKey,'arjun','Arjun must use casual-man');
 assert.equal(PLAYER_PROFILES.shield.modelKey,'meera','Meera must use casual-woman');
 assert.equal(PLAYER_PROFILES.magnet.modelKey,'kabir','Kabir must use business-man');
-assert.ok(GOON_PROFILES.every(profile=>profile.modelKey==='arjun'&&profile.tint&&profile.scale!==1),'Goons must reuse casual-man with individual tint/scale');
-assert.equal(BOSS_PROFILE.modelKey,'arjun','Boss must reuse casual-man');
-assert.ok(BOSS_PROFILE.tint&&BOSS_PROFILE.scale>1,'Boss must have a distinct tint and larger scale');
+assert.deepEqual(GOON_PROFILES.map(profile=>profile.modelKey),['goon-1','goon-2','goon-3'],'Each goon must use its own inspected human GLB');
+assert.ok(GOON_PROFILES.every(profile=>profile.tint&&profile.scale>0&&profile.outfitKey===profile.modelKey),'Goons must keep distinct scale, tint and rigged outfit variants');
+assert.equal(BOSS_PROFILE.modelKey,'boss-bhura','Bhura Bhai must use his dedicated GLB, not reuse Arjun');
+assert.ok(BOSS_PROFILE.tint&&BOSS_PROFILE.scale>1&&BOSS_PROFILE.outfitKey==='boss-bhura','Boss must have a dedicated dark, larger, black-kurta appearance');
 assert.equal(manifest.runtimeAssignments.player.preset,'casual-man');
 assert.equal(manifest.runtimeAssignments.meera.preset,'casual-woman');
 assert.equal(manifest.runtimeAssignments.kabir.preset,'business-man');
-assert.equal(manifest.runtimeAssignments.goons.modelKey,'arjun');
-assert.equal(manifest.runtimeAssignments.boss.modelKey,'arjun');
+assert.deepEqual(manifest.runtimeAssignments.goons.map(item=>item.modelKey),['goon-1','goon-2','goon-3']);
+assert.equal(manifest.runtimeAssignments.boss.modelKey,'boss-bhura');
+assert.equal(manifest.runtimeAssignments.bikeRider.modelKey,'bike-rider');
+assert.deepEqual(manifest.runtimeValidation.requiredModels,required);
 assert.equal(manifest.credits.additional3DAssetCredit.creator,'vinish.dev');
 assert.equal(manifest.credits.additional3DAssetCredit.license,'CC BY 4.0');
 const game = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
@@ -45,6 +48,9 @@ assert.ok(outfitModule.includes('parentBone.add(mesh)'), 'Garment meshes must at
 for (const key of required) assert.ok(outfitModule.includes(key + ':') || outfitModule.includes("'" + key + "':"), 'Missing outfit profile: ' + key);
 
 assert.ok(outfitModule.includes('makeSkullPrintTexture'), 'Arjun must have a generated white skull back print');
+assert.ok(outfitModule.includes('outfit-arjun-backpack-main-shell'), 'Arjun must wear a rig-attached backpack');
+assert.ok(outfitModule.includes('outfit-meera-sneaker-upper-L') || outfitModule.includes("'outfit-' + key + '-sneaker-upper-' + side"), 'Meera and Kabir must have rig-following sneakers');
+assert.ok(outfitModule.includes("key === 'meera'"), 'Meera denim must use a denim material/texture');
 assert.ok(outfitModule.includes('oversized black cotton T-shirt'), 'Arjun must have the black oversized cotton T-shirt');
 assert.ok(outfitModule.includes('baggy washed light-blue denim'), 'Arjun must have baggy washed denim jeans');
 assert.ok(outfitModule.includes('white trainer') && outfitModule.includes('wristwatch') && outfitModule.includes('silver-neck-chain'), 'Arjun must include white sneakers, wristwatch and chain');
@@ -66,6 +72,11 @@ for(const key of required){
   assert.ok(joints>=80,key+': expected 80-joint humanoid rig, found '+joints);
   assert.ok(document.meshes?.length>=1,key+': skinned mesh missing');
   assert.ok(document.materials?.length>=2,key+': PBR body/head materials missing');
+  assert.equal(document.animations?.length||0,0,key+': source character GLB should rely on the shared male/female animation sets');
+  const boneNames=skins[0].joints.map(index=>document.nodes[index]?.name||'');
+  for(const bone of ['Bip01 Pelvis','Bip01 Spine','Bip01 Spine1','Bip01 Spine2','Bip01 Neck','Bip01 Head','Bip01 L Thigh','Bip01 R Thigh','Bip01 L Calf','Bip01 R Calf','Bip01 L Foot','Bip01 R Foot','Bip01 L UpperArm','Bip01 R UpperArm','Bip01 L Forearm','Bip01 R Forearm']) assert.ok(boneNames.includes(bone),key+': missing required articulated bone '+bone);
+  const parentIndex=document.nodes.findIndex(node=>(node.children||[]).includes(document.nodes.findIndex(n=>n.name==='Bip01 Pelvis')));
+  assert.ok(parentIndex>=0,key+': pelvis must be part of a connected bone hierarchy');
   assert.ok(document.images?.length>=5,key+': detailed character textures missing');
   assert.ok((document.extensionsUsed||[]).includes('EXT_meshopt_compression'),key+': Meshopt compression missing');
   assert.ok((document.extensionsUsed||[]).includes('EXT_texture_webp'),key+': WebP texture compression missing');
@@ -95,11 +106,17 @@ for(const key of ['arjun','meera','kabir','goon-1','goon-2','goon-3','bike-rider
   assert.ok(loader.includes("models/")||loader.includes("'./models/'"),'Loader should use local model paths');
 }
 assert.ok(loader.includes("setMeshoptDecoder(MeshoptDecoder)")&&loader.includes("MeshoptDecoder.ready"),'Meshopt decoder must be wired and ready before GLB loading');
-assert.ok(loader.includes("const run = loop('run'"),'A dedicated cyclic bone-driven run clip must exist');
+assert.ok(loader.includes("const run = loop('run'"),'A procedural cyclic run fallback must exist');
+assert.ok(loader.includes("run: 'walk'"),'Native shared walk clip must be preferred for the run state');
+assert.ok(loader.includes('action.timeScale = requested === \'run\' ? 1.32 : 1'),'Native walk cycle must be accelerated for running');
+assert.ok(loader.includes("const victory = once('victory'"),'Victory must be a bone-driven action');
 for(const bone of ['Bip01 L Thigh','Bip01 R Thigh','Bip01 L Calf','Bip01 R Calf','Bip01 L UpperArm','Bip01 R UpperArm'])assert.ok(loader.includes(bone),'Run/action clips must animate '+bone);
 assert.ok(loader.includes('copy.color.multiply(new THREE.Color(tint))'),'Enemy variants must tint body materials independently');
 assert.ok(decoder.includes('export { MeshoptDecoder }'),'Meshopt decoder must expose its ES module export');
 assert.ok(loader.includes('manifest.animations?.[gender]?.file')&&loader.includes('stripRootTravel'),'Manifest-declared male/female animation sets must be loaded and root travel stripped');
+assert.ok(loader.includes('const MODEL_KEYS = [\'arjun\',\'meera\',\'kabir\',\'goon-1\',\'goon-2\',\'goon-3\',\'bike-rider\',\'boss-bhura\']'),'All eight runtime human GLBs must be loaded');
+assert.ok(loader.includes('if (rigNodes.length < expectedJoints)')&&loader.includes('if (!skinnedMeshCount)'),'Loader must reject non-rigged or incomplete character GLBs');
+assert.ok(loader.includes('modelHeight: root.userData.modelHeight'),'Runtime diagnostics must record fitted model dimensions');
 for(const state of ['jump','slide','stumble','fall','catch','recovery','turn_left','turn_right']) assert.ok(loader.includes("'" + state + "'")||loader.includes(state),'Missing procedural animation state: '+state);
 assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery'")&&game.includes("laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right'):'run'"),'Gameplay must select the real/procedural state machine including lane turns');
 assert.ok(game.includes('getModelDebugInfo')&&game.includes('__LUCKNOW_QA_ANIMATE__'),'Browser QA must inspect model and animation state');
