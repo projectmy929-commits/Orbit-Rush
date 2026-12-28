@@ -291,6 +291,9 @@ function addArjunStreetwear(bones, key) {
   const silver = new THREE.MeshStandardMaterial({ color: 0xb9c0c8, roughness: 0.23, metalness: 0.86 });
   const watchBlack = new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.32, metalness: 0.28 });
   ownedMaterials.push(tee, denim, black, white, soleMaterial, silver, watchBlack);
+  const backpackFabric = makeFabricMaterial(0x202b28, 'Arjun dark canvas backpack');
+  const backpackTrim = makeFabricMaterial(0x53615c, 'Arjun backpack trim');
+  ownedMaterials.push(backpackFabric, backpackTrim);
 
   // Oversized cotton tee: four fitted-but-loose torso panels and short, broad sleeves.
   const torso = [
@@ -464,9 +467,40 @@ function addArjunStreetwear(bones, key) {
     meshes.push(strap, caseMesh, dial);
   }
 
+  // A compact canvas backpack is mounted to the upper spine so it follows the torso rig.
+  const backpackMount = bone('Bip01 Spine1') || bone('Bip01 Spine');
+  if (backpackMount) {
+    const pack = new THREE.Group();
+    pack.name = 'outfit-arjun-backpack-rig-mount';
+    pack.position.set(0, -0.035, -0.185);
+    backpackMount.add(pack);
+    const packBody = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.39, 0.16), backpackFabric);
+    packBody.name = 'outfit-arjun-backpack-body';
+    packBody.position.set(0, -0.015, -0.075);
+    packBody.castShadow = true;
+    packBody.receiveShadow = true;
+    pack.add(packBody);
+    const flap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.17), backpackTrim);
+    flap.name = 'outfit-arjun-backpack-flap';
+    flap.position.set(0, 0.145, -0.075);
+    flap.castShadow = true;
+    pack.add(flap);
+    for (const side of [-1, 1]) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.31, 0.025), backpackTrim);
+      strap.name = 'outfit-arjun-backpack-shoulder-strap-' + side;
+      strap.position.set(side * 0.115, 0.095, 0.018);
+      strap.rotation.z = side * -0.12;
+      strap.castShadow = true;
+      pack.add(strap);
+      keep(strap);
+    }
+    keep(packBody);
+    keep(flap);
+  }
+
   return {
     key,
-    label: 'Black oversized skull-back T-shirt, baggy washed light-blue denim jeans, chunky white sneakers, silver chain and black wristwatch',
+    label: 'Black oversized skull-back T-shirt, baggy washed light-blue denim jeans, chunky white sneakers, silver chain, black wristwatch and rig-mounted canvas backpack',
     meshCount: meshes.length,
     meshNames: meshes.map(mesh => mesh.name),
     meshes,
