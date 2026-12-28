@@ -54,7 +54,7 @@ export function createEnvironmentTextures(THREE, renderer) {
     const roughContext = roughCanvas.getContext('2d');
     const roughImage = roughContext.createImageData(size, size);
 
-    const heightAt = (x, y) => finalHeights[((y + size) % size * size + (x + size) % size) * 4];
+    const heightAt = (x, y) => finalHeights[(((y + size) % size) * size + ((x + size) % size)) * 4];
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const index = y * size + x;
@@ -179,7 +179,7 @@ export function createEnvironmentTextures(THREE, renderer) {
           color.fillStyle = palette[Math.floor(random() * palette.length)];
           color.fillRect(left, top, width, h);
           color.strokeStyle = 'rgba(55,37,29,0.42)'; color.lineWidth = 1; color.strokeRect(left + 1, top + 1, width - 2, h - 2);
-          height.fillStyle = '#a8'; height.fillRect(left, top, width, h);
+          height.fillStyle = '#a8a8a8'; height.fillRect(left, top, width, h);
           for (let fleck = 0; fleck < 18; fleck++) {
             const fx = left + random() * width, fy = top + random() * h;
             color.fillStyle = 'rgba(38,28,23,0.12)'; color.fillRect(fx, fy, 1 + random() * 2, 1 + random() * 2);
