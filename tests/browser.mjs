@@ -274,7 +274,7 @@ try{
   });
   assert.ok(offlineModels.every(item=>item.ok),'All eight model GLBs must load through the service-worker cache offline');
   const offlineSupport=await page.evaluate(async()=>{
-    const paths=['./meshopt_decoder.module.js','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md'];
+    const paths=['./meshopt_decoder.module.js','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./shadow-powers.js','./cinematic-scenes.js'];
     const entries=[];for(const path of paths){const response=await fetch(path);entries.push({path,ok:response.ok,status:response.status});}return entries;
   });
   assert.ok(offlineSupport.every(item=>item.ok),'Decoder, animation GLBs and Microsoft licence must load offline: '+JSON.stringify(offlineSupport));
