@@ -62,7 +62,7 @@ Eight licensed Microsoft Rocketbox humans replace the former blocky fantasy samp
 
 Native shared clips include idle, walk, stroll, left/right turns, talks, gestures and interactions. The source does not contain mocap clips named run, jump or slide. The game uses an accelerated walk gait for running, and rig-aware procedural jump, slide, stumble, fall, catch and recovery actions. This distinction is recorded in the asset manifest and tests.
 
-The local GLB pipeline uses the Meshopt decoder and WebP support in the Three.js GLTFLoader. Service-worker caching includes all eight models, both animation packs, decoder and licence notices.
+The local GLB pipeline uses the Meshopt decoder and WebP support in the Three.js GLTFLoader. Meshoptimizer's MIT notice is preserved in `MESHOPT-LICENSE.txt`. Service-worker caching includes all eight models, both animation packs, decoder and licence notices.
 
 ## QA and publishing
 
