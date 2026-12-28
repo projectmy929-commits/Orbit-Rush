@@ -64,6 +64,8 @@ try{
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(runtimeModels.instances.some(item=>item.role===role),'Gameplay must instantiate role '+role+': '+JSON.stringify(runtimeModels.instances));
   for(const instance of runtimeModels.instances){
     assert.ok(instance.jointCount>=80,'Every active character must use the full Rocketbox biped rig: '+JSON.stringify(instance));
+    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role))assert.equal(instance.key,'arjun','Goon/boss must reuse the casual-man model');
+    if(['goon-1','goon-2','goon-3','boss-bhura'].includes(instance.role)){assert.equal(instance.outfit,null,'Goon/boss must not inherit Arjun streetwear');assert.ok(instance.variantTint,'Goon/boss must have a distinct body tint');}
     if(instance.role==='player'&&instance.key==='arjun'){
        assert.ok(instance.outfit&&instance.outfit.meshCount>=30,'Arjun player must have actual rig-attached streetwear meshes: '+JSON.stringify(instance));
        assert.equal(instance.outfit.riggedToBones,true,'Arjun streetwear must follow the character rig: '+JSON.stringify(instance));
@@ -76,6 +78,7 @@ try{
     }
     assert.ok(instance.nativeAnimations.includes('walk')&&instance.nativeAnimations.includes('turn_left_90'),'Shared native animation clips must bind to '+instance.key);
     assert.ok(instance.proceduralAnimations.includes('run')&&instance.proceduralAnimations.includes('jump')&&instance.proceduralAnimations.includes('slide')&&instance.proceduralAnimations.includes('stumble')&&instance.proceduralAnimations.includes('recovery')&&instance.proceduralAnimations.includes('turn_left')&&instance.proceduralAnimations.includes('turn_right'),'Bone-driven action clips must be registered for '+instance.role);
+    for(const clip of ['run','jump','slide','stumble'])assert.ok(instance.proceduralTrackCounts[clip]>0,'Animation '+clip+' must contain actual bone tracks for '+instance.role);
   }
   for(const key of ['meera','kabir']){
     const debug=await page.evaluate(key=>window.__LUCKNOW_QA_CREATE_MODEL__?.(key),key);
@@ -100,6 +103,13 @@ try{
   const aboutText=await page.locator('#about').textContent();
   assert.ok(aboutText.includes('vinish.dev')&&aboutText.includes('CC BY 4.0'),'About screen must show vinish.dev CC BY 4.0 attribution');
   await page.locator('#aboutClose').click();
+  await page.evaluate(()=>window.__LUCKNOW_QA_UNLOCK_ALL__?.());
+  for(const [button,key] of [['shield','meera'],['magnet','kabir'],['rush','arjun']]){
+    await page.locator('[data-char="'+button+'"]').click();
+    const selected=await page.evaluate(()=>window.__LUCKNOW_QA__?.());
+    assert.equal(selected.modelKey,key,'Selecting '+button+' must rebuild the player with '+key+'.');
+    assert.equal(selected.profileModelKey,key,'Profile model mapping must match the selected character.');
+  }
 
   // Start the real game; skip the first-time tutorial and Level 1 intro.
   await page.locator('#start').click();
