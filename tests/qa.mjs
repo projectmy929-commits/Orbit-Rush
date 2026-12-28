@@ -163,11 +163,11 @@ assert.ok(loader.includes("'arjun'") && loader.includes("'meera'") && loader.inc
 assert.ok(player.includes('Arjun') && player.includes('Meera') && player.includes('Kabir'));
 assert.ok(enemy.includes('Pappu') && enemy.includes('Raghu') && enemy.includes('Nadeem') && enemy.includes('Bhura Bhai'));
 const straightHeading=getFacingYaw(0,15,0,4.2);
-assert.ok(Math.abs(straightHeading-Math.PI)<1e-9,'A straight-ahead chaser must face down the road toward the player');
+assert.ok(Math.abs(straightHeading-Math.PI/2)<1e-9,'The inspected Rocketbox +X forward axis must face straight down the road toward the player');
 for(const targetX of [-2,2]){
   const heading=getFacingYaw(0,15,targetX,4.2),dx=targetX,dz=4.2-15,distance=Math.hypot(dx,dz);
-  assert.ok(Math.abs(Math.sin(heading)-dx/distance)<1e-9,'Chaser yaw must point toward the player’s world-space X coordinate');
-  assert.ok(Math.abs(Math.cos(heading)-dz/distance)<1e-9,'Chaser yaw must point toward the player’s world-space Z coordinate');
+  assert.ok(Math.abs(Math.cos(heading)-dx/distance)<1e-9,'Rocketbox +X forward must align with the player’s world-space X direction');
+  assert.ok(Math.abs(-Math.sin(heading)-dz/distance)<1e-9,'Rocketbox +X forward must align with the player’s world-space Z direction');
 }
 assert.equal(getFacingYaw(0,4.2,0,4.2),null,'Coincident positions must preserve the existing safe heading');
 const wrapSafeYaw=smoothYaw(Math.PI-.1,-Math.PI+.1,.1,10);
@@ -185,6 +185,7 @@ assert.ok(game.includes("e.root.visible=false;setModelAnimation(e.root,'run')"),
 assert.ok(game.includes('facePlayer(e.root,dt)')&&game.includes('facePlayer(boss.root,dt,8)')&&game.includes('getWorldPosition(playerWorldPosition)'),'All goons and the approaching boss must steer toward the player using world-space positions');
 assert.ok(loader.includes('new THREE.AnimationMixer(model)'),'Animation mixers must remain on the GLB child so chase-root yaw is not overwritten by animation clips');
 assert.ok(game.includes('smoothYaw(root.rotation.y,desiredYaw,dt,turnSpeed)'),'Chase-root rotation must use wrap-safe smoothed yaw');
+assert.ok(enemy.includes('model-root +X')&&enemy.includes('Math.atan2(-dz, dx)'),'Chase yaw must match the inspected Rocketbox GLB +X forward axis');
 assert.ok(game.includes("setModelAnimation(instance,ambientAnimation)")&&game.includes("o.userData.ambientAnimation||'idle'"),'Roadside NPCs must use supported native idle/walk/social animations assigned per crowd instance');
 assert.ok(game.includes('arcCount>1?Math.sin((arcIndex/(arcCount-1))*Math.PI)*.78:0')&&game.includes('c.userData.baseY??1.1'),'Coin rows must use a smooth vertical arc with stable pooled-coin reset data');
 assert.ok(css.includes('bottom:calc(env(safe-area-inset-bottom) + 14px)')&&css.includes('top:max(72px,calc(env(safe-area-inset-top) + 62px))'),'Power tray and hints must respect mobile safe areas and avoid occupying the same bottom strip');
