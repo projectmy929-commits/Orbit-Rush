@@ -3,7 +3,7 @@ import { fetchWithRetry } from './retry-logic.js';
 import { createAudioSystem } from './audio-system.js';
 import { MODEL_KEYS, loadOptionalModels, makeModelInstance, setModelAnimation, updateModelAnimations, disposeModelInstance, getModelDebugInfo } from './asset-loader.js';
 import { PLAYER_PROFILES, createInputController } from './player.js';
-import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning } from './enemy.js';
+import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning, getFacingYaw, smoothYaw } from './enemy.js';
 import { MAP_PLACES, CAMPAIGN_LEVELS, ROUTE_TOTAL_METRES, getTutorial, getLevelIntro, getAreaCutscene, getEndingCutscene } from './map.js';
 import { showCutscene, setGameState } from './ui.js';
 import { loadGameSave, saveGameSave } from './save.js';
@@ -126,6 +126,18 @@ const coinPool=createObjectPool(()=>{const group=new THREE.Group();const ring=ne
 function coin(lane,z,arcIndex=0,arcCount=1){let g=coinPool.acquire();const arc=arcCount>1?Math.sin((arcIndex/(arcCount-1))*Math.PI)*.78:0;const baseY=1.1+arc;g.position.set(lanePosition(lane),baseY,z);scene.add(g);g.userData={z,lane,phase:Math.random()*6,baseY};coins.push(g);}
 function pickup(lane,z,type){let g=new THREE.Group();g.position.set(lanePosition(lane),1.25,z);scene.add(g);sphere(g,0,0,0,.38,material(type==='shield'?0x57c3ed:type==='magnet'?0xb47ce7:0xffad45,.3,.3));g.userData={z,lane,type};pickups.push(g);}
 let hero=null,foes=[],bike=null,boss=null,obstacles=[],coins=[],pickups=[],rain=null,rainSplashes=[],rainSplashTimer=0,landmarks=[],bossDrums=[],bossWarnings=[],fxParticles=[];
+const enemyWorldPosition=new THREE.Vector3();
+const playerWorldPosition=new THREE.Vector3();
+// The GLB AnimationMixer targets the model child, not this outer scene root.
+// Keep chase yaw here so walk clips cannot overwrite world-space steering.
+function facePlayer(root,dt,turnSpeed=12){
+ if(!root||!hero?.root)return;
+ root.getWorldPosition(enemyWorldPosition);
+ hero.root.getWorldPosition(playerWorldPosition);
+ const desiredYaw=getFacingYaw(enemyWorldPosition.x,enemyWorldPosition.z,playerWorldPosition.x,playerWorldPosition.z);
+ if(desiredYaw===null)return;
+ root.rotation.y=smoothYaw(root.rotation.y,desiredYaw,dt,turnSpeed);
+}
 function makeBikeChaser(){const root=new THREE.Group();scene.add(root);const wheelMat=M.rubber;for(let z of [-.72,.72]){let w=cyl(root,0,.34,z,.33,.33,.15,wheelMat,16);w.rotation.z=Math.PI/2;sphere(root,0,.34,z,.12,M.metal);}box(root,0,.72,0,.42,.28,1.25,M.black);box(root,0,1.02,-.1,.55,.28,.5,M.red);const rider=makeModelInstance('bike-rider',root,.78)||person(root,0x353b38,.78,'bike-rider');rider.position.y=.32;setModelAnimation(rider,'ride');return {root,rider};}
 function setCharacters(){if(hero){hero.shadowAura?.traverse(node=>{node.geometry?.dispose();node.material?.dispose();});if(hero.model)disposeModelInstance(hero.model);scene.remove(hero.root);}foes.forEach(x=>{disposeModelInstance(x.root);scene.remove(x.root);});if(bike){disposeModelInstance(bike.root);if(bike.rider)disposeModelInstance(bike.rider);scene.remove(bike.root);}if(boss){disposeModelInstance(boss.root);scene.remove(boss.root);}hero=heroModel(selected);foes=GOON_PROFILES.map((profile,index)=>({root:person(scene,profile.cloth,profile.scale,profile.modelKey,{tint:profile.tint}),kind:profile.id,name:profile.name,lastTurnLane:index,turnTimer:0,turnDirection:0}));bike=makeBikeChaser();bike.root.position.set(0,0,150);bike.root.visible=false;boss={root:person(scene,BOSS_PROFILE.cloth,BOSS_PROFILE.scale,BOSS_PROFILE.modelKey,{tint:BOSS_PROFILE.tint}),name:BOSS_PROFILE.name};const [bossScaleX,bossScaleY,bossScaleZ]=BOSS_PROFILE.bodyScale||[1,1,1];boss.root.scale.set(BOSS_PROFILE.scale*bossScaleX,BOSS_PROFILE.scale*bossScaleY,BOSS_PROFILE.scale*bossScaleZ);boss.root.position.set(0,0,150);boss.root.visible=false;setModelAnimation(boss.root,'idle');foes.forEach((e,i)=>{e.root.position.set([-2.35,0,2.35][i],0,28+i*3.2);e.root.rotation.y=Math.PI;e.root.visible=false;setModelAnimation(e.root,'run');});}
 function landmark(name){
@@ -297,7 +309,7 @@ function update(dt){
  if(!bossStarted&&!endlessMode&&levelStartIndex===LEVEL_COUNT-1&&dist>=260){bossStarted=true;bossThrowTimer=.75;bossActionT=0;boss.root.visible=true;boss.root.position.set(0,0,-92);setModelAnimation(boss.root,'run');toast('भूरा भाई सामने है! ढोल की परछाईं देखो!');audio.setTheme('boss');beep('boss');}
  if(bossStarted&&!bossDefeated){
   if(boss.root.visible){
-   boss.root.position.z+=step;if(bossActionT>0){bossActionT=Math.max(0,bossActionT-dt);if(bossActionT===0)setModelAnimation(boss.root,'run');}animateHuman(boss.root,elapsed,1.25,bossActionT>0?'throw':'run');
+   boss.root.position.z+=step;if(boss.root.position.z<=hero.root.position.z)facePlayer(boss.root,dt,8);if(bossActionT>0){bossActionT=Math.max(0,bossActionT-dt);if(bossActionT===0)setModelAnimation(boss.root,'run');}animateHuman(boss.root,elapsed,1.25,bossActionT>0?'throw':'run');
    if(boss.root.position.z>14){bossPasses++;boss.root.visible=false;bossActionT=0;if(bossPasses>=3){bossDefeated=true;boss.root.visible=true;boss.root.position.set(0,0,-10);setModelAnimation(boss.root,'victory');bossWarnings.forEach(w=>{scene.remove(w.mesh);w.mesh.geometry.dispose();w.mesh.material.dispose();});bossWarnings=[];foes.forEach(e=>e.root.visible=false);toast('तीन बार बॉस को पार किया! पुलिस ने भूरा भाई को पकड़ लिया!');audio.setTheme('victory');beep('police');}else{setModelAnimation(boss.root,'idle');bossRestT=1.25;toast('भूरा भाई थककर रुका है — एक बार और पार करो!');}}
    if(!getShadowPowerStatus(shadowPowerState,'shadowKing').active)bossThrowTimer-=dt;if(boss.root.visible&&!getShadowPowerStatus(shadowPowerState,'shadowKing').active&&bossThrowTimer<=0){const aim=Math.random()<.62?target:Math.floor(Math.random()*laneCount());warnDrum(aim);bossActionT=1.15;setModelAnimation(boss.root,'throw');bossThrowTimer=2.35;beep('drum');}
   }else if(!bossDefeated){bossRestT-=dt;if(bossRestT<=0){boss.root.visible=true;boss.root.position.set(0,0,-92);bossActionT=0;setModelAnimation(boss.root,'run');bossThrowTimer=.65;}}
@@ -312,7 +324,7 @@ function update(dt){
  const kingActive=getShadowPowerStatus(shadowPowerState,'shadowKing').active,veilActive=getShadowPowerStatus(shadowPowerState,'shadowVeil').active,decoyActive=getShadowPowerStatus(shadowPowerState,'phantomDecoy').active;
  if(hitWindow>0){hitWindow=Math.max(0,hitWindow-dt);if(!kingActive&&!veilActive&&!decoyActive)enemyGap=Math.max(1.9,enemyGap-dt*chaseRate*.22);if(hitWindow===0){hp=modeData.hp;enemyGap=Math.max(enemyGap,10);toast('5 सेकंड साफ़ दौड़े! गोण्डे फिर 10m पीछे।');}}
  else if(!kingActive&&!veilActive&&!decoyActive&&!checkpointReached&&!bossDefeated)enemyGap=Math.max(1.8,enemyGap-dt*chaseRate);
- foes.forEach((e,i)=>{const pursuit=getChaseFormation(i,dist,enemyGap,laneCount());e.root.visible=!checkpointReached&&!bossDefeated&&!kingActive;const desiredLane=decoyActive?Math.min(laneCount()-1,shadowDecoyLane??0):pursuit.laneIndex;const desiredX=lanePosition(desiredLane);if(Math.abs(desiredLane-e.lastTurnLane)>.72){e.turnDirection=desiredLane<e.lastTurnLane?-1:1;e.turnTimer=.72;e.lastTurnLane=desiredLane;}e.root.position.z=4.2+enemyGap+pursuit.zOffset;e.root.position.x+=(desiredX-e.root.position.x)*Math.min(1,dt*5);e.root.rotation.y=Math.PI+Math.sin(elapsed*2.1+i*.9)*.035;const enemyAnimation=e.turnTimer>0?(e.turnDirection<0?'turn_left':'turn_right'):'run';e.turnTimer=Math.max(0,e.turnTimer-dt);animateHuman(e.root,elapsed,pursuit.runScale+(decoyActive ? .08 : 0),enemyAnimation);});
+ foes.forEach((e,i)=>{const pursuit=getChaseFormation(i,dist,enemyGap,laneCount());e.root.visible=!checkpointReached&&!bossDefeated&&!kingActive;const desiredLane=decoyActive?Math.min(laneCount()-1,shadowDecoyLane??0):pursuit.laneIndex;const desiredX=lanePosition(desiredLane);if(Math.abs(desiredLane-e.lastTurnLane)>.72){e.turnDirection=desiredLane<e.lastTurnLane?-1:1;e.turnTimer=.72;e.lastTurnLane=desiredLane;}e.root.position.z=4.2+enemyGap+pursuit.zOffset;e.root.position.x+=(desiredX-e.root.position.x)*Math.min(1,dt*5);facePlayer(e.root,dt);const enemyAnimation=e.turnTimer>0?(e.turnDirection<0?'turn_left':'turn_right'):'run';e.turnTimer=Math.max(0,e.turnTimer-dt);animateHuman(e.root,elapsed,pursuit.runScale+(decoyActive ? .08 : 0),enemyAnimation);});
  animateHuman(bike.rider,elapsed,1.25,'ride');
  if(!bikeAttackActive&&bikeWarningT<=0&&dist>=bikeNextAt){bikeWarningT=1.5;bikeLane=Math.random()<.65?target:Math.floor(Math.random()*laneCount());beep('horn');$('danger').classList.remove('show');void $('danger').offsetWidth;$('danger').classList.add('show');toast('हॉर्न! 1.5 सेकंड में बाइक तुम्हारी लेन में आएगी!');}
  if(bikeWarningT>0){bikeWarningT=Math.max(0,bikeWarningT-dt);if(bikeWarningT===0){bikeAttackActive=true;bike.root.visible=true;bike.root.position.set(lanePosition(bikeLane),0,-88);toast('बाइक तुम्हारी लेन में आ गई!');}}
