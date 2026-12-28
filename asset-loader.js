@@ -264,6 +264,7 @@ export function makeModelInstance(key, parent, scale = 1) {
   root.add(model);
   const outfit = applyCharacterOutfit(model, key);
   const ownedOutfitMaterials = outfit?.ownedMaterials || [];
+  const ownedOutfitTextures = outfit?.ownedTextures || [];
   const ownedOutfitGeometries = (outfit?.meshes || []).map(mesh => mesh.geometry).filter(Boolean);
   const bones = [];
   model.traverse(node => { if (node.isBone) bones.push(node); });
@@ -281,6 +282,7 @@ export function makeModelInstance(key, parent, scale = 1) {
   root.userData.modelMaterialCount = source.materialCount;
   root.userData.ownedMaterials = [...ownedMaterials, ...ownedOutfitMaterials];
   root.userData.ownedGeometries = ownedOutfitGeometries;
+  root.userData.ownedTextures = ownedOutfitTextures;
   root.userData.outfitInfo = outfit ? {
     key: outfit.key,
     label: outfit.label,
@@ -363,6 +365,8 @@ export function disposeModelInstance(root) {
   active.delete(root);
   for (const material of root.userData.ownedMaterials || []) material.dispose();
   for (const geometry of root.userData.ownedGeometries || []) geometry.dispose();
+  for (const texture of root.userData.ownedTextures || []) texture.dispose();
   root.userData.ownedMaterials = [];
   root.userData.ownedGeometries = [];
+  root.userData.ownedTextures = [];
 }
