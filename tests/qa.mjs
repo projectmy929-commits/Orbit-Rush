@@ -113,6 +113,7 @@ assert.ok(game.includes('function spawnBurst') && game.includes('updateFx(dt)'))
 assert.ok(game.includes('puddleMeshes.forEach(p=>p.visible=w===5)'), 'Rain stage must show wet-road puddles');
 assert.ok(game.includes('headlightMaterial') && game.includes('neonMaterial'), 'Vehicle headlights and storefront glow must exist');
 assert.ok(game.includes('ACESFilmicToneMapping') && game.includes('shadowMap.enabled=true'));
+assert.ok(game.includes('sun.shadow.bias=-.00012') && game.includes('sun.shadow.normalBias=.022') && game.includes('sun.shadow.radius=2.4') && game.includes('shadowSize:1024'), 'High-tier directional shadows must use tuned acne bias, soft PCF radius and a 1024 map');
 assert.ok(game.includes('function scheduleResize()') && game.includes('resizeQueued'), 'Viewport and orientation resize events must be coalesced into one animation-frame resize');
 assert.ok(game.includes('window.__LUCKNOW_QA_PERF__') && game.includes('rendererMemory'), 'QA must expose real renderer, pixel ratio, drawing buffer and memory measurements');
 assert.ok(graphics.includes('state.renderStats.calls') && graphics.includes('captureRenderStats()'), 'Renderer diagnostics must count draw calls across reflection, scene and post-process passes');
