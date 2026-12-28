@@ -227,12 +227,12 @@ func _build_segment(index: int) -> Node3D:
 			_add_box(root, Vector3(x, height * 0.5 - 0.1, z), Vector3(width, height, 8.5), _mat(facade))
 			for floor_index in range(1, int(height / 2.3)):
 				for window_index in [-1, 1]:
-					var variant := abs(index * 11 + building_index * 5 + floor_index * 3 + int(side)) % window_materials.size()
+					var variant: int = abs(index * 11 + building_index * 5 + floor_index * 3 + int(side)) % window_materials.size()
 					_add_box(root, Vector3(x + float(window_index) * width * 0.25, float(floor_index) * 2.2, z + 4.27), Vector3(0.62, 0.78, 0.045), window_materials[variant])
 			# A glowing sign fascia is deliberately material-only: the web edition
 			# retains the existing Hindi-labelled canvases; native font shaping
 			# stays untouched until a bundled Devanagari font is added.
-			var sign_variant := abs(index + building_index * 2 + int(side)) % sign_materials.size()
+			var sign_variant: int = abs(index + building_index * 2 + int(side)) % sign_materials.size()
 			_add_box(root, Vector3(x, 1.70, z + 4.34), Vector3(width * 0.68, 0.58, 0.07), metal_trim_material)
 			_add_box(root, Vector3(x, 1.70, z + 4.39), Vector3(width * 0.62, 0.46, 0.035), sign_materials[sign_variant])
 			_add_streetlight(root, side, z + 5.0, side > 0.0 and building_index == 1)
