@@ -147,6 +147,16 @@ try{
   const fpsSample=await page.locator('#fpsMonitor').textContent();
   assert.match(fpsSample,/FPS\s+\d+\s+·\s+\d+\.\d+\s+ms/,'FPS monitor should report measured frame rate and frame time');
   console.log('390×844 mobile software-renderer FPS sample:',fpsSample);
+  const graphicsInitial=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
+  assert.ok(graphicsInitial?.ready&&graphicsInitial.bloomEnabled&&graphicsInitial.colorGradeEnabled,'Cinematic post-processing and color grading must initialize: '+JSON.stringify(graphicsInitial));
+  assert.ok(graphicsInitial.fogEnabled&&graphicsInitial.fogLayers>=3&&graphicsInitial.volumetricBeams>=12,'Atmospheric fog layers and streetlight scattering beams must be active: '+JSON.stringify(graphicsInitial));
+  assert.ok(graphicsInitial.postFrames>0,'The game must render through the post-processing pipeline: '+JSON.stringify(graphicsInitial));
+  const rainyGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
+  await page.waitForTimeout(240);
+  const wetGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_GRAPHICS__?.());
+  assert.ok(rainyGraphics?.reflectionEnabled&&wetGraphics?.rainVisible&&wetGraphics?.wetRoad,'Rain must enable rain particles and wet PBR road response: '+JSON.stringify(wetGraphics));
+  assert.ok(wetGraphics.reflectionFrames>0,'Rainy puddles must render at least one planar reflection update: '+JSON.stringify(wetGraphics));
+  await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
 
   // The player must remain inside the portrait camera frustum in all three lanes.
   const projection=()=>page.evaluate(()=>window.__LUCKNOW_QA__?.());
