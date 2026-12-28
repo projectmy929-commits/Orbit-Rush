@@ -138,7 +138,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					elif delta.y < 0.0:
 					jump()
 					else:
-					 slide()
+						slide()
 			swipe_tracking = false
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -188,7 +188,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		if velocity.y < 0.0:
 			velocity.y = 0.0
-		jump_time = 0.0
+		if velocity.y <= 0.0:
+			jump_time = 0.0
 	velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
 	var target_x := LANE_POSITIONS[lane_index]
 	position.x = move_toward(position.x, target_x, LANE_RESPONSE * delta)
