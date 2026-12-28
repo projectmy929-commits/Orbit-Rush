@@ -27,6 +27,7 @@ const game = read('game.js');
 const audio = read('audio-system.js');
 const loader = read('asset-loader.js');
 const player = read('player.js');
+const map = read('map.js');
 const enemy = read('enemy.js');
 const ui = read('ui.js');
 const saveModule = read('save.js');
