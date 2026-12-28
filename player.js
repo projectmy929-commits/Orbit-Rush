@@ -5,14 +5,14 @@ export const PLAYER_PROFILES = {
     cloth: 0x173f2c, pants: 0x111416, backpack: true
   },
   shield: {
-    id: "meera", name: "Meera", age: 22, modelKey: "meera",
-    power: "SHIELD", outfit: "Indian casual long-kurta garment mesh and trousers",
-    cloth: 0x247b78, pants: 0x27384f, backpack: false
+    id: "arjun", name: "Arjun", age: 21, modelKey: "arjun",
+    power: "SHIELD", outfit: "Black oversized skull-back T-shirt, baggy light-blue denim, white trainers",
+    cloth: 0x111214, pants: 0x739bc4, backpack: false
   },
   magnet: {
-    id: "kabir", name: "Kabir", age: 24, modelKey: "kabir",
-    power: "MAGNET", outfit: "Rig-attached casual jacket and cargo-trouser meshes",
-    cloth: 0x303b50, pants: 0x343d32, backpack: false
+    id: "arjun", name: "Arjun", age: 21, modelKey: "arjun",
+    power: "MAGNET", outfit: "Black oversized skull-back T-shirt, baggy light-blue denim, white trainers",
+    cloth: 0x111214, pants: 0x739bc4, backpack: false
   }
 };
 
