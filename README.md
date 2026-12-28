@@ -58,9 +58,9 @@ Eight licensed Microsoft Rocketbox humans replace the former blocky fantasy samp
 | Bike rider | `models/bike-rider.glb` | `Delivery_Male_01` |
 | Bhura Bhai | `models/boss-bhura.glb` | `Security_Male_01` |
 
-**Outfit limitation:** these are realistic human assets, but not a custom likeness based on the uploaded photo and not exact custom outfits. Arjun's source outfit is not yet the exact dark-green sweatshirt/black pants; Meera is not yet in a custom kurta; Kabir does not yet have a bespoke jacket/cargo set; Bhura Bhai's source is a dark Security outfit rather than an exact black kurta. Their original skin/hair textures remain intact—no global tint is applied.
+**Character implementation:** the eight inspected GLBs are distinct adult human avatars with 80-joint Biped rigs, PBR materials and embedded WebP textures. Rig-attached runtime garments provide Arjun's black shirt, washed jeans, white sneakers and backpack; Meera's kurta, denim jeans and sneakers; Kabir's jacket, cargo trousers and sneakers; unique goon outfits; and Bhura Bhai's black long kurta with a larger scale. Source faces and hair remain the original licensed Rocketbox assets; these are not photogrammetry or exact likenesses.
 
-Native shared clips include idle, walk, stroll, left/right turns, talks, gestures and interactions. The source does not contain mocap clips named run, jump or slide. The game uses an accelerated walk gait for running, and rig-aware procedural jump, slide, stumble, fall, catch and recovery actions. This distinction is recorded in the asset manifest and tests.
+Native shared clips include idle, walk, stroll and left/right turns, plus talk, gestures and interactions. The source does not contain clips named run, jump or slide. The runtime maps native walk to run at 1.32×, strips horizontal pelvis root travel, and creates rig-aware bone-driven jump, slide, stumble, fall, catch, recovery and victory actions.
 
 The local GLB pipeline uses the Meshopt decoder and WebP support in the Three.js GLTFLoader. Meshoptimizer's MIT notice is preserved in `MESHOPT-LICENSE.txt`. Service-worker caching includes all eight models, both animation packs, decoder and licence notices.
 
