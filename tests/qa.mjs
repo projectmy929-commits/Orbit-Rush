@@ -127,7 +127,7 @@ const pinnedUploadArtifact = 'actions/upload-artifact@b7c566a772e6b6bfb58ed0dc25
 assert.ok(workflow.includes(pinnedCheckout) && workflow.includes(pinnedSetupNode) && workflow.includes(pinnedUploadArtifact), 'QA workflow actions must retain the reviewed Node 24-compatible major versions using immutable full-SHA pins');
 assert.ok(importWorkflow.includes(pinnedCheckout), 'Rocketbox import workflow must retain the reviewed immutable checkout SHA pin');
 for (const source of [workflow, importWorkflow]) {
-  const refs = source.split('\\n').filter(line => line.trimStart().startsWith('uses:')).map(line => line.trim().split(/\\s+/)[1]);
+  const refs = source.split('\n').filter(line => line.trimStart().startsWith('uses:')).map(line => line.trim().split(/\s+/)[1]);
   assert.ok(refs.every(ref => /^[^@]+@[0-9a-f]{40}$/.test(ref)), 'Every external GitHub Action must be pinned to a full commit SHA');
 }
 assert.ok(graphics.includes('createPuddleMaterial') && graphics.includes('uReflectionMatrix') && graphics.includes('reflectionTarget'), 'Wet-road puddles must use a camera-projected planar reflection target');
