@@ -1,0 +1,34 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
+[ext_resource type="Script" path="res://scripts/environment_generator.gd" id="2_world"]
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="3_player"]
+[ext_resource type="Script" path="res://scripts/obstacle_spawner.gd" id="4_spawner"]
+[ext_resource type="Script" path="res://scripts/camera_controller.gd" id="5_camera"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="6_hud"]
+[ext_resource type="Script" path="res://scripts/audio_manager.gd" id="7_audio"]
+
+[node name="OrbitRush" type="Node3D"]
+script = ExtResource("1_game")
+
+[node name="World" type="Node3D" parent="."]
+script = ExtResource("2_world")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(0, 0, 0)
+script = ExtResource("3_player")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 5.2, 8.5)
+current = true
+script = ExtResource("5_camera")
+target_path = NodePath("../Player")
+
+[node name="Spawner" type="Node3D" parent="."]
+script = ExtResource("4_spawner")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("6_hud")
+
+[node name="AudioManager" type="Node" parent="."]
+script = ExtResource("7_audio")
