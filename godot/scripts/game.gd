@@ -193,7 +193,7 @@ func _on_coin_collected() -> void:
 		_update_story_mission()
 	else:
 		audio_manager.coin()
-	_update_missions()
+		_update_missions()
 	hud.set_stats(int(distance), coins, wallet_coins)
 
 func _update_missions() -> void:
