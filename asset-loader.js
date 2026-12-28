@@ -183,6 +183,16 @@ function makeProceduralClips(model) {
     'Bip01 L UpperArm': [zero, [0,0,-0.12], [0,0,-0.2], zero],
     'Bip01 R UpperArm': [zero, [0,0,0.12], [0,0,0.2], zero]
   });
+  const victory = once('victory', {
+    'Bip01 Spine': [zero, [-0.08,0,0], [-0.18,0,0], [-0.08,0,0]],
+    'Bip01 Spine1': [zero, [-0.05,0,0], [-0.12,0,0], [-0.05,0,0]],
+    'Bip01 L UpperArm': [zero, [-0.68,0,-0.18], [-1.05,0,-0.28], [-0.82,0,-0.2]],
+    'Bip01 R UpperArm': [zero, [-0.68,0,0.18], [-1.05,0,0.28], [-0.82,0,0.2]],
+    'Bip01 L Forearm': [zero, [-0.12,0,0], [-0.28,0,0], [-0.16,0,0]],
+    'Bip01 R Forearm': [zero, [-0.12,0,0], [-0.28,0,0], [-0.16,0,0]],
+    'Bip01 L Thigh': [zero, [-0.08,0,0], [-0.18,0,0], [-0.05,0,0]],
+    'Bip01 R Thigh': [zero, [0.08,0,0], [0.18,0,0], [0.05,0,0]]
+  });
   const turnRight = once('turn_right', {
     'Bip01 Spine': [zero, [0,0.08,-0.06], [0,0.18,-0.1], zero],
     'Bip01 Spine1': [zero, [0,0.1,-0.04], [0,0.2,-0.08], zero],
@@ -190,7 +200,7 @@ function makeProceduralClips(model) {
     'Bip01 R UpperArm': [zero, [0,0,-0.12], [0,0,-0.2], zero]
   });
 
-  return Object.fromEntries([run, jump, slide, stumble, fall, caught, recovery, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
+  return Object.fromEntries([run, jump, slide, stumble, fall, caught, recovery, victory, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
 }
 
 export async function loadOptionalModels(onProgress = () => {}) {
@@ -308,8 +318,10 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
   const ownedMaterials = cloneMaterials(model, options.tint || null);
   root.add(model);
   const outfit = options.outfit === false ? null : applyCharacterOutfit(model, key);
-  // Refit after garment/shoe geometry is attached so the lowest footwear vertex sits on the road.
+  // Refit after rig-attached garments and footwear so the lowest sole vertex sits on the road.
   if (outfit) fitToRunner(model, targetHeightFor(key));
+  const fittedBounds = new THREE.Box3().setFromObject(model);
+  const fittedSize = fittedBounds.getSize(new THREE.Vector3());
   const ownedOutfitMaterials = outfit?.ownedMaterials || [];
   const ownedOutfitTextures = outfit?.ownedTextures || [];
   const ownedOutfitGeometries = (outfit?.meshes || []).map(mesh => mesh.geometry).filter(Boolean);
@@ -328,6 +340,9 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
   root.userData.modelBoneNames = bones.map(bone => bone.name);
   root.userData.modelMeshCount = source.meshCount;
   root.userData.modelMaterialCount = source.materialCount;
+  root.userData.modelHeight = fittedSize.y;
+  root.userData.modelMinY = fittedBounds.min.y;
+  root.userData.modelBounds = { min: fittedBounds.min.toArray(), max: fittedBounds.max.toArray() };
   root.userData.ownedMaterials = [...ownedMaterials, ...ownedOutfitMaterials];
   root.userData.ownedGeometries = ownedOutfitGeometries;
   root.userData.ownedTextures = ownedOutfitTextures;
@@ -344,18 +359,17 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
 }
 
 function resolveClip(root, requested) {
-  const procedural = root.userData.proceduralClips || {};
-  if (procedural[requested]) return procedural[requested];
   const clips = root.userData.modelClips || [];
   const nativeNames = {
+    run: 'walk',
     turn_left: 'turn_left_90',
     turn_right: 'turn_right_90',
     turn: 'turn_right_90'
   };
   const nativeName = nativeNames[requested] || requested;
-  let clip = clips.find(item => item.name.toLowerCase() === nativeName);
-  if (clip) return clip;
-  return null;
+  const native = clips.find(item => item.name.toLowerCase() === nativeName);
+  if (native) return native;
+  return (root.userData.proceduralClips || {})[requested] || null;
 }
 
 export function setModelAnimation(root, name = 'run') {
@@ -369,15 +383,17 @@ export function setModelAnimation(root, name = 'run') {
   let action = root.userData.modelActions.get(actionKey);
   if (!action) {
     action = root.userData.modelMixer.clipAction(clip);
-    const once = ['jump','slide','stumble','fall','catch','recovery','turn','turn_left','turn_right'].includes(requested);
+    const once = ['jump','slide','stumble','fall','catch','recovery','victory','turn','turn_left','turn_right'].includes(requested);
     action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     action.clampWhenFinished = once;
+    action.timeScale = requested === 'run' ? 1.32 : 1;
     root.userData.modelActions.set(actionKey, action);
   }
   if (root.userData.modelCurrentAction !== actionKey) {
     for (const other of root.userData.modelActions.values()) if (other !== action) other.fadeOut(0.14);
     action.reset().fadeIn(0.14).play();
     root.userData.modelCurrentAction = actionKey;
+    root.userData.modelResolvedClip = clip.name;
   }
   return true;
 }
@@ -392,6 +408,10 @@ export function getModelDebugInfo(root) {
     boneNames: root.userData.modelBoneNames || [],
     meshCount: root.userData.modelMeshCount,
     materialCount: root.userData.modelMaterialCount,
+    modelHeight: root.userData.modelHeight,
+    modelMinY: root.userData.modelMinY,
+    modelBounds: root.userData.modelBounds,
+    resolvedClipName: root.userData.modelResolvedClip || '',
     nativeAnimations: (root.userData.modelClips || []).map(clip => clip.name),
     proceduralAnimations: Object.keys(root.userData.proceduralClips || {}),
     proceduralTrackCounts: Object.fromEntries(Object.entries(root.userData.proceduralClips || {}).map(([name, clip]) => [name, clip.tracks.length])),
