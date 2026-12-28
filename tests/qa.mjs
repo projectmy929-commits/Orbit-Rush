@@ -133,6 +133,13 @@ assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':re
 assert.ok(loader.includes('manifest.animations?.[gender]?.file') && loader.includes('makeProceduralClips') && loader.includes('stripRootTravel'), 'Manifest-driven shared Rocketbox clips and procedural recovery states must be wired');
 assert.ok(loader.includes('canonicalBoneName') && loader.includes('Bip01[ _]Pelvis\\.position'), 'Rocketbox bone names must survive GLTFLoader sanitization and root-motion stripping');
 assert.ok(loader.includes('getModelDebugInfo') && game.includes('__LUCKNOW_QA_ANIMATE__') && game.includes('__LUCKNOW_QA_MODELS__') && game.includes('__LUCKNOW_QA_CREATE_MODEL__'));
+assert.ok(loader.includes("run: 'walk'") && loader.includes("const victory = once('victory'") && loader.includes("requested === 'run' ? 1.32 : 1"), 'Native walk must drive running and procedural victory must be available');
+assert.ok(loader.includes('rigNodes.length < expectedJoints') && loader.includes('No skinned meshes found in GLB'), 'Every required character GLB must pass skeleton validation');
+assert.deepEqual(GOON_PROFILES.map(profile=>profile.modelKey), ['goon-1','goon-2','goon-3']);
+assert.equal(BOSS_PROFILE.modelKey, 'boss-bhura');
+assert.ok(game.includes('MODEL_KEYS.includes(modelKey)') && game.includes('Required human GLB model load failed'), 'Required characters must never silently fall back to capsule placeholders');
+assert.ok(game.includes('syncHeroCollisionCapsule()') && game.includes("lastRunWon?'victory'"), 'Player collision capsule and victory animation state must be wired');
+assert.ok(html.includes('Character Assets:') && html.includes('License:') && html.includes('vinish.dev') && html.includes('Creative Commons Attribution 4.0 International (CC BY 4.0)'));
 assert.ok(loader.includes("once('turn_left'") && loader.includes("once('turn_right'"), 'Both lane-turn animation clips must exist');
 assert.ok(game.includes('laneTurnT=.72') && game.includes("laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right')"), 'Lane changes must drive real turn animation states');
 const allowedModels = new Set(['hero','goon','bike','auto','car','cow','pedestrian','boss','arjun','meera','kabir','goon-1','goon-2','goon-3','boss-bhura','bike-rider']);
@@ -144,7 +151,7 @@ for (const name of allowedModels) assert.ok(sw.includes("'" + name + "'"), 'Serv
 for (const path of ['audio-system.js','asset-loader.js','character-outfits.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js','three.module.js','icon-192.png','icon-512.png','manifest.webmanifest','models/manifest.json']) {
   assert.ok(sw.includes('./' + path), 'Not precached: ' + path);
 }
-assert.ok(sw.includes('lucknow-run-r16-character-variants'), 'PWA cache version must bump for Rocketbox models');
+assert.ok(sw.includes('lucknow-run-r17-step-b-human-characters'), 'PWA cache version must bump for the new required human-model rollout');
 for (const path of ['./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md']) assert.ok(sw.includes(path), 'Offline PWA must cache: '+path);
 assert.ok(html.includes("navigator.serviceWorker.register('./sw.js')"));
 assert.ok(css.includes('.loadingScreen') && css.includes('#musicVolume') && css.includes('.upgradePanel'));
