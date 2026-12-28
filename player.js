@@ -1,8 +1,8 @@
 export const PLAYER_PROFILES = {
   rush: {
     id: "arjun", name: "Arjun", age: 21, modelKey: "arjun",
-    power: "RUSH", outfit: "Dark-green rig-attached sweatshirt mesh and black trousers",
-    cloth: 0x173f2c, pants: 0x111416, backpack: true
+    power: "RUSH", outfit: "Black oversized skull-back T-shirt, baggy light-blue denim, white trainers",
+    cloth: 0x111214, pants: 0x739bc4, backpack: false
   },
   shield: {
     id: "meera", name: "Meera", age: 22, modelKey: "arjun",
