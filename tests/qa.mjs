@@ -112,6 +112,9 @@ assert.ok(game.includes('function spawnBurst') && game.includes('updateFx(dt)'))
 assert.ok(game.includes('puddleMeshes.forEach(p=>p.visible=w===5)'), 'Rain stage must show wet-road puddles');
 assert.ok(game.includes('headlightMaterial') && game.includes('neonMaterial'), 'Vehicle headlights and storefront glow must exist');
 assert.ok(game.includes('ACESFilmicToneMapping') && game.includes('shadowMap.enabled=true'));
+assert.ok(game.includes('function scheduleResize()') && game.includes('resizeQueued'), 'Viewport and orientation resize events must be coalesced into one animation-frame resize');
+assert.ok(game.includes('window.__LUCKNOW_QA_PERF__') && game.includes('rendererMemory'), 'QA must expose real renderer, pixel ratio, drawing buffer and memory measurements');
+assert.ok(graphics.includes('state.renderStats.calls') && graphics.includes('captureRenderStats()'), 'Renderer diagnostics must count draw calls across reflection, scene and post-process passes');
 assert.ok(game.includes("from './graphics-pipeline.js'") && game.includes('createCinematicGraphics(THREE,renderer,scene,camera)'), 'The existing renderer must use the cinematic graphics pipeline');
 assert.ok(retry.includes('RETRYABLE_HTTP_STATUS') && retry.includes('Math.min(5') && retry.includes('timeoutMs'), 'Network retry must be bounded, transient-status-only and timeout-protected');
 assert.ok(game.includes('fetchWithRetry(path') && game.includes("'./retry-logic.js'"), 'Startup files must use bounded retry and precache the helper');
