@@ -237,7 +237,7 @@ try{
   assert.ok(mediumWet.windowEmission.every(value=>value>0)&&mediumWet.signboardEmission.every(value=>value>0),'Night stage must emissively light existing windows and Hindi shop signs');
   const lowGraphics=await page.evaluate(()=>window.__LUCKNOW_QA_SET_GRAPHICS__?.('low'));
   assert.equal(lowGraphics.quality,'low','Low preset must reach the post-process renderer');
-  assert.equal(lowGraphics.sceneTargetWidth,Math.floor(lowGraphics.renderWidth*.50),'Low preset must use the lowest render target scale');
+  assert.equal(lowGraphics.sceneTargetWidth,Math.floor(lowGraphics.renderWidth*.50*.84),'Low preset must use the lowest wet render target scale');
   assert.equal(lowGraphics.bloomStrength,.14,'Low preset must use minimal bloom strength');
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_GRAPHICS__?.('medium'));
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
