@@ -27,6 +27,7 @@ func _run_smoke() -> void:
 	assert(bool(graphics_diagnostics.get("roughnessMap", false)) and bool(graphics_diagnostics.get("normalMap", false)), "Native metal must bind roughness and normal maps")
 	assert(int(graphics_diagnostics.get("windowVariants", 0)) >= 3 and int(graphics_diagnostics.get("signVariants", 0)) >= 3, "Native city must reuse varied emissive window and sign materials")
 	assert(int(graphics_diagnostics.get("nightLightCount", 99)) <= 7, "Native city must cap dynamic night lights to one per recycled segment")
+	assert(int(graphics_diagnostics.get("batchedCityMeshes", 0)) > 0 and int(graphics_diagnostics.get("batchedCityMeshes", 99)) <= 56, "Native rails, windows and signboards must use a capped set of per-segment MultiMesh batches")
 	assert(bool(graphics_diagnostics.get("glowEnabled", false)), "Medium graphics must enable controlled environment glow")
 	world.call("advance", 0.0, 0.0, 900.0)
 	graphics_diagnostics = world.call("get_graphics_diagnostics")
