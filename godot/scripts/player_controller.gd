@@ -92,6 +92,19 @@ func _build_cloth_secondary_motion() -> void:
 	cloth_material.roughness = 0.96
 	cloth_material.metallic = 0.0
 	cloth_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var fabric_normal_image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	var fabric_roughness_image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		for x in range(32):
+			var weave_x := sin(float(x) * 1.42 + float(y) * 0.08) * 0.012
+			var weave_y := cos(float(y) * 1.31 + float(x) * 0.06) * 0.012
+			fabric_normal_image.set_pixel(x, y, Color(0.5 + weave_x, 0.5 + weave_y, 0.999, 1.0))
+			var roughness_value := 0.88 + float((x * 7 + y * 11) % 9) * 0.012
+			fabric_roughness_image.set_pixel(x, y, Color(roughness_value, roughness_value, roughness_value, 1.0))
+	cloth_material.normal_enabled = true
+	cloth_material.normal_texture = ImageTexture.create_from_image(fabric_normal_image)
+	cloth_material.normal_scale = 0.10
+	cloth_material.roughness_texture = ImageTexture.create_from_image(fabric_roughness_image)
 	var parent: Node3D = Node3D.new()
 	parent.name = "DynamicFabricAnchor"
 	parent.position = Vector3(0.0, 1.40, -0.20)
