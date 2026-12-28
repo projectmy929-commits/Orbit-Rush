@@ -46,7 +46,7 @@ function addArch(parent, stone, x, y, z, width = 2.2, height = 3.1) {
     stone
   );
   curve.position.set(x, y + height * 0.84, z);
-  curve.rotation.z = Math.PI;
+  curve.rotation.z = 0;
   parent.add(curve);
 }
 
