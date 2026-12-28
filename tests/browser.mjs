@@ -248,6 +248,7 @@ try{
   for(const clip of ['run','jump','slide','stumble','fall','catch','recovery'])assert.ok(centerProjection.proceduralAnimations.includes(clip),'Procedural player animation missing: '+clip+' DEBUG '+JSON.stringify(centerProjection));
   assert.ok(centerProjection.feetY>=-0.02&&centerProjection.feetY<0.08,'Player feet must stay on the road instead of below or above it: '+JSON.stringify(centerProjection));
   assert.ok(Math.abs(centerProjection.cameraX-centerProjection.worldX)<0.02,'Camera must track the player X position: '+JSON.stringify(centerProjection));
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_PREPARE_LANE_TEST__?.()),true,'Lane controls should be tested in a stable three-lane section after earlier campaign/graphics checks.');
   await page.keyboard.press('ArrowLeft');
   await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===0&&state.currentAnimation==='turn_left';},null,{timeout:3000});
   const leftProjection=await projection();
