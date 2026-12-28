@@ -161,7 +161,7 @@ try{
   assert.equal(dryGraphics.weather,0,'Weather reset must restore the dry state');
   const previousReflectionFrames=dryGraphics.reflectionFrames;
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(5));
-  await page.waitForFunction(previous=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>previous,null,previousReflectionFrames,{timeout:5000});
+  await page.waitForFunction(previous=>window.__LUCKNOW_QA_GRAPHICS__?.().reflectionFrames>previous,previousReflectionFrames,{timeout:5000});
   await page.evaluate(()=>window.__LUCKNOW_QA_SET_WEATHER__?.(0));
 
   // The player must remain inside the portrait camera frustum in all three lanes.
