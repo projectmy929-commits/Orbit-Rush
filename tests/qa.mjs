@@ -130,6 +130,7 @@ for (const source of [workflow, importWorkflow]) {
   const refs = source.split('\n').filter(line => line.trimStart().startsWith('uses:')).map(line => line.trim().split(/\s+/)[1]);
   assert.ok(refs.every(ref => /^[^@]+@[0-9a-f]{40}$/.test(ref)), 'Every external GitHub Action must be pinned to a full commit SHA');
 }
+assert.ok(game.includes('function batchStaticSegment(root)') && game.includes('new THREE.InstancedMesh') && game.includes('staticBatchStats'), 'Static street geometry must be batched into InstancedMesh objects without losing shadow flags');
 assert.ok(graphics.includes('createPuddleMaterial') && graphics.includes('uReflectionMatrix') && graphics.includes('reflectionTarget'), 'Wet-road puddles must use a camera-projected planar reflection target');
 assert.ok(graphics.includes('uBloomStrength') && graphics.includes('bright(vec3 c)') && graphics.includes('uContrast') && graphics.includes('uSaturation'), 'Selective emissive bloom and cinematic color grading must be active');
 assert.ok(graphics.includes('makeFogLayer(-22') && graphics.includes('createVolumetricBeam') && graphics.includes('uDensity') && graphics.includes('uDepth') && graphics.includes('smoothstep(12.0, 92.0, uDepth)'), 'Layered atmospheric fog must blend by scene depth and height with streetlight scattering beams');

@@ -159,6 +159,8 @@ try{
   assert.equal(crowdAfterStart.length,12,'All twelve roadside NPCs should instantiate as rigged human models');
   assert.ok(crowdAfterStart.every(item=>item.jointCount>=80&&item.currentAnimation==='run'),'Roadside NPCs must use the rigged run controller without T-pose or unsupported ambient states: '+JSON.stringify(crowdAfterStart));
   assert.ok(await page.locator('#game').isVisible(),'Game canvas should be visible after Level 1 starts');
+  const staticBatches=await page.evaluate(()=>window.__LUCKNOW_QA_PERF__?.().staticBatches);
+  assert.ok(staticBatches?.segments===6&&staticBatches.sourceMeshes>0&&staticBatches.batches>0&&staticBatches.sourceMeshes>staticBatches.batches,'All six static street segments must collapse repeated static geometry into instanced batches: '+JSON.stringify(staticBatches));
   await page.waitForFunction(()=>document.querySelector('#fpsMonitor')?.textContent.startsWith('FPS '),null,{timeout:5000});
   const fpsSample=await page.locator('#fpsMonitor').textContent();
   assert.match(fpsSample,/FPS\s+\d+\s+·\s+\d+\.\d+\s+ms/,'FPS monitor should report measured frame rate and frame time');
