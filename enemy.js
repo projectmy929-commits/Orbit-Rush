@@ -20,14 +20,14 @@ export function getEnemyDisplayName(index) {
   return GOON_PROFILES[index]?.name ?? "Gang member";
 }
 
-// Rocketbox GLB models use local +Z as their forward direction. The player
-// rig's existing PI correction makes a straight-ahead chase resolve to PI;
-// calculate the target bearing instead of applying a fixed yaw to every goon.
+// Inspected Rocketbox GLBs (all three goons and Bhura Bhai): the head's
+// local +Z face normal composes through the Bip01 bone hierarchy to model-root
+// +X. Three.js Y rotation maps that +X forward vector to (cos(yaw), 0, -sin(yaw)).
 export function getFacingYaw(fromX, fromZ, toX, toZ) {
   const dx = Number(toX) - Number(fromX);
   const dz = Number(toZ) - Number(fromZ);
   if (!Number.isFinite(dx) || !Number.isFinite(dz) || dx * dx + dz * dz < 1e-8) return null;
-  return Math.atan2(dx, dz);
+  return Math.atan2(-dz, dx);
 }
 
 // Interpolate over the shortest angular path. This prevents the +PI/-PI
