@@ -82,9 +82,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL https://raw.githubusercontent.com/ch-bas/rocketbox-threejs/v0.1.0/LICENSE-ROCKETBOX.md -o models/LICENSE-ROCKETBOX.md
-          curl -fL https://raw.githubusercontent.com/ch-bas/rocketbox-threejs/v0.1.0/LICENSE -o models/LICENSE-ROCKETBOX-THREEJS.md
-          curl -fL https://raw.githubusercontent.com/ch-bas/rocketbox-threejs/v0.1.0/CREDITS.md -o models/CREDITS-ROCKETBOX.md
+          # Raw GitHub occasionally returns transient 5xx responses; retry downloads without weakening the HTTP check.
+          curl -fL --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 45 https://raw.githubusercontent.com/ch-bas/rocketbox-threejs/v0.1.0/LICENSE-ROCKETBOX.md -o models/LICENSE-ROCKETBOX.md
+          curl -fL --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 45 https://raw.githubusercontent.com/ch-bas/rocketbox-threejs/v0.1.0/LICENSE -o models/LICENSE-ROCKETBOX-THREEJS.md
+          curl -fL --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 45 https://raw.githubusercontent.com/ch-bas/rocketbox-threejs/v0.1.0/CREDITS.md -o models/CREDITS-ROCKETBOX.md
 
       - name: Validate real GLB and animation structures, then create manifest
         shell: bash
