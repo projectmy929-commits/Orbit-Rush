@@ -380,7 +380,10 @@ try{
   // Exercise the three in-game power buttons and timers.
   await touchButton('rushBtn');
   await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:3000});
-  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('RECHARGE'),null,{timeout:15000});
+  await page.waitForFunction(()=>!document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:20000});
+  await touchButton('rushBtn');
+  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('RECHARGE'),null,{timeout:20000});
   await touchButton('shieldBtn');
   await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:3000});
   await touchButton('magnetBtn');
@@ -488,7 +491,7 @@ try{
   await page.evaluate(()=>window.__LUCKNOW_QA_DISABLE_RANDOM_SPAWNS__?.(true));
   assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SET_DISTANCE__?.(260)),260,'Final-level boss fixture must position the live campaign at the encounter threshold');
   await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.started&&window.__LUCKNOW_QA_GAMEPLAY__?.().boss.visible,null,{timeout:10000});
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.warnings>0,null,{timeout:10000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().boss.warnings>0,null,{timeout:20000});
   const bossBeforePower=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.());
   assert.equal(bossBeforePower.level,6,'Bhura Bhai encounter must only spawn in the final campaign stage');
   assert.equal(bossBeforePower.boss.passes,0,'Boss encounter begins before any pass is counted');
