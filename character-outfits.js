@@ -2,19 +2,19 @@ import * as THREE from './three.module.js';
 
 const OUTFITS = {
   arjun: {
-    label: 'Dark green sweatshirt and black trousers',
+    label: 'Black shirt, washed denim jeans, white sneakers and backpack',
     top: 0x173f2c, pants: 0x111416, trim: 0x315b42,
     torso: 0.178, sleeve: 0.074, leg: 0.105, depth: 0.78,
     longTop: 0, cargo: false, jacket: false
   },
   meera: {
-    label: 'Indian casual long kurta and trousers',
+    label: 'Turquoise Indian kurta, dark denim jeans and white sneakers',
     top: 0x247b78, pants: 0x27384f, trim: 0xd6b36b,
     torso: 0.168, sleeve: 0.068, leg: 0.096, depth: 0.76,
     longTop: 0.32, cargo: false, jacket: false
   },
   kabir: {
-    label: 'Casual jacket and cargo trousers',
+    label: 'Dark jacket, cargo trousers and white sneakers',
     top: 0x303b50, pants: 0x343d32, trim: 0x9d8051,
     torso: 0.183, sleeve: 0.079, leg: 0.108, depth: 0.8,
     longTop: 0.02, cargo: true, jacket: true
@@ -464,9 +464,31 @@ function addArjunStreetwear(bones, key) {
     meshes.push(strap, caseMesh, dial);
   }
 
+  const spine1 = bone('Bip01 Spine1');
+  if (spine1) {
+    const packFabric = makeFabricMaterial(0x26313b, 'Arjun charcoal fabric backpack');
+    const packTrim = makeFabricMaterial(0x11171c, 'Arjun backpack straps and trim');
+    ownedMaterials.push(packFabric, packTrim);
+    const bag = (name, geometry, material, position) => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.name = name;
+      mesh.position.set(position[0], position[1], position[2]);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.isCharacterOutfitMesh = true;
+      spine1.add(mesh);
+      keep(mesh);
+      return mesh;
+    };
+    bag('outfit-arjun-backpack-main-shell', new THREE.BoxGeometry(0.34,0.18,0.30), packFabric, [0.03,-0.205,0]);
+    bag('outfit-arjun-backpack-top-flap', new THREE.BoxGeometry(0.10,0.195,0.31), packTrim, [0.21,-0.205,0]);
+    bag('outfit-arjun-backpack-front-pocket', new THREE.BoxGeometry(0.13,0.035,0.22), packTrim, [-0.075,-0.302,0]);
+    for (const side of [-1,1]) bag('outfit-arjun-backpack-strap-'+side, new THREE.BoxGeometry(0.29,0.035,0.038), packTrim, [0.025,-0.105,side*0.105]);
+  }
+
   return {
     key,
-    label: 'Black oversized skull-back T-shirt, baggy washed light-blue denim jeans, chunky white sneakers, silver chain and black wristwatch',
+    label: 'Black shirt, baggy washed light-blue denim jeans, chunky white sneakers, charcoal backpack, silver chain and black wristwatch',
     meshCount: meshes.length,
     meshNames: meshes.map(mesh => mesh.name),
     meshes,
@@ -503,6 +525,15 @@ export function applyCharacterOutfit(modelRoot, key) {
   ];
   const [topMaterial, pantsMaterial, trimMaterial] = ownedMaterials;
   const meshes = [];
+  const ownedTextures = [];
+  if (key === 'meera') {
+    const denim = makeFabricTexture('#253a55', '#9caec0', 219, true);
+    pantsMaterial.map = denim;
+    pantsMaterial.bumpMap = denim;
+    pantsMaterial.bumpScale = 0.018;
+    pantsMaterial.needsUpdate = true;
+    ownedTextures.push(denim);
+  }
   const keep = mesh => { if (mesh) meshes.push(mesh); return mesh; };
 
   // Torso shell: connected garment segments follow the pelvis/spine chain.
@@ -579,6 +610,41 @@ export function applyCharacterOutfit(modelRoot, key) {
     }
   }
 
+  // Meera and Kabir receive shoes that follow both foot/toe bones during locomotion.
+  if (key === 'meera' || key === 'kabir') {
+    const shoeUpper = new THREE.MeshStandardMaterial({ color: key === 'meera' ? 0xf2f0e9 : 0xe4e5e2, roughness: 0.78, metalness: 0.01 });
+    const shoeSole = new THREE.MeshStandardMaterial({ color: 0xc8cbc8, roughness: 0.9, metalness: 0.01 });
+    ownedMaterials.push(shoeUpper, shoeSole);
+    for (const side of ['L','R']) {
+      const foot = bone('Bip01 ' + side + ' Foot');
+      const toe = bone('Bip01 ' + side + ' Toe0');
+      if (!foot || !toe) continue;
+      const toeVector = toe.position.clone();
+      const shoeGroup = new THREE.Group();
+      shoeGroup.name = 'outfit-' + key + '-sneaker-' + side;
+      shoeGroup.position.copy(toeVector).multiplyScalar(0.48);
+      shoeGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), toeVector.clone().normalize());
+      foot.add(shoeGroup);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.33,0.045), shoeSole);
+      sole.name = 'outfit-' + key + '-sneaker-sole-' + side;
+      sole.position.z = -0.045;
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.17,0.30,0.105), shoeUpper);
+      upper.name = 'outfit-' + key + '-sneaker-upper-' + side;
+      upper.position.z = 0.012;
+      const toeCap = new THREE.Mesh(new THREE.SphereGeometry(0.08,14,10), shoeUpper);
+      toeCap.name = 'outfit-' + key + '-sneaker-toe-' + side;
+      toeCap.scale.set(0.9,1.05,0.62);
+      toeCap.position.set(0,0.13,0.02);
+      for (const mesh of [sole,upper,toeCap]) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData.isCharacterOutfitMesh = true;
+        shoeGroup.add(mesh);
+        meshes.push(mesh);
+      }
+    }
+  }
+
   // Jacket roles receive shoulder/collar trim as actual geometry, not a color-only material swap.
   if (style.jacket) {
     const neck = bone('Bip01 Neck'), head = bone('Bip01 Head');
@@ -594,9 +660,9 @@ export function applyCharacterOutfit(modelRoot, key) {
     meshCount: meshes.length,
     meshNames: meshes.map(mesh => mesh.name),
     meshes,
-    riggedToBones: meshes.every(mesh => mesh.parent?.isBone),
+    riggedToBones: meshes.every(mesh => { let parent = mesh.parent; while (parent && !parent.isBone) parent = parent.parent; return !!parent; }),
     ownedMaterials,
-    ownedTextures: []
+    ownedTextures
   };
   return result;
 }
