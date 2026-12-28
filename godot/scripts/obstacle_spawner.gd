@@ -9,6 +9,7 @@ var items: Array[Area3D] = []
 var spawn_clock := 0.0
 var run_speed := 10.5
 var active := false
+var elapsed := 0.0
 
 func _ready() -> void:
 	rng.randomize()
@@ -22,22 +23,29 @@ func reset_spawner() -> void:
 			item.queue_free()
 	items.clear()
 	spawn_clock = 0.7
+	elapsed = 0.0
 	active = true
 
 func advance(delta: float, speed: float) -> void:
 	if not active:
 		return
 	run_speed = speed
+	elapsed += delta
 	spawn_clock -= delta
 	if spawn_clock <= 0.0:
 		_spawn_pattern()
-		spawn_clock = maxf(0.72, 1.55 - (speed - 10.5) * 0.035) + rng.randf_range(0.0, 0.35)
+		var difficulty := clampf((speed - 10.5) / 8.5, 0.0, 1.0)
+		spawn_clock = maxf(0.62, 1.55 - difficulty * 0.78) + rng.randf_range(0.0, 0.28)
 	for index in range(items.size() - 1, -1, -1):
 		var item := items[index]
 		if not is_instance_valid(item):
 			items.remove_at(index)
 			continue
 		item.position.z += speed * delta
+		if str(item.get_meta("obstacle_kind", "")) == "traffic":
+			var phase := float(item.get_meta("move_phase", 0.0))
+			var base_x := float(item.get_meta("base_x", item.position.x))
+			item.position.x = base_x + sin(elapsed * 1.7 + phase) * 0.22
 		if item.position.z > 12.0:
 			item.queue_free()
 			items.remove_at(index)
@@ -45,12 +53,14 @@ func advance(delta: float, speed: float) -> void:
 func _spawn_pattern() -> void:
 	var lane := rng.randi_range(0, 2)
 	var roll := rng.randf()
-	if roll < 0.42:
+	var difficulty := clampf((run_speed - 10.5) / 8.5, 0.0, 1.0)
+	if roll < 0.40:
 		for coin_index in range(4):
-			_spawn_item("coin", "none", lane, -42.0 - float(coin_index) * 2.1)
-	elif roll < 0.66:
+			var coin_lane := clampi(lane + (1 if coin_index % 2 == 0 else -1), 0, 2)
+			_spawn_item("coin", "none", coin_lane, -42.0 - float(coin_index) * 2.1)
+	elif roll < 0.64:
 		_spawn_item("obstacle", "jump", lane, -44.0)
-	elif roll < 0.86:
+	elif roll < 0.84:
 		_spawn_item("obstacle", "slide", lane, -44.0)
 		var safe_lane := (lane + rng.randi_range(1, 2)) % 3
 		_spawn_item("coin", "none", safe_lane, -44.0)
@@ -58,6 +68,9 @@ func _spawn_pattern() -> void:
 		_spawn_item("obstacle", "traffic", lane, -48.0)
 		var safe_lane := (lane + rng.randi_range(1, 2)) % 3
 		_spawn_item("coin", "none", safe_lane, -44.0)
+		if difficulty > 0.55 and rng.randf() < 0.28:
+			var second_blocked := (lane + 1) % 3
+			_spawn_item("obstacle", "jump", second_blocked, -44.0)
 
 func _spawn_item(item_type: String, obstacle_kind: String, lane: int, z_position: float) -> void:
 	var area := Area3D.new()
@@ -67,6 +80,8 @@ func _spawn_item(item_type: String, obstacle_kind: String, lane: int, z_position
 	area.collision_mask = 1
 	area.set_meta("item_type", item_type)
 	area.set_meta("obstacle_kind", obstacle_kind)
+	area.set_meta("base_x", LANES[lane])
+	area.set_meta("move_phase", rng.randf_range(0.0, TAU))
 	var collision := CollisionShape3D.new()
 	var visual := MeshInstance3D.new()
 	if item_type == "coin":
@@ -105,6 +120,30 @@ func _spawn_item(item_type: String, obstacle_kind: String, lane: int, z_position
 			cabin.position = Vector3(0.0, 0.78, -0.15)
 			cabin.material_override = _material(Color(0.12, 0.19, 0.24), 0.35)
 			visual.add_child(cabin)
+			for wheel_x in [-0.82, 0.82]:
+				for wheel_z in [-1.12, 1.12]:
+					var wheel := MeshInstance3D.new()
+					var wheel_mesh := CylinderMesh.new()
+					wheel_mesh.top_radius = 0.24
+					wheel_mesh.bottom_radius = 0.24
+					wheel_mesh.height = 0.16
+					wheel.mesh = wheel_mesh
+					wheel.position = Vector3(float(wheel_x), -0.48, float(wheel_z))
+					wheel.rotation.z = PI * 0.5
+					wheel.material_override = _material(Color(0.035, 0.04, 0.045), 0.92)
+					visual.add_child(wheel)
+			for headlight_x in [-0.58, 0.58]:
+				var lamp := MeshInstance3D.new()
+				var lamp_mesh := BoxMesh.new()
+				lamp_mesh.size = Vector3(0.32, 0.18, 0.06)
+				lamp.mesh = lamp_mesh
+				lamp.position = Vector3(float(headlight_x), -0.12, -1.84)
+				var lamp_material := _material(Color(1.0, 0.84, 0.48), 0.24, 0.0)
+				lamp_material.emission_enabled = true
+				lamp_material.emission = Color(1.0, 0.76, 0.38)
+				lamp_material.emission_energy_multiplier = 1.5
+				lamp.material_override = lamp_material
+				visual.add_child(lamp)
 	area.add_child(collision)
 	area.add_child(visual)
 	area.body_entered.connect(_on_item_body_entered.bind(area))
