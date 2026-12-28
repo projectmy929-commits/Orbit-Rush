@@ -24,6 +24,7 @@ jobs:
           node --check game.js
           node --check audio-system.js
           node --check asset-loader.js
+          node --check character-outfits.js
           node --check player.js
           node --check enemy.js
           node --check map.js
