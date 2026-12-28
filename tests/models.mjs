@@ -26,7 +26,7 @@ assert.ok(outfitModule.includes('CylinderGeometry'), 'Custom clothing must be ac
 assert.ok(outfitModule.includes('MeshStandardMaterial'), 'Clothing must use PBR fabric materials');
 assert.ok(outfitModule.includes('addCargoPocket') && outfitModule.includes('longTop'), 'Custom clothing includes garment construction details');
 assert.ok(outfitModule.includes('parentBone.add(mesh)'), 'Garment meshes must attach to deform bones, not float independently');
-for (const key of required) assert.ok(outfitModule.includes("'" + key + "'") || outfitModule.includes("'" + key + "':"), 'Missing outfit profile: ' + key);
+for (const key of required) assert.ok(outfitModule.includes(key + ':') || outfitModule.includes("'" + key + "':"), 'Missing outfit profile: ' + key);
 
 const output=[];
 for(const key of required){
