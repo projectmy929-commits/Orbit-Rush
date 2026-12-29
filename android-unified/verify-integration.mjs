@@ -5,7 +5,7 @@ const read = (path) => fs.readFileSync(new URL(path, import.meta.url), 'utf8');
 const manifest = read('./app/src/main/AndroidManifest.xml');
 const gradle = read('./app/build.gradle');
 const activity = read('./app/src/main/java/com/orbitrush/unified/MainActivity.kt');
-const preset = fs.readFileSync(new URL('../../godot/export_presets.cfg', import.meta.url), 'utf8');
+const preset = fs.readFileSync(new URL('../godot/export_presets.cfg', import.meta.url), 'utf8');
 
 assert.equal((manifest.match(/android.intent.action.MAIN/g) || []).length, 1, 'Unified app must expose exactly one launcher activity');
 assert.match(gradle, /applicationId\s+'com\.orbitrush\.unified'/, 'Unified package ID must be explicit');
