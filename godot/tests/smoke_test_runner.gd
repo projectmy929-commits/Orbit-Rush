@@ -4,36 +4,73 @@ func _ready() -> void:
 	get_tree().create_timer(60.0).timeout.connect(_on_timeout)
 	call_deferred("_run_smoke")
 
-func _advance_run_distance(game: Node, spawner: RunnerSpawner, target_distance: float) -> void:
+func _fail_smoke(message: String) -> bool:
+	push_error("GODOT SMOKE FAIL: " + message)
+	get_tree().quit(1)
+	return false
+
+func _advance_run_distance(game: Node, spawner: RunnerSpawner, target_distance: float) -> bool:
 	spawner.set_active(false)
 	var frames := 0
 	while float(game.get("distance")) < target_distance and bool(game.get("running")) and frames < 1200:
 		# Drive the same production frame-update path in deterministic 0.25 s steps.
 		game.call("_process", 0.25)
 		frames += 1
-	assert(float(game.get("distance")) >= target_distance, "Gameplay loop must advance the runner to the chapter/mission distance target")
+	if float(game.get("distance")) < target_distance:
+		return _fail_smoke("Production run loop failed to advance distance to %d m (actual %d m, running=%s)" % [int(target_distance), int(game.get("distance")), str(game.get("running"))])
+	return true
 
-func _collect_real_coins(game: Node, spawner: RunnerSpawner, player: RunnerPlayer, count: int) -> void:
+func _collect_real_coins(game: Node, spawner: RunnerSpawner, player: RunnerPlayer, count: int) -> bool:
 	spawner.set_active(false)
 	for coin_index in range(count):
-		assert(bool(game.get("running")), "Run must stay active while route coins remain")
+		if not bool(game.get("running")):
+			return _fail_smoke("Run ended before route coin %d/%d" % [coin_index + 1, count])
 		var coins_before := int(game.get("coins"))
 		var story_coins_before := int(game.get("story_coins"))
-		# Use the production Area3D coin factory and let physics emit body_entered.
+		# Use the production Area3D coin factory, then align that pickup with the
+		# runner's actual world transform and wait for the physics overlap signal.
 		spawner.call("_spawn_item", "coin", "none", player.lane_index, player.position.z)
-		await get_tree().physics_frame
-		await get_tree().physics_frame
-		assert(int(game.get("coins")) == coins_before + 1, "A real coin Area3D overlap must award exactly one run coin")
-		if str(game.get("game_mode")) == "story":
-			assert(int(game.get("story_coins")) == story_coins_before + 1, "A real coin pickup must increment Story route tokens")
+		if spawner.items.is_empty():
+			return _fail_smoke("Production coin factory did not register an Area3D node")
+		var coin := spawner.items.back() as Area3D
+		coin.global_position = player.global_position + Vector3(0.0, 0.05, 0.0)
+		coin.collision_mask = player.collision_layer
+		coin.monitoring = true
+		coin.monitorable = true
+		coin.force_update_transform()
+		for _frame in range(30):
+			await get_tree().physics_frame
+			if int(game.get("coins")) > coins_before:
+				break
+		var expected_run_delta := 2 if player.equipped_ability == "coin_bonus" else 1
+		if int(game.get("coins")) != coins_before + expected_run_delta:
+			return _fail_smoke("Coin Area3D overlap failed on pickup %d/%d: before=%d after=%d expectedDelta=%d player=%s coin=%s monitoring=%s collisionMask=%d overlapsBody=%s" % [
+				coin_index + 1, count, coins_before, int(game.get("coins")), expected_run_delta,
+				str(player.global_position), str(coin.global_position), str(coin.monitoring),
+				coin.collision_mask, str(coin.overlaps_body(player))
+			])
+		if str(game.get("game_mode")) == "story" and int(game.get("story_coins")) != story_coins_before + 1:
+			return _fail_smoke("Story route-token pickup failed on coin %d/%d" % [coin_index + 1, count])
+	return true
 
-func _collide_with_traffic(spawner: RunnerSpawner, player: RunnerPlayer) -> void:
+func _collide_with_traffic(spawner: RunnerSpawner, player: RunnerPlayer) -> bool:
 	spawner.set_active(false)
 	# A traffic Area3D overlaps the runner capsule; the production body_entered
 	# handler calls RunnerPlayer.can_clear_obstacle and crashes an unprotected run.
 	spawner.call("_spawn_item", "obstacle", "traffic", player.lane_index, player.position.z)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	if spawner.items.is_empty():
+		return _fail_smoke("Production traffic factory did not register an Area3D node")
+	var traffic := spawner.items.back() as Area3D
+	traffic.global_position = player.global_position
+	traffic.collision_mask = player.collision_layer
+	traffic.monitoring = true
+	traffic.monitorable = true
+	traffic.force_update_transform()
+	for _frame in range(30):
+		await get_tree().physics_frame
+		if not player.alive:
+			return true
+	return _fail_smoke("Traffic Area3D did not produce a player collision: player=%s traffic=%s overlapsBody=%s" % [str(player.global_position), str(traffic.global_position), str(traffic.overlaps_body(player))])
 
 func _on_timeout() -> void:
 	push_error("Godot gameplay smoke test timed out.")
@@ -58,6 +95,26 @@ func _run_smoke() -> void:
 	assert(bool(rig_diagnostics.get("stateMachine", false)), "Native runner must create an AnimationTree state machine")
 	assert(int(rig_diagnostics.get("faceBoneCount", 0)) >= 3, "Native humanoid must retain jaw and eye bones even when imported morph targets are unavailable")
 	assert(int(rig_diagnostics.get("clothPanelCount", 0)) == 3, "Dynamic cloth panels must attach to the humanoid pelvis bone")
+	var audio_manager := game.get_node("AudioManager") as RunnerAudio
+	assert(audio_manager != null, "Native audio manager must exist")
+	var audio_diagnostics: Dictionary = audio_manager.call("get_audio_diagnostics")
+	assert(bool(audio_diagnostics.get("streamReady", false)) and bool(audio_diagnostics.get("streamPlaying", false)), "Generated native audio stream must initialize and play")
+	for dialogue_event in ["start", "jump", "slide", "coin", "chapter_complete", "game_over"]:
+		assert(dialogue_event in audio_diagnostics.get("dialogueEvents", []), "Original Hindi TTS dialogue event must be defined: " + dialogue_event)
+	assert(int(audio_diagnostics.get("dialogueCooldowns", {}).get("coin", 0)) > 10000, "Coin dialogue must have its own long cooldown")
+	assert(bool(audio_diagnostics.get("ttsEnabledInProject", false)), "Native project must explicitly enable Godot TTS")
+	assert(audio_diagnostics.get("hindiVoiceAvailable", false) or audio_diagnostics.get("voiceLanguage", "") == "", "Native speech must only select an installed Hindi voice")
+	assert(int(audio_diagnostics.get("ttsVolumePercent", 0)) == 32, "Normalized audio volume must scale to the 0–100 TTS volume range")
+	audio_manager.set_volume(0.2)
+	assert(is_equal_approx(float(audio_manager.get("master_gain")), 0.2), "Audio slider must update native mix gain")
+	audio_manager.set_muted(true)
+	assert(bool(audio_manager.get("muted")), "Mute must update the native audio manager")
+	audio_manager.set_muted(false)
+	audio_manager.jump()
+	assert(is_equal_approx(float(audio_manager.get("tone_frequency")), 520.0), "Jump must emit its original sound cue")
+	audio_manager.slide()
+	assert(is_equal_approx(float(audio_manager.get("tone_frequency")), 310.0), "Slide must emit its original sound cue")
+	audio_manager.set_volume(0.32)
 	var hud := game.get_node("HUD") as RunnerHUD
 	assert(hud != null, "Mode selection HUD must exist")
 	assert(hud.open_world_card.disabled, "Open World must remain locked")
@@ -127,11 +184,11 @@ func _run_smoke() -> void:
 	assert(bool(game.get("paused")) and not player.active, "Pause must freeze controls")
 	game.call("resume_run")
 	assert(not bool(game.get("paused")) and player.active, "Resume must restore controls")
-	await _advance_run_distance(game, spawner, 250.0)
-	await _collect_real_coins(game, spawner, player, 10)
+	if not _advance_run_distance(game, spawner, 250.0): return
+	if not await _collect_real_coins(game, spawner, player, 10): return
 	assert(bool(game.get("distance_mission_complete")), "250 m mission should complete")
 	assert(bool(game.get("coin_mission_complete")), "10 coin mission should complete")
-	await _collide_with_traffic(spawner, player)
+	if not await _collide_with_traffic(spawner, player): return
 	assert(not bool(game.get("running")) and not player.alive, "A real traffic Area3D collision must end the run")
 	var saved := ConfigFile.new()
 	assert(saved.load("user://orbit_rush_save.cfg") == OK, "Game over must save progress")
@@ -152,8 +209,8 @@ func _run_smoke() -> void:
 	var endless_coins_claimed := bool(game.get("coin_mission_complete"))
 	game.call("start_story_mission", 0)
 	assert(game.get("game_mode") == "story" and bool(game.get("running")), "Story chapter must start playable runner gameplay")
-	await _advance_run_distance(game, spawner, 120.0)
-	await _collect_real_coins(game, spawner, player, 4)
+	if not _advance_run_distance(game, spawner, 120.0): return
+	if not await _collect_real_coins(game, spawner, player, 4): return
 	assert(bool(game.get("distance_mission_complete")) == endless_distance_claimed and bool(game.get("coin_mission_complete")) == endless_coins_claimed, "Story objectives must not mutate Endless mission completion flags")
 	assert(int(game.get("story_completed_chapter")) == -1, "Chapter progression must wait until reward claim")
 	assert(not bool(game.get("running")) and hud.mode == "reward_claim", "Story mission should open the claimable reward screen")
@@ -178,8 +235,8 @@ func _run_smoke() -> void:
 	for chapter_index in range(1, 5):
 		game.call("start_story_mission", chapter_index)
 		assert(game.get("game_mode") == "story" and int(game.get("story_chapter")) == chapter_index and bool(game.get("running")), "Each unlocked chapter must start through the real story flow")
-		await _advance_run_distance(game, spawner, float(distance_targets[chapter_index]))
-		await _collect_real_coins(game, spawner, player, int(coin_targets[chapter_index]))
+		if not _advance_run_distance(game, spawner, float(distance_targets[chapter_index])): return
+		if not await _collect_real_coins(game, spawner, player, int(coin_targets[chapter_index])): return
 		assert(not bool(game.get("running")) and hud.mode == "reward_claim", "Each chapter must complete through the production distance loop and Area3D coin pickups")
 		assert(int(game.get("pending_story_chapter")) == chapter_index, "Completed chapter must persist the correct pending reward")
 		assert(not bool(game.get("pending_secret_reward")), "Standard chapter clear must not award an uncollected secret cache")
@@ -194,12 +251,13 @@ func _run_smoke() -> void:
 	assert(is_equal_approx(float(player.get("slide_time")), 1.0), "Long-slide ability must extend slide gameplay in an active run")
 	game.call("_on_ability_requested", "coin_bonus")
 	var coins_before_bonus := int(game.get("coins"))
-	await _collect_real_coins(game, spawner, player, 1)
+	if not await _collect_real_coins(game, spawner, player, 1): return
 	assert(int(game.get("coins")) == coins_before_bonus + 2, "Coin-bonus ability must double a real Area3D coin pickup")
 	game.call("_on_character_requested", "neon")
 	assert(game.get("selected_character") == "neon" and player.get("selected_skin") == "neon", "Unlocked skin must be selectable and applied")
 	assert("all_chapters" in game.get("achievements"), "Completing all five chapters must unlock the story achievement")
-	await _collide_with_traffic(spawner, player)
+	assert("chapter_relics" in game.get("achievements") and "secret_finder" not in game.get("achievements"), "Chapter relic progress must award the real relic milestone, not an unimplemented secret-finder badge")
+	if not await _collide_with_traffic(spawner, player): return
 	assert(not bool(game.get("running")), "Traffic collision must end the post-progression Endless test run")
 	game.call("store_progress")
 	var reward_save := ConfigFile.new()

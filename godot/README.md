@@ -25,7 +25,7 @@ The runtime copies are generated build inputs and are not committed. Repeat prep
 - Start, pause, resume, restart and game-over flows.
 - Best distance, persistent wallet, one-time Endless distance/coin missions and coin rewards.
 - Rigged Rocketbox humanoid character integration with Skeleton3D, AnimationTree, shared animation packs, procedural gameplay states and spring-driven garment secondary motion. The native importer currently does not expose source GLB facial morph targets as Mesh blend shapes; jaw/eye bones are retained and reported, but native facial blend-shape animation is not claimed.
-- Original generated sound effects and Hindi TTS reactions, with saved volume and mute settings. TTS voice availability and quality depend on the Android device's installed Hindi voices.
+- Original generated sound effects and Hindi TTS reactions, with saved volume and mute settings. Native TTS selects an installed Hindi (`hi`) voice; when no Hindi voice is installed, spoken lines are skipped and sound effects remain available. Actual voice quality and pronunciation depend on the Android device's installed TTS engine.
 
 ## Native game modes
 
