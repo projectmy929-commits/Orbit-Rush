@@ -31,6 +31,7 @@ const outfits = read('character-outfits.js');
 const retry = read('retry-logic.js');
 const audio = read('audio-system.js');
 const loader = read('asset-loader.js');
+assert.ok(loader.includes('RIG_BONE_PARENT_RULES') && loader.includes('inspectRigHierarchy') && loader.includes('child.parent !== parent'), 'Three.js must validate connected humanoid bone parent relationships');
 const player = read('player.js');
 const map = read('map.js');
 const enemy = read('enemy.js');
