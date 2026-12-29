@@ -1,8 +1,39 @@
 extends Node
 
 func _ready() -> void:
-	get_tree().create_timer(20.0).timeout.connect(_on_timeout)
+	get_tree().create_timer(60.0).timeout.connect(_on_timeout)
 	call_deferred("_run_smoke")
+
+func _advance_run_distance(game: Node, spawner: RunnerSpawner, target_distance: float) -> void:
+	spawner.set_active(false)
+	var frames := 0
+	while float(game.get("distance")) < target_distance and bool(game.get("running")) and frames < 1200:
+		# Drive the same production frame-update path in deterministic 0.25 s steps.
+		game.call("_process", 0.25)
+		frames += 1
+	assert(float(game.get("distance")) >= target_distance, "Gameplay loop must advance the runner to the chapter/mission distance target")
+
+func _collect_real_coins(game: Node, spawner: RunnerSpawner, player: RunnerPlayer, count: int) -> void:
+	spawner.set_active(false)
+	for coin_index in range(count):
+		assert(bool(game.get("running")), "Run must stay active while route coins remain")
+		var coins_before := int(game.get("coins"))
+		var story_coins_before := int(game.get("story_coins"))
+		# Use the production Area3D coin factory and let physics emit body_entered.
+		spawner.call("_spawn_item", "coin", "none", player.lane_index, player.position.z)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		assert(int(game.get("coins")) == coins_before + 1, "A real coin Area3D overlap must award exactly one run coin")
+		if str(game.get("game_mode")) == "story":
+			assert(int(game.get("story_coins")) == story_coins_before + 1, "A real coin pickup must increment Story route tokens")
+
+func _collide_with_traffic(spawner: RunnerSpawner, player: RunnerPlayer) -> void:
+	spawner.set_active(false)
+	# A traffic Area3D overlaps the runner capsule; the production body_entered
+	# handler calls RunnerPlayer.can_clear_obstacle and crashes an unprotected run.
+	spawner.call("_spawn_item", "obstacle", "traffic", player.lane_index, player.position.z)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 
 func _on_timeout() -> void:
 	push_error("Godot gameplay smoke test timed out.")
@@ -15,7 +46,8 @@ func _run_smoke() -> void:
 	add_child(game)
 	await get_tree().process_frame
 	var player := game.get_node("Player") as RunnerPlayer
-	assert(player != null, "Runner player must exist")
+	var spawner := game.get_node("Spawner") as RunnerSpawner
+	assert(player != null and spawner != null, "Runner player and obstacle spawner must exist")
 	var rig_diagnostics: Dictionary = player.call("get_rig_diagnostics")
 	assert(bool(rig_diagnostics.get("rigged", false)), "Native runner must instantiate a validated imported GLB humanoid rig; " + str(rig_diagnostics.get("loadError", rig_diagnostics.get("errors", []))))
 	assert(int(rig_diagnostics.get("jointCount", 0)) >= 80, "Native humanoid Skeleton3D must retain 80 joints")
@@ -95,13 +127,12 @@ func _run_smoke() -> void:
 	assert(bool(game.get("paused")) and not player.active, "Pause must freeze controls")
 	game.call("resume_run")
 	assert(not bool(game.get("paused")) and player.active, "Resume must restore controls")
-	game.set("distance", 275.0)
-	for coin_index in range(10):
-		game.call("_on_coin_collected")
+	await _advance_run_distance(game, spawner, 250.0)
+	await _collect_real_coins(game, spawner, player, 10)
 	assert(bool(game.get("distance_mission_complete")), "250 m mission should complete")
 	assert(bool(game.get("coin_mission_complete")), "10 coin mission should complete")
-	player.crash()
-	assert(not bool(game.get("running")) and not player.alive, "Collision must end the run")
+	await _collide_with_traffic(spawner, player)
+	assert(not bool(game.get("running")) and not player.alive, "A real traffic Area3D collision must end the run")
 	var saved := ConfigFile.new()
 	assert(saved.load("user://orbit_rush_save.cfg") == OK, "Game over must save progress")
 	assert(int(saved.get_value("progress", "wallet_coins", 0)) >= 85, "Run coins and mission rewards must be banked")
@@ -111,14 +142,19 @@ func _run_smoke() -> void:
 	assert(hud.mode == "mode_select", "Main menu must return to three-mode selection")
 	hud.show_story_chapters()
 	assert(hud.mode == "chapter_select" and hud.chapter_buttons[0].visible, "Story chapter selection must open")
+	hud.show_story_intro(-9, 120, 4)
+	assert(hud.active_chapter == 0 and hud.title_label.text == "THE FIRST CHASE", "Story intro must safely clamp negative chapter indices before all lookups")
+	hud.show_story_intro(99, 360, 15)
+	assert(hud.active_chapter == 4 and hud.title_label.text == "FINAL HORIZON", "Story intro must safely clamp oversized chapter indices before all lookups")
+	hud.show_story_chapters()
 	assert(hud.chapter_buttons[1].disabled, "Uncompleted future chapters must stay locked")
-	game.set("distance_mission_complete", false)
-	game.set("coin_mission_complete", false)
+	var endless_distance_claimed := bool(game.get("distance_mission_complete"))
+	var endless_coins_claimed := bool(game.get("coin_mission_complete"))
 	game.call("start_story_mission", 0)
 	assert(game.get("game_mode") == "story" and bool(game.get("running")), "Story chapter must start playable runner gameplay")
-	game.set("distance", 125.0)
-	for coin_index in range(4): game.call("_on_coin_collected")
-	assert(not bool(game.get("distance_mission_complete")) and not bool(game.get("coin_mission_complete")), "Story tokens must not progress Endless missions")
+	await _advance_run_distance(game, spawner, 120.0)
+	await _collect_real_coins(game, spawner, player, 4)
+	assert(bool(game.get("distance_mission_complete")) == endless_distance_claimed and bool(game.get("coin_mission_complete")) == endless_coins_claimed, "Story objectives must not mutate Endless mission completion flags")
 	assert(int(game.get("story_completed_chapter")) == -1, "Chapter progression must wait until reward claim")
 	assert(not bool(game.get("running")) and hud.mode == "reward_claim", "Story mission should open the claimable reward screen")
 	var pre_claim_wallet := int(game.get("wallet_coins"))
@@ -127,7 +163,9 @@ func _run_smoke() -> void:
 	game.call("claim_story_reward", 0)
 	assert(int(game.get("story_completed_chapter")) == 0, "Claiming chapter reward must unlock next chapter")
 	assert(bool(game.get("chapter_claimed")[0]), "Chapter reward must be marked claimed")
-	assert(int(game.get("xp")) >= 150 and "high_jump" in game.get("unlocked_abilities"), "Chapter one claim must grant XP and unlock high jump")
+	assert(int(game.get("xp")) >= 100 and "high_jump" in game.get("unlocked_abilities"), "Chapter one claim must grant its standard XP and unlock high jump")
+	assert(not bool(game.get("pending_secret_reward")), "New chapter clears must not invent a secret-cache reward without a real cache pickup")
+	assert(int(game.get("wallet_coins")) == pre_claim_wallet + 80, "Chapter one must award only its published standard coin reward")
 	var claimed_wallet := int(game.get("wallet_coins"))
 	game.call("claim_story_reward", 0)
 	assert(int(game.get("wallet_coins")) == claimed_wallet, "Duplicate chapter claims must not pay rewards twice")
@@ -135,16 +173,16 @@ func _run_smoke() -> void:
 	assert(hud.mode == "story_claimed", "Claim should show reward confirmation")
 	game.call("_on_ability_requested", "high_jump")
 	assert(player.get("equipped_ability") == "high_jump", "Unlocked ability must be usable by the player")
+	var distance_targets: Array = game.get("STORY_DISTANCE_TARGETS")
+	var coin_targets: Array = game.get("STORY_COIN_TARGETS")
 	for chapter_index in range(1, 5):
 		game.call("start_story_mission", chapter_index)
 		assert(game.get("game_mode") == "story" and int(game.get("story_chapter")) == chapter_index and bool(game.get("running")), "Each unlocked chapter must start through the real story flow")
-		var distance_targets: Array = game.get("STORY_DISTANCE_TARGETS")
-		var coin_targets: Array = game.get("STORY_COIN_TARGETS")
-		game.set("distance", float(distance_targets[chapter_index]) + 1.0)
-		game.set("story_coins", int(coin_targets[chapter_index]))
-		game.call("_update_story_mission")
-		assert(not bool(game.get("running")) and hud.mode == "reward_claim", "Each chapter must complete through its actual distance and coin objectives")
+		await _advance_run_distance(game, spawner, float(distance_targets[chapter_index]))
+		await _collect_real_coins(game, spawner, player, int(coin_targets[chapter_index]))
+		assert(not bool(game.get("running")) and hud.mode == "reward_claim", "Each chapter must complete through the production distance loop and Area3D coin pickups")
 		assert(int(game.get("pending_story_chapter")) == chapter_index, "Completed chapter must persist the correct pending reward")
+		assert(not bool(game.get("pending_secret_reward")), "Standard chapter clear must not award an uncollected secret cache")
 		game.call("claim_story_reward", chapter_index)
 		assert(int(game.get("story_completed_chapter")) == chapter_index, "Claiming each chapter must unlock the next chapter in order")
 	assert("neon" in game.get("unlocked_skins") and "storm" in game.get("unlocked_skins") and "monsoon" in game.get("unlocked_skins"), "All chapter skins must unlock")
@@ -168,5 +206,12 @@ func _run_smoke() -> void:
 	assert(hud.mode == "mode_select", "Story completion should return to mode selection")
 	hud.show_story_chapters()
 	assert(hud.chapter_buttons.size() == 5 and not hud.chapter_buttons[1].disabled, "Five chapter progression must unlock the next chapter after claim")
+	game.call("start_story_mission", 4)
+	spawner.set_active(false)
+	player.crash()
+	assert(hud.mode == "story_failed" and not bool(game.get("running")), "Story collision must show chapter failure instead of Endless game-over")
+	hud.call("_on_primary")
+	assert(bool(game.get("running")) and game.get("game_mode") == "story" and int(game.get("story_chapter")) == 4, "Retry Chapter must restart the same Story chapter, not launch Endless")
+	game.call("return_to_menu")
 	print("GODOT SMOKE PASS: three modes, locked Open World, Endless controls/collision/progression, Story chapter objectives/unlock/save, and menu navigation. scene, start, lanes, floor, jump, landing, slide, pause, resume, mission rewards, wallet persistence and collision.")
 	get_tree().quit(0)
