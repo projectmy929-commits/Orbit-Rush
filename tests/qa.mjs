@@ -13,6 +13,16 @@ const nativeProjectSettings = read('godot/project.godot');
 assert.ok(nativeProjectSettings.includes('textures/vram_compression/import_etc2_astc=true'), 'Godot Android exports must import ETC2/ASTC-compatible texture variants before headless export');
 const nativeAndroidWorkflow = read('.github/workflows/godot-android-apk.yml');
 assert.ok(nativeAndroidWorkflow.includes('apkanalyzer manifest application-id') && nativeAndroidWorkflow.includes('apkanalyzer manifest target-sdk'), 'Native APK verification must inspect the manifest with apkanalyzer, not the legacy aapt badging parser');
+const nativeHud = read('godot/scripts/hud.gd');
+const nativeGame = read('godot/scripts/game.gd');
+const nativeReadme = read('godot/README.md');
+const nativeSmoke = read('godot/tests/smoke_test_runner.gd');
+assert.ok(nativeHud.includes('var safe_chapter := clampi(chapter') && nativeHud.includes('CHAPTER_TITLES[safe_chapter]'), 'Every Story intro title lookup must use the clamped chapter index');
+assert.ok(nativeHud.includes('Ignored story completion UI for invalid chapter') && nativeHud.includes('Ignored story reward UI for invalid chapter') && nativeHud.includes('Ignored story failure UI for invalid chapter'), 'Story reward/failure UI must reject invalid chapter indices safely');
+assert.ok(nativeReadme.includes('five sequential chapters') && nativeReadme.includes('prepare_character_assets.mjs') && nativeReadme.includes('COMING SOON'), 'Native documentation must describe the five-chapter Story, asset preprocessing and locked Open World accurately');
+assert.ok(nativeGame.includes('pending_secret_reward = false') && !nativeGame.includes('pending_secret_reward = true'), 'Native Story must not award a secret-cache bonus without a real cache pickup');
+assert.ok(nativeSmoke.includes('_advance_run_distance') && nativeSmoke.includes('_collect_real_coins') && nativeSmoke.includes('_collide_with_traffic'), 'Native smoke must exercise production distance progression, real Area3D coin pickups and a traffic collision');
+assert.ok(!nativeSmoke.includes('game.set("distance"') && !nativeSmoke.includes('game.set("story_coins"') && !nativeSmoke.includes('game.call("_on_coin_collected")'), 'Native smoke must not fake mission completion by mutating distance, Story tokens or private coin handlers');
 const exists = path => assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), 'Missing file: ' + path);
 
 const required = [
