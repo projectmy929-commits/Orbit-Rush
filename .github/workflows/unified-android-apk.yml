@@ -67,17 +67,16 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
-      - name: Install Godot Gradle build template into project
-        run: |
-          mkdir -p godot/android/build
-          test -s "$HOME/.local/share/godot/export_templates/4.8.stable/android_source.zip"
-          unzip -q "$HOME/.local/share/godot/export_templates/4.8.stable/android_source.zip" -d godot/android/build
-          test -s godot/android/build/build.gradle
-      - name: Export Godot project AAR
+      - name: Import Godot project resources
         run: |
           "$GODOT_BIN" --headless --editor --path godot --quit
+      - name: Export Godot project AAR
+        shell: bash
+        run: |
+          set -euo pipefail
           mkdir -p godot/exportedAARs
-          "$GODOT_BIN" --headless --path godot --export-release "Android AAR" exportedAARs/orbit_rush_godot_project.aar
+          rm -rf godot/android/build
+          "$GODOT_BIN" --headless --path godot --install-android-build-template --export-release "Android AAR" exportedAARs/orbit_rush_godot_project.aar
           test -s godot/exportedAARs/orbit_rush_godot_project.aar
           unzip -l godot/exportedAARs/orbit_rush_godot_project.aar | grep -E 'AndroidManifest.xml|classes.jar'
       - name: Stage offline Three.js game
@@ -103,6 +102,91 @@ jobs:
           test "$APP_ID" = "com.orbitrush.unified"
           sha256sum "$APK"
           stat -c 'APK_BYTES=%s' "$APK"
+      - name: Package complete final delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android-unified/app/build/outputs/apk/debug/app-debug.apk"
+          mkdir -p release-delivery
+          cp "$APK" release-delivery/ORBIT_RUSH_FINAL.apk
+
+          # Editable native Godot project and its source assets.
+          zip -qr release-delivery/ORBIT_RUSH_GODOT_PROJECT.zip godot \
+            -x 'godot/.godot/*' 'godot/android/build/*' 'godot/exportedAARs/*'
+
+          # Full repository source and assets at the exact tested commit.
+          zip -qr release-delivery/ORBIT_RUSH_SOURCE_ASSETS.zip . \
+            -x './.git/*' './node_modules/*' './release-delivery/*' \
+               './android-unified/app/build/*' './android-unified/app/src/main/assets/www/*' \
+               './godot/.godot/*' './godot/android/build/*' './godot/exportedAARs/*'
+
+          APK_SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          cat > release-delivery/BUILD_AND_TEST_REPORT.md <<EOF
+          # ORBIT RUSH — Build and QA Report
+
+          - Build result: SUCCESS
+          - Build type: Android debug APK (debug signing; not a production release-key build)
+          - Application ID: com.orbitrush.unified
+          - Minimum Android SDK: 24
+          - Target Android SDK: 35
+          - Engine: Godot 4.8 stable
+          - Tested source commit: $GITHUB_SHA
+          - GitHub Actions run: https://github.com/projectmy929-commits/Orbit-Rush/actions/runs/$GITHUB_RUN_ID
+          - APK SHA-256: $APK_SHA
+          - APK bytes: $(stat -c '%s' "$APK")
+
+          ## CI checks passed
+          - Godot 4.8 Android project AAR export.
+          - Offline Three.js assets staged into the single Android host.
+          - Unified launcher architecture and local WebView asset-origin static checks.
+          - Repository web QA: campaign, controls, powers, boss, graphics, PWA, collision bounds and GLB manifest.
+          - Input QA: swipe lanes, jump, slide, Rush double-tap, keyboard and listener cleanup.
+          - Object-pool QA and save-data QA.
+          - Character GLB and shared animation validation.
+          - Retry and update-system QA.
+          - Android Gradle debug APK assembly.
+          - APK signature verification and application-ID verification.
+
+          ## Known verification limits
+          - No physical Android device or emulator launch/play session was run in this workflow. Touch feel, actual device performance, thermal behaviour, memory under extended play and device-specific compatibility remain unverified.
+          - CI validates the app signature and manifest application ID; it does not replace installation testing on target devices.
+          - The APK is debug-signed. A production release requires the owner's release keystore and signing configuration.
+          - The prior Godot import log contained glTF sparse-index accessor warnings/errors for source assets. They did not stop AAR/APK generation; individual imported character scenes still need visual review in Godot and on device.
+          - Existing save data from the two separate app package sandboxes is not automatically migrated into the new unified package.
+          EOF
+
+          cat > release-delivery/INSTALLATION_INSTRUCTIONS.txt <<EOF
+          ORBIT RUSH — INSTALLATION
+
+          1. Copy ORBIT_RUSH_FINAL.apk to your Android device.
+          2. Open the APK from the device's Files/Downloads app.
+          3. Approve the Android install prompt for this APK source if Android asks.
+          4. Complete installation and open ORBIT RUSH.
+          5. Choose Native Game (Godot) or Web Game (Three.js) from the unified launcher.
+
+          Requirements:
+          - Android 7.0 / API 24 or newer.
+          - Approximately 1 GB free storage is recommended for downloading, installing and unpacking the large game package.
+          - The Web edition is bundled locally in the APK and does not require a hosted game site to start.
+
+          Technical:
+          - Package ID: com.orbitrush.unified
+          - Build: debug-signed APK; intended for direct testing, not Play Store production release.
+          - This CI workflow did not perform a physical-device install/play test.
+          - To install from a computer with Android Debug Bridge: adb install -r ORBIT_RUSH_FINAL.apk
+          EOF
+
+          (cd release-delivery && zip -q ORBIT_RUSH_DELIVERY_BUNDLE.zip \
+            ORBIT_RUSH_FINAL.apk ORBIT_RUSH_GODOT_PROJECT.zip \
+            ORBIT_RUSH_SOURCE_ASSETS.zip BUILD_AND_TEST_REPORT.md INSTALLATION_INSTRUCTIONS.txt)
+          test -s release-delivery/ORBIT_RUSH_DELIVERY_BUNDLE.zip
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Orbit-Rush-Final-Delivery
+          path: release-delivery/*
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: Orbit-Rush-ONE-APK-debug
