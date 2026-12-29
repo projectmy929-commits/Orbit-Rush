@@ -155,7 +155,13 @@ function inspectRigHierarchy(root) {
       errors.push('Missing hierarchy joint ' + childName + ' or ' + parentName);
       continue;
     }
-    if (child.parent !== parent) errors.push(childName + ' must be parented to ' + parentName);
+    let ancestor = child.parent;
+    let connected = false;
+    while (ancestor) {
+      if (ancestor === parent) { connected = true; break; }
+      ancestor = ancestor.parent;
+    }
+    if (!connected) errors.push(childName + ' must remain below ' + parentName + ' in the humanoid hierarchy');
   }
   return { valid: errors.length === 0, checkedRelations: RIG_BONE_PARENT_RULES.length, errors };
 }
