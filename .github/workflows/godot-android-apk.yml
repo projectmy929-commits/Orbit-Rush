@@ -117,11 +117,21 @@ jobs:
       - name: Verify APK signature and package metadata
         shell: bash
         run: |
-          set -e
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose godot/build/OrbitRush-debug.apk
-          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging godot/build/OrbitRush-debug.apk | tee /tmp/orbit-rush-apk-badging.txt
-          grep -q "package: name='com.orbitrush.native.runner'" /tmp/orbit-rush-apk-badging.txt
-          sha256sum godot/build/OrbitRush-debug.apk
+          set -euo pipefail
+          APK="godot/build/OrbitRush-debug.apk"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+          APKANALYZER="$(find "$ANDROID_HOME" -type f -name apkanalyzer -perm -u+x | head -n 1)"
+          if [ -z "$APKANALYZER" ]; then
+            echo "Android SDK apkanalyzer was not found; cannot perform authoritative manifest package validation." >&2
+            exit 1
+          fi
+          APP_ID="$("$APKANALYZER" manifest application-id "$APK")"
+          test "$APP_ID" = "com.orbitrush.native.runner"
+          TARGET_SDK="$("$APKANALYZER" manifest target-sdk "$APK")"
+          test "$TARGET_SDK" = "34"
+          echo "Verified application ID: $APP_ID"
+          echo "Verified target SDK: $TARGET_SDK"
+          sha256sum "$APK"
 
       - name: Upload verified native Godot APK
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
