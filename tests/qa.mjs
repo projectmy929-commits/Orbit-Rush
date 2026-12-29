@@ -10,6 +10,7 @@ import {
 
 const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const nativeProjectSettings = read('godot/project.godot');
+assert.ok(nativeProjectSettings.includes('config/icon="res://icon.svg"'), 'The native Android package must include its own launcher icon');
 assert.ok(nativeProjectSettings.includes('textures/vram_compression/import_etc2_astc=true'), 'Godot Android exports must import ETC2/ASTC-compatible texture variants before headless export');
 const nativeAndroidWorkflow = read('.github/workflows/godot-android-apk.yml');
 assert.ok(nativeAndroidWorkflow.includes('APKANALYZER=') && nativeAndroidWorkflow.includes('manifest application-id') && nativeAndroidWorkflow.includes('manifest target-sdk'), 'Native APK verification must inspect the manifest with apkanalyzer, not the legacy aapt badging parser');
@@ -32,7 +33,7 @@ const required = [
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
   'MESHOPT-LICENSE.txt','models/manifest.json','models/README.md','models/animations/rocketbox-anims-male.glb','models/animations/rocketbox-anims-female.glb','models/LICENSE-ROCKETBOX.md','models/LICENSE-ROCKETBOX-THREEJS.md','models/CREDITS-ROCKETBOX.md','meshopt_decoder.module.js','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
   'tests/input.mjs','tests/pool.mjs','tests/save.mjs','tests/models.mjs','tests/retry.mjs','tests/updates.mjs',
-  'godot/scripts/character_rig_manager.gd','godot/tools/prepare_character_assets.mjs'
+  'godot/scripts/character_rig_manager.gd','godot/tools/prepare_character_assets.mjs','godot/icon.svg'
 ];
 for (const path of required) exists(path);
 
