@@ -291,7 +291,7 @@ func show_story_claimed(chapter: int, wallet: int, xp: int, level: int, collecti
 			if not achievement_text.is_empty():
 				achievement_text += " · "
 			achievement_text += achievement_id.replace("_", " ").to_upper()
-	detail_label.text = "%s\nWallet: %d coins\nXP: %d  ·  LEVEL %d\nRelics collected: %d\nAchievements: %s\n\nProgress saved. This chapter reward cannot be claimed again." % [CHAPTER_TITLES[chapter], wallet, xp, level, collectibles, achievement_text]
+	detail_label.text = "%s\nWallet: %d coins\nXP: %d  ·  LEVEL %d\nChapter relics earned: %d\nAchievements: %s\n\nProgress saved. This chapter reward cannot be claimed again." % [CHAPTER_TITLES[chapter], wallet, xp, level, collectibles, achievement_text]
 	primary_button.visible = chapter < CHAPTER_TITLES.size() - 1
 	primary_button.text = "NEXT CHAPTERS"
 	secondary_button.visible = true
