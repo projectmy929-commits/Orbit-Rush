@@ -58,6 +58,23 @@ func _run_smoke() -> void:
 	assert(bool(rig_diagnostics.get("stateMachine", false)), "Native runner must create an AnimationTree state machine")
 	assert(int(rig_diagnostics.get("faceBoneCount", 0)) >= 3, "Native humanoid must retain jaw and eye bones even when imported morph targets are unavailable")
 	assert(int(rig_diagnostics.get("clothPanelCount", 0)) == 3, "Dynamic cloth panels must attach to the humanoid pelvis bone")
+	var audio_manager := game.get_node("AudioManager") as RunnerAudio
+	assert(audio_manager != null, "Native audio manager must exist")
+	var audio_diagnostics: Dictionary = audio_manager.call("get_audio_diagnostics")
+	assert(bool(audio_diagnostics.get("streamReady", false)) and bool(audio_diagnostics.get("streamPlaying", false)), "Generated native audio stream must initialize and play")
+	for dialogue_event in ["start", "jump", "slide", "coin", "chapter_complete", "game_over"]:
+		assert(dialogue_event in audio_diagnostics.get("dialogueEvents", []), "Original Hindi TTS dialogue event must be defined: " + dialogue_event)
+	assert(int(audio_diagnostics.get("dialogueCooldowns", {}).get("coin", 0)) > 10000, "Coin dialogue must have its own long cooldown")
+	audio_manager.set_volume(0.2)
+	assert(is_equal_approx(float(audio_manager.get("master_gain")), 0.2), "Audio slider must update native mix gain")
+	audio_manager.set_muted(true)
+	assert(bool(audio_manager.get("muted")), "Mute must update the native audio manager")
+	audio_manager.set_muted(false)
+	audio_manager.jump()
+	assert(is_equal_approx(float(audio_manager.get("tone_frequency")), 520.0), "Jump must emit its original sound cue")
+	audio_manager.slide()
+	assert(is_equal_approx(float(audio_manager.get("tone_frequency")), 310.0), "Slide must emit its original sound cue")
+	audio_manager.set_volume(0.32)
 	var hud := game.get_node("HUD") as RunnerHUD
 	assert(hud != null, "Mode selection HUD must exist")
 	assert(hud.open_world_card.disabled, "Open World must remain locked")
