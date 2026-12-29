@@ -223,6 +223,11 @@ func _build_animation_tree(character_key: String) -> bool:
 	library.add_animation("sprint", _scaled_animation(walk_clip, 1.55, true))
 	if not library.has_animation("walk_cycle"):
 		library.add_animation("walk_cycle", _scaled_animation(stroll_clip, 1.0, true))
+	# Expose the source pack's real articulated quarter-turn clips under gameplay state names.
+	if library.has_animation("turn_left_90"):
+		library.add_animation("turn_left", _scaled_animation(library.get_animation("turn_left_90"), 1.0, false))
+	if library.has_animation("turn_right_90"):
+		library.add_animation("turn_right", _scaled_animation(library.get_animation("turn_right_90"), 1.0, false))
 	_add_procedural_animations(library)
 	if animation_player.has_animation_library("orbit"):
 		animation_player.remove_animation_library("orbit")
@@ -500,6 +505,11 @@ func _apply_face_pose(time_value: float) -> void:
 			instance.set_blend_shape_value(indices["AK_09_EyeBlinkLeft"], blink)
 		if indices.has("AK_10_EyeBlinkRight"):
 			instance.set_blend_shape_value(indices["AK_10_EyeBlinkRight"], blink)
+		var gaze := 0.035 + absf(sin(time_value * 0.7)) * 0.035
+		if indices.has("AK_11_EyeLookDownLeft"):
+			instance.set_blend_shape_value(indices["AK_11_EyeLookDownLeft"], gaze)
+		if indices.has("AK_12_EyeLookDownRight"):
+			instance.set_blend_shape_value(indices["AK_12_EyeLookDownRight"], gaze)
 		var jaw := 0.10 if current_state in ["stumble", "defeat"] else 0.035 if current_state == "victory" else 0.0
 		if indices.has("AK_25_JawOpen"):
 			instance.set_blend_shape_value(indices["AK_25_JawOpen"], jaw)
