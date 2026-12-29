@@ -230,8 +230,15 @@ func show_story_intro(chapter: int, distance_target: int, coin_target: int) -> v
 	mode = "story_intro"
 	_set_menu_visibility(true, false)
 	title_label.text = CHAPTER_TITLES[chapter]
-	var intros := ["Kabir's crew has blocked the old market road. Reach the safe-house and collect the route tokens.", "A message from Meera leads through the crowded old city. Find the marked route and keep moving.", "The monsoon has flooded the bypass. Escape the storm route and gather the signal tokens."]
-	detail_label.text = intros[chapter] + "\nOBJECTIVE: %d m + %d COINS" % [distance_target, coin_target]
+	var intros := [
+		"Kabir's crew has blocked the old market road. Reach the safe-house and collect the route tokens.",
+		"A message from Meera leads through the crowded old city. Find the marked route and keep moving.",
+		"The monsoon has flooded the bypass. Escape the storm route and gather the signal tokens.",
+		"An abandoned industrial corridor hides the final route clue. Cross the rail yard and secure the signal.",
+		"The last route leads to the riverfront. Complete the final run and bring the crew home safely."
+	]
+	var safe_chapter := clampi(chapter, 0, intros.size() - 1)
+	detail_label.text = intros[safe_chapter] + "\nOBJECTIVE: %d m + %d COINS" % [distance_target, coin_target]
 	endless_card.visible = false
 	story_card.visible = false
 	open_world_card.visible = false
