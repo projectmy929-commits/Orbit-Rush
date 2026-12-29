@@ -90,7 +90,6 @@ func collision() -> void:
 func game_over() -> void:
 	running = false
 	_trigger_tone(165.0, 0.28)
-	speak_dialogue("victory")
 
 func _trigger_tone(frequency: float, duration: float) -> void:
 	tone_frequency = frequency
