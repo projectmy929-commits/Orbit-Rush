@@ -1,4 +1,4 @@
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
@@ -35,7 +35,11 @@ async function prepareAsset(asset) {
   await io.write(asset.output, document);
   const info = await stat(asset.output);
   if (info.size < 1024) throw new Error('Prepared GLB is unexpectedly small: ' + asset.output);
-  console.log('Prepared ' + path.relative(repoRoot, asset.output) + ' (' + info.size + ' bytes)');
+  const preparedBytes = await readFile(asset.output);
+  const jsonLength = preparedBytes.readUInt32LE(12);
+  const preparedDocument = JSON.parse(preparedBytes.toString('utf8', 20, 20 + jsonLength));
+  const blendShapeTargets = (preparedDocument.meshes || []).reduce((sum, mesh) => sum + (mesh.extras?.targetNames?.length || 0), 0);
+  console.log('Prepared ' + path.relative(repoRoot, asset.output) + ' (' + info.size + ' bytes, ' + blendShapeTargets + ' blend-shape targets)');
 }
 
 for (const asset of [...models, ...animations]) await prepareAsset(asset);
