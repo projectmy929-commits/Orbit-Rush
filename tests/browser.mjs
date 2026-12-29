@@ -80,12 +80,14 @@ try{
   const activeKeys=runtimeModels.instances.map(item=>item.key);
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(runtimeModels.instances.some(item=>item.role===role),'Gameplay must instantiate role '+role+': '+JSON.stringify(runtimeModels.instances));
   const playerRig=runtimeModels.instances.find(item=>item.role==='player');
+  assert.ok(playerRig.rigHierarchy?.valid&&playerRig.rigHierarchy.checkedRelations>=20,'The playable GLB must have a connected humanoid parent hierarchy: '+JSON.stringify(playerRig.rigHierarchy));
   assert.ok(playerRig.facialMorphMeshCount>0&&playerRig.facialMorphTargetCount>=5,'The playable GLB face must expose live blink, gaze, jaw and smile morphs: '+JSON.stringify(playerRig));
   assert.ok(playerRig.facialTargets.includes('AK_09_EyeBlinkLeft')&&playerRig.facialTargets.includes('AK_25_JawOpen'),'Player face diagnostics must include eye blink and jaw controls');
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura']){const instance=runtimeModels.instances.find(item=>item.role===role);assert.ok(instance.clothSimulation?.panelCount>=1,'Rigged outfit must include a live secondary-cloth panel for '+role+': '+JSON.stringify(instance.clothSimulation));assert.ok(Number.isFinite(instance.clothSimulation.maxDisplacement)&&instance.clothSimulation.maxDisplacement>=0,'Cloth displacement diagnostics must remain finite for '+role);}
   for(const instance of runtimeModels.instances){
     assert.ok(instance.modelHeight>=1.6&&instance.modelHeight<=2.1,'Every active character must fit the expected human height range: '+JSON.stringify({role:instance.role,height:instance.modelHeight}));
     assert.ok(instance.modelMinY>=-.02&&instance.modelMinY<.08,'Every active character must be grounded after outfit fitting: '+JSON.stringify({role:instance.role,minY:instance.modelMinY}));
+    assert.ok(instance.rigHierarchy?.valid&&instance.rigHierarchy.checkedRelations>=20,'Every active character must have a connected humanoid bone hierarchy: '+JSON.stringify({role:instance.role,rigHierarchy:instance.rigHierarchy}));
     assert.ok(instance.skinBinding?.meshCount>=1&&instance.skinBinding.vertexCount>0,'Every active character must expose inspected mesh-to-skeleton bindings: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
     assert.equal(instance.skinBinding.invalidInfluences,0,'Skin weights must not reference joints outside the skeleton: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
     assert.equal(instance.skinBinding.invalidWeights,0,'Skin weights must be finite: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
