@@ -32,6 +32,7 @@ var lane_turn_time := 0.0
 var lane_turn_animation := "turn_left"
 var landing_animation_time := 0.0
 var run_speed := 10.5
+var run_speed_factor := 1.0
 var left_leg: Node3D
 var right_leg: Node3D
 var left_arm: Node3D
