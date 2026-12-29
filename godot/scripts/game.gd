@@ -164,7 +164,7 @@ func _complete_story_mission() -> void:
 	best_distance = maxi(best_distance, int(distance))
 	store_progress()
 	hud.show_story_complete(story_chapter, STORY_COIN_REWARDS[story_chapter], STORY_XP_REWARDS[story_chapter], pending_secret_reward)
-	audio_manager.speak_dialogue("victory")
+	audio_manager.speak_dialogue("chapter_complete")
 	audio_manager.game_over()
 
 func claim_story_reward(chapter: int) -> void:
