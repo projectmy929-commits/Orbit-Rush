@@ -164,7 +164,7 @@ func _complete_story_mission() -> void:
 	best_distance = maxi(best_distance, int(distance))
 	store_progress()
 	hud.show_story_complete(story_chapter, STORY_COIN_REWARDS[story_chapter], STORY_XP_REWARDS[story_chapter], pending_secret_reward)
-	audio_manager.speak_dialogue("victory")
+	audio_manager.speak_dialogue("chapter_complete")
 	audio_manager.game_over()
 
 func claim_story_reward(chapter: int) -> void:
@@ -205,7 +205,10 @@ func _update_achievements(chapter: int) -> void:
 	_unlock_achievement("chapter_three", story_completed_chapter >= 2)
 	_unlock_achievement("all_chapters", story_completed_chapter >= 4)
 	_unlock_achievement("relic_collector", total_collectibles >= 5)
-	_unlock_achievement("secret_finder", pending_secret_reward)
+	# Migrate the former auto-awarded secret-cache badge to the real claimable
+	# chapter-relic milestone; there is no hidden-cache pickup in this edition.
+	achievements.erase("secret_finder")
+	_unlock_achievement("chapter_relics", total_collectibles >= 2)
 
 func _unlock_achievement(achievement_id: String, condition: bool) -> void:
 	if condition and achievement_id not in achievements:
