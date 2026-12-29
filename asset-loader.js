@@ -128,6 +128,38 @@ function inspectSkinBindings(root) {
   return report;
 }
 
+const RIG_BONE_PARENT_RULES = [
+  ['Bip01 Spine', 'Bip01 Pelvis'], ['Bip01 Spine1', 'Bip01 Spine'],
+  ['Bip01 Spine2', 'Bip01 Spine1'], ['Bip01 Neck', 'Bip01 Spine2'],
+  ['Bip01 Head', 'Bip01 Neck'], ['Bip01 MJaw', 'Bip01 Head'],
+  ['Bip01 L Clavicle', 'Bip01 Spine2'], ['Bip01 L UpperArm', 'Bip01 L Clavicle'],
+  ['Bip01 L Forearm', 'Bip01 L UpperArm'], ['Bip01 L Hand', 'Bip01 L Forearm'],
+  ['Bip01 R Clavicle', 'Bip01 Spine2'], ['Bip01 R UpperArm', 'Bip01 R Clavicle'],
+  ['Bip01 R Forearm', 'Bip01 R UpperArm'], ['Bip01 R Hand', 'Bip01 R Forearm'],
+  ['Bip01 L Thigh', 'Bip01 Pelvis'], ['Bip01 L Calf', 'Bip01 L Thigh'],
+  ['Bip01 L Foot', 'Bip01 L Calf'], ['Bip01 L Toe0', 'Bip01 L Foot'],
+  ['Bip01 R Thigh', 'Bip01 Pelvis'], ['Bip01 R Calf', 'Bip01 R Thigh'],
+  ['Bip01 R Foot', 'Bip01 R Calf'], ['Bip01 R Toe0', 'Bip01 R Foot'],
+  ['Bip01 L Finger0', 'Bip01 L Hand'], ['Bip01 R Finger0', 'Bip01 R Hand']
+];
+const canonicalRigBoneName = name => String(name || '').replace(/_/g, ' ').replace(/\\s+/g, ' ').trim().toLowerCase();
+
+function inspectRigHierarchy(root) {
+  const bones = new Map();
+  root.traverse(node => { if (node.isBone) bones.set(canonicalRigBoneName(node.name), node); });
+  const errors = [];
+  for (const [childName, parentName] of RIG_BONE_PARENT_RULES) {
+    const child = bones.get(canonicalRigBoneName(childName));
+    const parent = bones.get(canonicalRigBoneName(parentName));
+    if (!child || !parent) {
+      errors.push('Missing hierarchy joint ' + childName + ' or ' + parentName);
+      continue;
+    }
+    if (child.parent !== parent) errors.push(childName + ' must be parented to ' + parentName);
+  }
+  return { valid: errors.length === 0, checkedRelations: RIG_BONE_PARENT_RULES.length, errors };
+}
+
 function stripRootTravel(clip) {
   const copy = clip.clone();
   for (const track of copy.tracks) {
@@ -409,6 +441,8 @@ export async function loadOptionalModels(onProgress = () => {}) {
       if (rigNodes.length < expectedJoints) throw new Error('Expected at least ' + expectedJoints + ' rig bones, found ' + rigNodes.length);
       if (!skinnedMeshCount) throw new Error('No skinned meshes found in GLB');
       const skinBinding = inspectSkinBindings(gltf.scene);
+      const rigHierarchy = inspectRigHierarchy(gltf.scene);
+      if (!rigHierarchy.valid) throw new Error('Disconnected or incorrectly parented humanoid rig: ' + rigHierarchy.errors.join('; '));
       const fittedBounds = new THREE.Box3().setFromObject(gltf.scene);
       const fittedSize = fittedBounds.getSize(new THREE.Vector3());
       const info = fileInfo.get(key);
@@ -421,6 +455,7 @@ export async function loadOptionalModels(onProgress = () => {}) {
         meshCount: gltf.scene.children.length,
         skinnedMeshCount,
         skinBinding,
+        rigHierarchy,
         materialCount: info?.materials || 0,
         fittedHeight: fittedSize.y,
         fittedMinY: fittedBounds.min.y
@@ -507,6 +542,7 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
   root.userData.modelMeshCount = source.meshCount;
   root.userData.modelMaterialCount = source.materialCount;
   root.userData.modelSkinBinding = source.skinBinding;
+  root.userData.modelRigHierarchy = source.rigHierarchy;
   root.userData.modelHeight = fittedSize.y;
   root.userData.modelMinY = fittedBounds.min.y;
   root.userData.modelBounds = { min: fittedBounds.min.toArray(), max: fittedBounds.max.toArray() };
@@ -587,6 +623,7 @@ export function getModelDebugInfo(root) {
     meshCount: root.userData.modelMeshCount,
     materialCount: root.userData.modelMaterialCount,
     skinBinding: root.userData.modelSkinBinding,
+    rigHierarchy: root.userData.modelRigHierarchy || null,
     modelHeight: root.userData.modelHeight,
     modelMinY: root.userData.modelMinY,
     modelBounds: root.userData.modelBounds,
