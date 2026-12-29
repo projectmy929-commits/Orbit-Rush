@@ -165,7 +165,7 @@ func _inspect_mesh_instance(instance: MeshInstance3D) -> void:
 		return
 	if instance.skin != null:
 		skinned_mesh_count += 1
-	var shape_count := instance.mesh.get_blend_shape_count()
+	var shape_count: int = instance.mesh.get_blend_shape_count()
 	if shape_count <= 0:
 		return
 	blend_shape_count += shape_count
