@@ -9,7 +9,7 @@ const preset = fs.readFileSync(new URL('../godot/export_presets.cfg', import.met
 
 assert.equal((manifest.match(/android.intent.action.MAIN/g) || []).length, 1, 'Unified app must expose exactly one launcher activity');
 assert.match(gradle, /applicationId\s+'com\.orbitrush\.unified'/, 'Unified package ID must be explicit');
-assert.match(gradle, /org\.godotengine:godot:4\.8\.stable/, 'Godot Android library dependency must be pinned to project engine version');
+assert.match(gradle, /org\\.godotengine:godot:4\\.8\\.0\\.stable/, 'Godot Android library dependency must be pinned to project engine version');
 assert.match(activity, /GodotFragment/, 'Native game must use embedded GodotFragment');
 assert.match(activity, /WebViewAssetLoader/, 'Web game must be served from bundled Android assets');
 assert.match(activity, /appassets\.androidplatform\.net/, 'Web game must use local appassets origin');
