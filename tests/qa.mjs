@@ -17,7 +17,8 @@ const required = [
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
   'MESHOPT-LICENSE.txt','models/manifest.json','models/README.md','models/animations/rocketbox-anims-male.glb','models/animations/rocketbox-anims-female.glb','models/LICENSE-ROCKETBOX.md','models/LICENSE-ROCKETBOX-THREEJS.md','models/CREDITS-ROCKETBOX.md','meshopt_decoder.module.js','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
-  'tests/input.mjs','tests/pool.mjs','tests/save.mjs','tests/models.mjs','tests/retry.mjs','tests/updates.mjs'
+  'tests/input.mjs','tests/pool.mjs','tests/save.mjs','tests/models.mjs','tests/retry.mjs','tests/updates.mjs',
+  'godot/scripts/character_rig_manager.gd','godot/tools/prepare_character_assets.mjs'
 ];
 for (const path of required) exists(path);
 
@@ -31,6 +32,10 @@ const outfits = read('character-outfits.js');
 const retry = read('retry-logic.js');
 const audio = read('audio-system.js');
 const loader = read('asset-loader.js');
+const rigManager = read('godot/scripts/character_rig_manager.gd');
+const godotQaWorkflow = read('.github/workflows/godot-native-qa.yml');
+assert.ok(rigManager.includes('BONE_PARENT_RULES') && rigManager.includes('_validate_bone_hierarchy') && rigManager.includes('hierarchyValid'), 'Godot must validate connected humanoid bone parent relationships');
+assert.ok(godotQaWorkflow.includes('node godot/tools/prepare_character_assets.mjs'), 'Godot QA must preprocess compressed GLBs into supported runtime assets');
 assert.ok(loader.includes('RIG_BONE_PARENT_RULES') && loader.includes('inspectRigHierarchy') && loader.includes('child.parent !== parent'), 'Three.js must validate connected humanoid bone parent relationships');
 const player = read('player.js');
 const map = read('map.js');
