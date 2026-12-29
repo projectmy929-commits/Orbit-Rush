@@ -296,8 +296,11 @@ func _retarget_animation_tracks(animation: Animation) -> void:
 	for track_index in range(animation.get_track_count()):
 		var source_path: NodePath = animation.track_get_path(track_index)
 		var bone_name := ""
-		if source_path.get_subname_count() > 0:
-			bone_name = source_path.get_subname(0)
+		# Rocketbox clips target a nested GLTF node path (Bip01/.../BoneName)
+		# with the animated property stored separately as a subname. The final
+		# node name, not the property subname, is the Skeleton3D bone identifier.
+		if source_path.get_name_count() > 0:
+			bone_name = source_path.get_name(source_path.get_name_count() - 1)
 		if bone_name.is_empty() or skeleton.find_bone(bone_name) < 0:
 			animation.track_set_enabled(track_index, false)
 			continue
