@@ -199,6 +199,7 @@ func _run_smoke() -> void:
 	game.call("_on_character_requested", "neon")
 	assert(game.get("selected_character") == "neon" and player.get("selected_skin") == "neon", "Unlocked skin must be selectable and applied")
 	assert("all_chapters" in game.get("achievements"), "Completing all five chapters must unlock the story achievement")
+	assert("chapter_relics" in game.get("achievements") and "secret_finder" not in game.get("achievements"), "Chapter relic progress must award the real relic milestone, not an unimplemented secret-finder badge")
 	await _collide_with_traffic(spawner, player)
 	assert(not bool(game.get("running")), "Traffic collision must end the post-progression Endless test run")
 	game.call("store_progress")
