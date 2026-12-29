@@ -2,17 +2,17 @@ extends Node
 class_name RunnerCharacterRig
 
 const MODEL_PATHS := {
-	"arjun": "res://models/arjun.glb",
-	"meera": "res://models/meera.glb",
-	"kabir": "res://models/kabir.glb",
-	"goon-1": "res://models/goon-1.glb",
-	"goon-2": "res://models/goon-2.glb",
-	"goon-3": "res://models/goon-3.glb",
-	"bike-rider": "res://models/bike-rider.glb",
-	"boss-bhura": "res://models/boss-bhura.glb"
+	"arjun": "res://models/runtime/arjun.glb",
+	"meera": "res://models/runtime/meera.glb",
+	"kabir": "res://models/runtime/kabir.glb",
+	"goon-1": "res://models/runtime/goon-1.glb",
+	"goon-2": "res://models/runtime/goon-2.glb",
+	"goon-3": "res://models/runtime/goon-3.glb",
+	"bike-rider": "res://models/runtime/bike-rider.glb",
+	"boss-bhura": "res://models/runtime/boss-bhura.glb"
 }
-const MALE_ANIMATIONS := "res://models/animations/rocketbox-anims-male.glb"
-const FEMALE_ANIMATIONS := "res://models/animations/rocketbox-anims-female.glb"
+const MALE_ANIMATIONS := "res://models/runtime/animations/rocketbox-anims-male.glb"
+const FEMALE_ANIMATIONS := "res://models/runtime/animations/rocketbox-anims-female.glb"
 const REQUIRED_BONES := [
 	"Bip01 Pelvis", "Bip01 Spine", "Bip01 Spine1", "Bip01 Spine2",
 	"Bip01 Neck", "Bip01 Head", "Bip01 MJaw",
