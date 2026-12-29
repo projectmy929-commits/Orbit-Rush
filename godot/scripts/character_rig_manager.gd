@@ -41,6 +41,7 @@ const FACE_TARGETS := [
 	"AK_11_EyeLookDownLeft", "AK_12_EyeLookDownRight",
 	"AK_25_JawOpen", "AK_44_MouthSmileLeft", "AK_45_MouthSmileRight"
 ]
+const FACE_BONES := ["Bip01 MJaw", "Bip01 LEye", "Bip01 REye"]
 const STATE_NAMES := [
 	"idle", "walk", "run", "sprint", "jump", "fall", "land", "slide",
 	"turn_left", "turn_right", "stumble", "recovery", "victory", "defeat"
@@ -593,6 +594,8 @@ func get_diagnostics() -> Dictionary:
 		"blendShapeCount": blend_shape_count,
 		"blendShapeMeshes": blend_shape_meshes.duplicate(true),
 		"faceMeshCount": face_meshes.size(),
+		"faceBoneCount": FACE_BONES.filter(func(name: String) -> bool: return bone_names.has(name)).size(),
+		"facialMorphsAvailable": blend_shape_count > 0 and not face_meshes.is_empty(),
 		"facialTargets": FACE_TARGETS.duplicate(),
 		"clothPanelCount": cloth_pivots.size(),
 		"activeClothSegments": 2 if quality == "low" else cloth_pivots.size(),
