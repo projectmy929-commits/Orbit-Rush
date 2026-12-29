@@ -12,6 +12,8 @@ var tone_duration := 0.12
 var running := false
 var muted := false
 var master_gain := 0.32
+var dialogue_voice_id := ""
+var dialogue_voice_language := ""
 
 const DIALOGUES := {
 	"start": ["चलो खिलाड़ी, आज नया रिकॉर्ड बनाते हैं!", "लखनऊ तैयार है? दौड़ शुरू करते हैं!", "कमर कस लो, सफर अब शुरू हुआ!"],
@@ -33,7 +35,7 @@ var dialogue_last_any_time := 0
 var dialogue_enabled := true
 
 func speak_dialogue(event: String) -> void:
-	if not dialogue_enabled or muted or not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+	if not dialogue_enabled or muted or not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH) or dialogue_voice_id.is_empty():
 		return
 	var lines: Array = DIALOGUES.get(event, [])
 	if lines.is_empty():
@@ -51,7 +53,9 @@ func speak_dialogue(event: String) -> void:
 	dialogue_last[event] = index
 	dialogue_last_time[event] = now
 	dialogue_last_any_time = now
-	DisplayServer.tts_speak(str(lines[index]), "", master_gain, 0.76, 0.92, 41, true)
+	# Godot expects TTS volume in integer percent (0–100), unlike the 0–1
+	# master-gain slider used by the generated AudioStream.
+	DisplayServer.tts_speak(str(lines[index]), dialogue_voice_id, roundi(master_gain * 100.0), 0.76, 0.92, 41, true)
 
 func set_dialogue_enabled(value: bool) -> void:
 	dialogue_enabled = value
@@ -60,6 +64,13 @@ func set_dialogue_enabled(value: bool) -> void:
 
 
 func _ready() -> void:
+	# Only speak Hindi dialogue when the device actually provides a Hindi voice.
+	# Never silently route Hindi text through an unrelated default-language voice.
+	if DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		var hindi_voices := DisplayServer.tts_get_voices_for_language("hi")
+		if not hindi_voices.is_empty():
+			dialogue_voice_id = hindi_voices[0]
+			dialogue_voice_language = "hi"
 	var generator := AudioStreamGenerator.new()
 	generator.mix_rate = int(sample_rate)
 	generator.buffer_length = 0.35
@@ -118,6 +129,10 @@ func get_audio_diagnostics() -> Dictionary:
 		"volume": master_gain,
 		"dialogueEnabled": dialogue_enabled,
 		"ttsAvailable": DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH),
+		"ttsEnabledInProject": bool(ProjectSettings.get_setting("audio/general/text_to_speech", false)),
+		"hindiVoiceAvailable": not dialogue_voice_id.is_empty(),
+		"voiceLanguage": dialogue_voice_language,
+		"ttsVolumePercent": roundi(master_gain * 100.0),
 		"dialogueEvents": DIALOGUES.keys(),
 		"dialogueCooldowns": DIALOGUE_COOLDOWNS_MS.duplicate(true),
 		"toneFrequency": tone_frequency,
