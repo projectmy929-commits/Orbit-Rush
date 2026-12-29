@@ -205,7 +205,10 @@ func _update_achievements(chapter: int) -> void:
 	_unlock_achievement("chapter_three", story_completed_chapter >= 2)
 	_unlock_achievement("all_chapters", story_completed_chapter >= 4)
 	_unlock_achievement("relic_collector", total_collectibles >= 5)
-	_unlock_achievement("secret_finder", pending_secret_reward)
+	# Migrate the former auto-awarded secret-cache badge to the real claimable
+	# chapter-relic milestone; there is no hidden-cache pickup in this edition.
+	achievements.erase("secret_finder")
+	_unlock_achievement("chapter_relics", total_collectibles >= 2)
 
 func _unlock_achievement(achievement_id: String, condition: bool) -> void:
 	if condition and achievement_id not in achievements:
