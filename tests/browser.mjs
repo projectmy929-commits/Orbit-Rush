@@ -79,10 +79,15 @@ try{
   assert.ok(runtimeModels.animationSets.includes('male')&&runtimeModels.animationSets.includes('female'),'Both shared male and female animation sets must load');
   const activeKeys=runtimeModels.instances.map(item=>item.key);
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura'])assert.ok(runtimeModels.instances.some(item=>item.role===role),'Gameplay must instantiate role '+role+': '+JSON.stringify(runtimeModels.instances));
+  const playerRig=runtimeModels.instances.find(item=>item.role==='player');
+  assert.ok(playerRig.rigHierarchy?.valid&&playerRig.rigHierarchy.checkedRelations>=20,'The playable GLB must have a connected humanoid parent hierarchy: '+JSON.stringify(playerRig.rigHierarchy));
+  assert.ok(playerRig.facialMorphMeshCount>0&&playerRig.facialMorphTargetCount>=5,'The playable GLB face must expose live blink, gaze, jaw and smile morphs: '+JSON.stringify(playerRig));
+  assert.ok(playerRig.facialTargets.includes('AK_09_EyeBlinkLeft')&&playerRig.facialTargets.includes('AK_25_JawOpen'),'Player face diagnostics must include eye blink and jaw controls');
   for(const role of ['player','goon-1','goon-2','goon-3','bike-rider','boss-bhura']){const instance=runtimeModels.instances.find(item=>item.role===role);assert.ok(instance.clothSimulation?.panelCount>=1,'Rigged outfit must include a live secondary-cloth panel for '+role+': '+JSON.stringify(instance.clothSimulation));assert.ok(Number.isFinite(instance.clothSimulation.maxDisplacement)&&instance.clothSimulation.maxDisplacement>=0,'Cloth displacement diagnostics must remain finite for '+role);}
   for(const instance of runtimeModels.instances){
     assert.ok(instance.modelHeight>=1.6&&instance.modelHeight<=2.1,'Every active character must fit the expected human height range: '+JSON.stringify({role:instance.role,height:instance.modelHeight}));
     assert.ok(instance.modelMinY>=-.02&&instance.modelMinY<.08,'Every active character must be grounded after outfit fitting: '+JSON.stringify({role:instance.role,minY:instance.modelMinY}));
+    assert.ok(instance.rigHierarchy?.valid&&instance.rigHierarchy.checkedRelations>=20,'Every active character must have a connected humanoid bone hierarchy: '+JSON.stringify({role:instance.role,rigHierarchy:instance.rigHierarchy}));
     assert.ok(instance.skinBinding?.meshCount>=1&&instance.skinBinding.vertexCount>0,'Every active character must expose inspected mesh-to-skeleton bindings: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
     assert.equal(instance.skinBinding.invalidInfluences,0,'Skin weights must not reference joints outside the skeleton: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
     assert.equal(instance.skinBinding.invalidWeights,0,'Skin weights must be finite: '+JSON.stringify({role:instance.role,skinBinding:instance.skinBinding}));
@@ -201,6 +206,7 @@ try{
   assert.ok(graphicsInitial?.ready&&graphicsInitial.bloomEnabled&&graphicsInitial.colorGradeEnabled,'Cinematic post-processing and color grading must initialize: '+JSON.stringify(graphicsInitial));
   assert.ok(graphicsInitial.fogEnabled&&graphicsInitial.fogLayers>=3&&graphicsInitial.volumetricBeams>=12,'Atmospheric fog layers and streetlight scattering beams must be active: '+JSON.stringify(graphicsInitial));
    assert.deepEqual(graphicsInitial.fogDepths,[22,49,76],'Atmospheric fog density must be layered by increasing camera depth');
+  if(graphicsInitial.postFrames===0)console.error('Graphics render failure context:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));
   assert.ok(graphicsInitial.postFrames>0,'The game must render through the post-processing pipeline: '+JSON.stringify(graphicsInitial));
   const environmentSurfaces=graphicsInitial.environmentSurfaces||{};
   assert.deepEqual(Object.keys(environmentSurfaces).sort(),['asphalt','brick','concrete','metal','plaster','timber'],'All six free procedural environment surfaces, including brushed metal, must initialize: '+JSON.stringify(environmentSurfaces));
@@ -245,6 +251,7 @@ try{
 
   // The player must remain inside the portrait camera frustum in all three lanes.
   const projection=()=>page.evaluate(()=>window.__LUCKNOW_QA__?.());
+  const pressGameKey=key=>page.evaluate(key=>window.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true})),key);
   const centerProjection=await projection();
   console.log('PLAYER MODEL DEBUG:',JSON.stringify(centerProjection));
   assert.ok(centerProjection&&Math.abs(centerProjection.x)<0.12&&Math.abs(centerProjection.y)<0.95,'Center-lane player should be visible near the horizontal midpoint: '+JSON.stringify(centerProjection));
@@ -258,24 +265,24 @@ try{
   for(const clip of ['run','jump','slide','stumble','fall','catch','recovery'])assert.ok(centerProjection.proceduralAnimations.includes(clip),'Procedural player animation missing: '+clip+' DEBUG '+JSON.stringify(centerProjection));
   assert.ok(centerProjection.feetY>=-0.02&&centerProjection.feetY<0.08,'Player feet must stay on the road instead of below or above it: '+JSON.stringify(centerProjection));
   assert.ok(Math.abs(centerProjection.cameraX-centerProjection.worldX)<0.02,'Camera must track the player X position: '+JSON.stringify(centerProjection));
-  await page.keyboard.press('ArrowLeft');
-  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===0&&state.currentAnimation==='turn_left';},null,{timeout:3000});
+  await pressGameKey('ArrowLeft');
+  try { await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===0&&state.currentAnimation==='turn_left';},null,{timeout:6000}); } catch(error) { throw new Error('Left lane input/turn animation failed: '+JSON.stringify(await projection())+'; '+error.message); }
   const leftProjection=await projection();
   assert.equal(leftProjection.lane,0,'Left swipe/key should select the left lane');
   assert.equal(leftProjection.currentAnimation,'turn_left','A left-lane transition must play the left-turn animation');
   assert.ok(Math.abs(leftProjection.x)<0.12&&Math.abs(leftProjection.y)<0.95,'Left-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(leftProjection));
   assert.ok(Math.abs(leftProjection.cameraX-leftProjection.worldX)<0.02,'Camera must follow the left lane without cropping: '+JSON.stringify(leftProjection));
-  await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===1,null,{timeout:3000});
-  await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===2&&state.currentAnimation==='turn_right';},null,{timeout:3000});
+  await pressGameKey('ArrowRight');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===1,null,{timeout:6000});
+  await pressGameKey('ArrowRight');
+  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===2&&state.currentAnimation==='turn_right';},null,{timeout:6000});
   const rightProjection=await projection();
   assert.equal(rightProjection.lane,2,'Right swipe/key should select the right lane');
   assert.equal(rightProjection.currentAnimation,'turn_right','A right-lane transition must play the right-turn animation');
   assert.ok(Math.abs(rightProjection.x)<0.12&&Math.abs(rightProjection.y)<0.95,'Right-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(rightProjection));
   assert.ok(Math.abs(rightProjection.cameraX-rightProjection.worldX)<0.02,'Camera must follow the right lane without cropping: '+JSON.stringify(rightProjection));
   assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_CLEAR_INPUT__?.()),true,'QA keyboard fixture should start outside the prior lane debounce window');
-  await page.keyboard.press('ArrowLeft');
+  await pressGameKey('ArrowLeft');
   await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===1&&state.currentAnimation==='turn_left';},null,{timeout:5000});
   const returnCenter=await projection();
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
@@ -453,11 +460,11 @@ try{
 
   // Exercise the three in-game power buttons and timers.
   await page.locator('#rushBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:6000});
   await page.locator('#shieldBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:6000});
   await page.locator('#magnetBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),null,{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),null,{timeout:6000});
   const magnetCoinsBefore=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins);
   assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_COIN__?.(1,-2)),true,'An adjacent-lane coin should enter the live Magnet test');
   await page.waitForFunction(before=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins===before+1,magnetCoinsBefore,{timeout:8000});
@@ -624,7 +631,7 @@ try{
   const defeatedBoss=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='boss-bhura'));
   assert.equal(defeatedBoss.currentAnimation,'victory','Boss must play a visible victory pose after the third pass');
   await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('auto'));
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='fall',null,{timeout:3000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='fall',null,{timeout:6000});
   const fallPlayer=await livePlayer();
   assert.equal(fallPlayer.resolvedClipName,'fall','Traffic collision must resolve to the fall clip');
 

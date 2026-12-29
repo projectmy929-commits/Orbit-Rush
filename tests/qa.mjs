@@ -17,7 +17,8 @@ const required = [
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
   'MESHOPT-LICENSE.txt','models/manifest.json','models/README.md','models/animations/rocketbox-anims-male.glb','models/animations/rocketbox-anims-female.glb','models/LICENSE-ROCKETBOX.md','models/LICENSE-ROCKETBOX-THREEJS.md','models/CREDITS-ROCKETBOX.md','meshopt_decoder.module.js','README.md','ASSET-CREDITS.md','OFFLINE-TEST.md',
-  'tests/input.mjs','tests/pool.mjs','tests/save.mjs','tests/models.mjs','tests/retry.mjs','tests/updates.mjs'
+  'tests/input.mjs','tests/pool.mjs','tests/save.mjs','tests/models.mjs','tests/retry.mjs','tests/updates.mjs',
+  'godot/scripts/character_rig_manager.gd','godot/tools/prepare_character_assets.mjs'
 ];
 for (const path of required) exists(path);
 
@@ -31,6 +32,11 @@ const outfits = read('character-outfits.js');
 const retry = read('retry-logic.js');
 const audio = read('audio-system.js');
 const loader = read('asset-loader.js');
+const rigManager = read('godot/scripts/character_rig_manager.gd');
+const godotQaWorkflow = read('.github/workflows/godot-native-qa.yml');
+assert.ok(rigManager.includes('BONE_PARENT_RULES') && rigManager.includes('_validate_bone_hierarchy') && rigManager.includes('hierarchyValid'), 'Godot must validate connected humanoid bone parent relationships');
+assert.ok(godotQaWorkflow.includes('node godot/tools/prepare_character_assets.mjs'), 'Godot QA must preprocess compressed GLBs into supported runtime assets');
+assert.ok(loader.includes('RIG_BONE_PARENT_RULES') && loader.includes('inspectRigHierarchy') && loader.includes('let ancestor = child.parent') && loader.includes('ancestor === parent'), 'Three.js must validate connected humanoid bone parent relationships');
 const player = read('player.js');
 const map = read('map.js');
 const enemy = read('enemy.js');
@@ -139,7 +145,7 @@ assert.ok(proceduralGeometry.includes('createFacadeDetailGeometry') && procedura
 assert.ok(game.includes('createFacadeDetailGeometry(THREE,variant)') && game.includes('procedural-lucknow-facade-details') && game.includes('...facadeDetailGeometries'), 'Generated Lucknow facade details must be integrated into the existing batched city segments');
 assert.ok(outfits.includes('createSecondaryClothPanel') && outfits.includes('updateCharacterOutfitPhysics') && outfits.includes('solveClothPair') && outfits.includes('Verlet cloth'), 'Rigged GLB outfits must include pinned, constrained, delta-time secondary cloth');
 assert.ok(loader.includes('updateCharacterOutfitPhysics') && loader.includes('clothPreviousWorldPosition') && loader.includes('updateModelAnimations(dt, quality'), 'Cloth must update after the existing GLB animation mixer with motion and quality inputs');
-assert.ok(game.includes('updateModelAnimations(dt,graphicsQuality)'), 'Web cloth solver must receive the selected Low/Medium/High graphics tier');
+assert.ok(game.includes('updateModelAnimations(dt,graphicsQuality,animationSpeedFactor)') && game.includes('animationSpeedFactor=speed/12'), 'Web cloth solver must receive the selected Low/Medium/High graphics tier');
 assert.ok(sw.includes('lucknow-run-r31-cloth-procedural') && sw.includes("'./procedural-geometry.js'"), 'PWA must version and precache the procedural geometry module');
 assert.ok(graphics.includes('createPuddleMaterial') && graphics.includes('uReflectionMatrix') && graphics.includes('reflectionTarget'), 'Wet-road puddles must use a camera-projected planar reflection target');
 assert.ok(graphics.includes('uBloomStrength') && graphics.includes('bright(vec3 c)') && graphics.includes('uContrast') && graphics.includes('uSaturation'), 'Selective emissive bloom and cinematic color grading must be active');
@@ -247,10 +253,13 @@ assert.ok(modelManifest.rig.minJointCount >= 80);
 assert.ok(modelManifest.files.every(file => file.joints >= 80 && file.extensions.includes('EXT_meshopt_compression') && file.extensions.includes('EXT_texture_webp')));
 assert.ok(loader.includes('setMeshoptDecoder(MeshoptDecoder)') && loader.includes('MeshoptDecoder.ready'));
 assert.deepEqual([...loader.match(/export const MODEL_KEYS = \[(.*?)\];/)?.[1].matchAll(/'([^']+)'/g)||[]].map(match=>match[1]).sort(), [...modelManifest.available].sort(), 'Runtime loader must load every manifest-declared human model');
-assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?'jump':slideT>0?'slide':recoveryT>0?'recovery':laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right'):'run'"), 'Player must drive stumble/jump/slide/recovery and lane-turn AnimationMixer states');
+assert.ok(game.includes("stumbleT>0?'stumble':jumpT>0?(jumpT>.35?'jump':'fall'):slideT>0?'slide':landT>0?'land':recoveryT>0?'recovery':laneTurnT>0?(laneTurnDirection<0?'turn_left':'turn_right'):'run'"), 'Player must drive stumble, rising/falling jump phases, slide, landing, recovery and lane-turn AnimationMixer states');
+assert.ok(loader.includes('collectFaceMorphs(model)') && loader.includes('updateCharacterFace(root, dt, quality)') && loader.includes('AK_09_EyeBlinkLeft') && loader.includes('AK_25_JawOpen'), 'Three.js must drive facial blink, gaze and jaw morphs on the imported skinned face');
+assert.ok(loader.includes("const land = once('land'") && loader.includes("'jump','land','slide'"), 'Three.js must include a bone-driven landing transition');
 assert.ok(loader.includes('manifest.animations?.[gender]?.file') && loader.includes('makeProceduralClips') && loader.includes('stripRootTravel'), 'Manifest-driven shared Rocketbox clips and procedural recovery states must be wired');
 assert.ok(loader.includes('canonicalBoneName') && loader.includes('Bip01[ _]Pelvis\\.position'), 'Rocketbox bone names must survive GLTFLoader sanitization and root-motion stripping');
 assert.ok(loader.includes('getModelDebugInfo') && game.includes('__LUCKNOW_QA_ANIMATE__') && game.includes('__LUCKNOW_QA_MODELS__') && game.includes('__LUCKNOW_QA_CREATE_MODEL__'));
+assert.ok(loader.includes('updateModelAnimations(dt, quality = \'medium\', speedFactor = 1)') && loader.includes('setEffectiveTimeScale(baseSpeed * safeSpeed)') && game.includes('updateModelAnimations(dt,graphicsQuality,animationSpeedFactor)'), 'Three.js animation playback rate must track gameplay run speed');
 assert.ok(game.includes("const crowdAnimations=['idle','idle_breathe','idle_look_around','walk','phone_text','talk','wave']") && game.includes('setModelAnimation(instance,ambientAnimation)') && game.includes("o.userData.ambientAnimation||'idle'"), 'Roadside crowd must use varied native ambient clips instead of synchronized run cycles');
 assert.ok(!game.includes("setModelAnimation(instance,'run')") && !game.includes("o.userData.phase%4)*.04,'run'"), 'Crowd ambient animation must not be overwritten by the retired run-only controller');
 assert.ok(game.includes('lastTurnLane:index') && game.includes('e.turnTimer=.72') && game.includes("e.turnDirection<0?'turn_left':'turn_right'"), 'Goons must blend into turn clips when pursuit lanes change');

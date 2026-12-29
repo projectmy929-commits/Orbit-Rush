@@ -20,6 +20,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up Node.js for GLB compatibility preprocessing
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Install glTF Transform preprocessing dependencies
+        run: npm install --no-save --no-package-lock @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 meshoptimizer@0.22.0
+      - name: Decode GLB assets for Godot 4.4 compatibility
+        run: node godot/tools/prepare_character_assets.mjs
 
       - name: Set up Java 17
         uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4
@@ -103,7 +111,7 @@ jobs:
       - name: Export ARM64 portrait debug APK
         run: |
           mkdir -p godot/build
-          godot --headless --path godot --export-debug "Android" build/OrbitRush-debug.apk
+          godot --headless --verbose --path godot --export-debug "Android" build/OrbitRush-debug.apk
           test -s godot/build/OrbitRush-debug.apk
 
       - name: Verify APK signature and package metadata

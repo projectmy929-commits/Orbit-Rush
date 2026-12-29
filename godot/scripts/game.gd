@@ -92,6 +92,7 @@ func _process(delta: float) -> void:
 		return
 	elapsed += delta
 	run_speed = minf(19.0, 10.5 + elapsed * 0.12)
+	player.set_run_speed(run_speed)
 	distance += run_speed * delta
 	world.advance(delta, run_speed, distance)
 	spawner.advance(delta, run_speed)

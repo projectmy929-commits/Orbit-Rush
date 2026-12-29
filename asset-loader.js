@@ -128,6 +128,44 @@ function inspectSkinBindings(root) {
   return report;
 }
 
+const RIG_BONE_PARENT_RULES = [
+  ['Bip01 Spine', 'Bip01 Pelvis'], ['Bip01 Spine1', 'Bip01 Spine'],
+  ['Bip01 Spine2', 'Bip01 Spine1'], ['Bip01 Neck', 'Bip01 Spine2'],
+  ['Bip01 Head', 'Bip01 Neck'], ['Bip01 MJaw', 'Bip01 Head'],
+  ['Bip01 L Clavicle', 'Bip01 Neck'], ['Bip01 L UpperArm', 'Bip01 L Clavicle'],
+  ['Bip01 L Forearm', 'Bip01 L UpperArm'], ['Bip01 L Hand', 'Bip01 L Forearm'],
+  ['Bip01 R Clavicle', 'Bip01 Neck'], ['Bip01 R UpperArm', 'Bip01 R Clavicle'],
+  ['Bip01 R Forearm', 'Bip01 R UpperArm'], ['Bip01 R Hand', 'Bip01 R Forearm'],
+  ['Bip01 L Thigh', 'Bip01 Spine'], ['Bip01 L Calf', 'Bip01 L Thigh'],
+  ['Bip01 L Foot', 'Bip01 L Calf'], ['Bip01 L Toe0', 'Bip01 L Foot'],
+  ['Bip01 R Thigh', 'Bip01 Spine'], ['Bip01 R Calf', 'Bip01 R Thigh'],
+  ['Bip01 R Foot', 'Bip01 R Calf'], ['Bip01 R Toe0', 'Bip01 R Foot'],
+  ['Bip01 L Finger0', 'Bip01 L Hand'], ['Bip01 R Finger0', 'Bip01 R Hand']
+];
+const canonicalRigBoneName = name => String(name || '').replace(/_/g, ' ').replace(/\\s+/g, ' ').trim().toLowerCase();
+
+function inspectRigHierarchy(root) {
+  const bones = new Map();
+  root.traverse(node => { if (node.isBone) bones.set(canonicalRigBoneName(node.name), node); });
+  const errors = [];
+  for (const [childName, parentName] of RIG_BONE_PARENT_RULES) {
+    const child = bones.get(canonicalRigBoneName(childName));
+    const parent = bones.get(canonicalRigBoneName(parentName));
+    if (!child || !parent) {
+      errors.push('Missing hierarchy joint ' + childName + ' or ' + parentName);
+      continue;
+    }
+    let ancestor = child.parent;
+    let connected = false;
+    while (ancestor) {
+      if (ancestor === parent) { connected = true; break; }
+      ancestor = ancestor.parent;
+    }
+    if (!connected) errors.push(childName + ' must remain below ' + parentName + ' in the humanoid hierarchy');
+  }
+  return { valid: errors.length === 0, checkedRelations: RIG_BONE_PARENT_RULES.length, errors };
+}
+
 function stripRootTravel(clip) {
   const copy = clip.clone();
   for (const track of copy.tracks) {
@@ -143,6 +181,54 @@ function stripRootTravel(clip) {
     track.values = values;
   }
   return copy;
+}
+
+
+function collectFaceMorphs(model) {
+  const result = [];
+  const targetNames = [
+    'AK_09_EyeBlinkLeft', 'AK_10_EyeBlinkRight',
+    'AK_15_EyeLookOutLeft', 'AK_16_EyeLookOutRight',
+    'AK_25_JawOpen', 'AK_44_MouthSmileLeft', 'AK_45_MouthSmileRight'
+  ];
+  model.traverse(node => {
+    if (!node.isSkinnedMesh || !node.morphTargetDictionary || !node.morphTargetInfluences) return;
+    const indices = Object.fromEntries(targetNames
+      .filter(name => Number.isInteger(node.morphTargetDictionary[name]))
+      .map(name => [name, node.morphTargetDictionary[name]]));
+    if (Object.keys(indices).length) result.push({ mesh: node, indices });
+  });
+  return result;
+}
+
+function updateCharacterFace(root, delta, quality) {
+  const faces = root.userData.faceMorphs || [];
+  if (!faces.length || !Number.isFinite(delta) || delta <= 0 || quality === 'low') return;
+  const interval = quality === 'high' ? 1 / 60 : 0.05;
+  root.userData.faceUpdateAccumulator = (root.userData.faceUpdateAccumulator || 0) + delta;
+  if (root.userData.faceUpdateAccumulator < interval) return;
+  root.userData.faceUpdateAccumulator %= interval;
+  const time = (root.userData.modelMixer?.time || 0) + (root.userData.facePhase || 0);
+  const blinkPhase = time % 3.35;
+  const blink = blinkPhase < 0.14 ? Math.sin(Math.PI * blinkPhase / 0.14) : 0;
+  const state = root.userData.modelCurrentAction || 'run';
+  const jaw = ['stumble', 'fall', 'catch', 'defeat'].includes(state) ? 0.10 : state === 'victory' ? 0.035 : 0;
+  const smile = state === 'victory' ? 0.22 : 0;
+  const look = Math.sin(time * 0.7) * 0.035;
+  for (const entry of faces) {
+    const influences = entry.mesh.morphTargetInfluences;
+    const set = (name, value) => {
+      const index = entry.indices[name];
+      if (Number.isInteger(index) && index < influences.length) influences[index] = value;
+    };
+    set('AK_09_EyeBlinkLeft', blink);
+    set('AK_10_EyeBlinkRight', blink);
+    set('AK_15_EyeLookOutLeft', Math.max(0, look));
+    set('AK_16_EyeLookOutRight', Math.max(0, -look));
+    set('AK_25_JawOpen', jaw);
+    set('AK_44_MouthSmileLeft', smile);
+    set('AK_45_MouthSmileRight', smile);
+  }
 }
 
 function makeProceduralClips(model) {
@@ -225,6 +311,18 @@ function makeProceduralClips(model) {
     'Bip01 L UpperArm': [zero, [-0.12,0,-0.12], [-0.22,0,-0.18], zero],
     'Bip01 R UpperArm': [zero, [-0.12,0,0.12], [-0.22,0,0.18], zero]
   });
+
+  const land = once('land', {
+    'Bip01 Spine': [zero, [0.12,0,0], [0.24,0,0], zero],
+    'Bip01 Spine1': [zero, [0.08,0,0], [0.16,0,0], zero],
+    'Bip01 L Thigh': [zero, [0.16,0,0], [0.3,0,0], zero],
+    'Bip01 R Thigh': [zero, [0.16,0,0], [0.3,0,0], zero],
+    'Bip01 L Calf': [zero, [-0.28,0,0], [-0.5,0,0], zero],
+    'Bip01 R Calf': [zero, [-0.28,0,0], [-0.5,0,0], zero],
+    'Bip01 L UpperArm': [zero, [-0.12,0,-0.12], [-0.2,0,-0.18], zero],
+    'Bip01 R UpperArm': [zero, [-0.12,0,0.12], [-0.2,0,0.18], zero]
+  }, {}, 0.58);
+
   const stumble = once('stumble', {
     'Bip01 Spine': [zero, [0.16,0,0.16], [0.34,0,0.28], [0.06,0,0.04]],
     'Bip01 Spine1': [zero, [0.12,0,0.12], [0.28,0,0.2], zero],
@@ -302,7 +400,7 @@ function makeProceduralClips(model) {
     'Bip01 R UpperArm': [zero, [0,0,-0.12], [0,0,-0.2], zero]
   });
 
-  return Object.fromEntries([run, ride, jump, slide, stumble, fall, caught, recovery, victory, throwAttack, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
+  return Object.fromEntries([run, ride, jump, land, slide, stumble, fall, caught, recovery, victory, throwAttack, turnLeft, turnRight].filter(Boolean).map(clip => [clip.name, clip]));
 }
 
 export async function loadOptionalModels(onProgress = () => {}) {
@@ -349,6 +447,8 @@ export async function loadOptionalModels(onProgress = () => {}) {
       if (rigNodes.length < expectedJoints) throw new Error('Expected at least ' + expectedJoints + ' rig bones, found ' + rigNodes.length);
       if (!skinnedMeshCount) throw new Error('No skinned meshes found in GLB');
       const skinBinding = inspectSkinBindings(gltf.scene);
+      const rigHierarchy = inspectRigHierarchy(gltf.scene);
+      if (!rigHierarchy.valid) throw new Error('Disconnected or incorrectly parented humanoid rig: ' + rigHierarchy.errors.join('; '));
       const fittedBounds = new THREE.Box3().setFromObject(gltf.scene);
       const fittedSize = fittedBounds.getSize(new THREE.Vector3());
       const info = fileInfo.get(key);
@@ -361,6 +461,7 @@ export async function loadOptionalModels(onProgress = () => {}) {
         meshCount: gltf.scene.children.length,
         skinnedMeshCount,
         skinBinding,
+        rigHierarchy,
         materialCount: info?.materials || 0,
         fittedHeight: fittedSize.y,
         fittedMinY: fittedBounds.min.y
@@ -431,6 +532,9 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
   root.userData.outfit = outfit;
   root.userData.clothPreviousWorldPosition = null;
   root.userData.modelMixer = new THREE.AnimationMixer(model);
+  root.userData.faceMorphs = collectFaceMorphs(model);
+  root.userData.facePhase = ((key.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0) * 0.173) % 3.2);
+  root.userData.faceUpdateAccumulator = 0;
   root.userData.modelClips = source.animations || [];
   root.userData.proceduralClips = makeProceduralClips(model);
   root.userData.modelActions = new Map();
@@ -444,6 +548,7 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
   root.userData.modelMeshCount = source.meshCount;
   root.userData.modelMaterialCount = source.materialCount;
   root.userData.modelSkinBinding = source.skinBinding;
+  root.userData.modelRigHierarchy = source.rigHierarchy;
   root.userData.modelHeight = fittedSize.y;
   root.userData.modelMinY = fittedBounds.min.y;
   root.userData.modelBounds = { min: fittedBounds.min.toArray(), max: fittedBounds.max.toArray() };
@@ -465,7 +570,10 @@ export function makeModelInstance(key, parent, scale = 1, options = {}) {
 function resolveClip(root, requested) {
   const clips = root.userData.modelClips || [];
   const nativeNames = {
+    idle: 'idle',
+    walk: 'stroll',
     run: 'walk',
+    sprint: 'walk',
     turn_left: 'turn_left_90',
     turn_right: 'turn_right_90',
     turn: 'turn_right_90'
@@ -487,10 +595,10 @@ export function setModelAnimation(root, name = 'run') {
   let action = root.userData.modelActions.get(actionKey);
   if (!action) {
     action = root.userData.modelMixer.clipAction(clip);
-    const once = ['jump','slide','stumble','fall','catch','recovery','victory','throw','turn','turn_left','turn_right'].includes(requested);
+    const once = ['jump','land','slide','stumble','fall','catch','recovery','victory','throw','turn','turn_left','turn_right'].includes(requested);
     action.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     action.clampWhenFinished = once;
-    action.timeScale = requested === 'run' ? 1.32 : 1;
+    action.timeScale = requested === 'sprint' ? 1.55 : requested === 'run' ? 1.32 : requested === 'walk' ? 0.9 : 1;
     root.userData.modelActions.set(actionKey, action);
   }
   if (root.userData.modelCurrentAction !== actionKey) {
@@ -521,6 +629,7 @@ export function getModelDebugInfo(root) {
     meshCount: root.userData.modelMeshCount,
     materialCount: root.userData.modelMaterialCount,
     skinBinding: root.userData.modelSkinBinding,
+    rigHierarchy: root.userData.modelRigHierarchy || null,
     modelHeight: root.userData.modelHeight,
     modelMinY: root.userData.modelMinY,
     modelBounds: root.userData.modelBounds,
@@ -535,15 +644,26 @@ export function getModelDebugInfo(root) {
     proceduralAnimations: Object.keys(root.userData.proceduralClips || {}),
     proceduralTrackCounts: Object.fromEntries(Object.entries(root.userData.proceduralClips || {}).map(([name, clip]) => [name, clip.tracks.length])),
     currentAnimation: root.userData.modelCurrentAction,
+    facialMorphMeshCount: root.userData.faceMorphs?.length || 0,
+    facialMorphTargetCount: (root.userData.faceMorphs || []).reduce((sum, entry) => sum + Object.keys(entry.indices).length, 0),
+    facialTargets: [...new Set((root.userData.faceMorphs || []).flatMap(entry => Object.keys(entry.indices)))],
     outfit: root.userData.outfitInfo || null,
     clothSimulation: { panelCount: root.userData.outfit?.clothPanels?.length || 0, maxDisplacement: Math.max(0, ...(root.userData.outfit?.clothPanels || []).map(panel => panel.maxDisplacement || 0)) },
     variantTint: root.userData.modelVariantTint || null
   };
 }
 
-export function updateModelAnimations(dt, quality = 'medium') {
+export function updateModelAnimations(dt, quality = 'medium', speedFactor = 1) {
+  const safeSpeed = THREE.MathUtils.clamp(Number.isFinite(speedFactor) ? speedFactor : 1, 0.75, 1.6);
   for (const root of active) {
     root.userData.modelMixer?.update(dt);
+    const currentAction = root.userData.modelActions.get(root.userData.modelCurrentAction);
+    if (currentAction) {
+      const state = root.userData.modelCurrentAction;
+      const baseSpeed = state === 'sprint' ? 1.55 : state === 'run' ? 1.32 : state === 'walk' ? 0.9 : 1;
+      currentAction.setEffectiveTimeScale(baseSpeed * safeSpeed);
+    }
+    updateCharacterFace(root, dt, quality);
     const outfit = root.userData.outfit;
     if (!outfit?.clothPanels?.length || !Number.isFinite(dt) || dt <= 0) continue;
     root.updateWorldMatrix(true, false);
