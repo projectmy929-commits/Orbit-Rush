@@ -162,6 +162,7 @@ func _complete_story_mission() -> void:
 	best_distance = maxi(best_distance, int(distance))
 	store_progress()
 	hud.show_story_complete(story_chapter, STORY_COIN_REWARDS[story_chapter], STORY_XP_REWARDS[story_chapter], pending_secret_reward)
+	audio_manager.speak_dialogue("victory")
 	audio_manager.game_over()
 
 func claim_story_reward(chapter: int) -> void:
@@ -267,6 +268,7 @@ func _on_player_crashed() -> void:
 		hud.show_story_failed(story_chapter, int(distance), story_coins)
 	else:
 		hud.show_game_over(int(distance), best_distance, coins, wallet_coins)
+	audio_manager.collision()
 	audio_manager.game_over()
 
 func _on_coin_collected() -> void:
