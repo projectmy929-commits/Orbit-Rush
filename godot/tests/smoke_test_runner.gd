@@ -20,6 +20,7 @@ func _run_smoke() -> void:
 	assert(bool(rig_diagnostics.get("rigged", false)), "Native runner must instantiate a validated imported GLB humanoid rig; " + str(rig_diagnostics.get("loadError", rig_diagnostics.get("errors", []))))
 	assert(int(rig_diagnostics.get("jointCount", 0)) >= 80, "Native humanoid Skeleton3D must retain 80 joints")
 	assert(int(rig_diagnostics.get("requiredBonesPresent", 0)) >= 25, "Native rig must include its full biped hierarchy, fingers and toes")
+	assert(bool(rig_diagnostics.get("hierarchyValid", false)), "Native humanoid joints must retain their connected parent hierarchy")
 	assert(int(rig_diagnostics.get("skinnedMeshCount", 0)) > 0, "Native character must contain imported skinned meshes")
 	assert(int(rig_diagnostics.get("nativeClipCount", 0)) >= 20, "Native runner must load the shared male animation pack")
 	assert(bool(rig_diagnostics.get("stateMachine", false)), "Native runner must create an AnimationTree state machine")
