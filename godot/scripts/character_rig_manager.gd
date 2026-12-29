@@ -22,6 +22,20 @@ const REQUIRED_BONES := [
 	"Bip01 R Thigh", "Bip01 R Calf", "Bip01 R Foot", "Bip01 R Toe0",
 	"Bip01 L Finger0", "Bip01 R Finger0"
 ]
+const BONE_PARENT_RULES := [
+	["Bip01 Spine", "Bip01 Pelvis"], ["Bip01 Spine1", "Bip01 Spine"],
+	["Bip01 Spine2", "Bip01 Spine1"], ["Bip01 Neck", "Bip01 Spine2"],
+	["Bip01 Head", "Bip01 Neck"], ["Bip01 MJaw", "Bip01 Head"],
+	["Bip01 L Clavicle", "Bip01 Spine2"], ["Bip01 L UpperArm", "Bip01 L Clavicle"],
+	["Bip01 L Forearm", "Bip01 L UpperArm"], ["Bip01 L Hand", "Bip01 L Forearm"],
+	["Bip01 R Clavicle", "Bip01 Spine2"], ["Bip01 R UpperArm", "Bip01 R Clavicle"],
+	["Bip01 R Forearm", "Bip01 R UpperArm"], ["Bip01 R Hand", "Bip01 R Forearm"],
+	["Bip01 L Thigh", "Bip01 Pelvis"], ["Bip01 L Calf", "Bip01 L Thigh"],
+	["Bip01 L Foot", "Bip01 L Calf"], ["Bip01 L Toe0", "Bip01 L Foot"],
+	["Bip01 R Thigh", "Bip01 Pelvis"], ["Bip01 R Calf", "Bip01 R Thigh"],
+	["Bip01 R Foot", "Bip01 R Calf"], ["Bip01 R Toe0", "Bip01 R Foot"],
+	["Bip01 L Finger0", "Bip01 L Hand"], ["Bip01 R Finger0", "Bip01 R Hand"]
+]
 const FACE_TARGETS := [
 	"AK_09_EyeBlinkLeft", "AK_10_EyeBlinkRight",
 	"AK_11_EyeLookDownLeft", "AK_12_EyeLookDownRight",
@@ -56,6 +70,7 @@ var max_cloth_angle := 0.0
 var skinned_mesh_count := 0
 var blend_shape_count := 0
 var rig_errors: Array[String] = []
+var hierarchy_errors: Array[String] = []
 
 func configure(parent: Node3D, character_id: String, quality_preset := "medium") -> bool:
 	quality = quality_preset if quality_preset in ["low", "medium", "high"] else "medium"
@@ -97,6 +112,10 @@ func select_character(parent: Node3D, character_id: String) -> bool:
 		rig_errors.append(key + " rig is missing required bones: " + ", ".join(missing_bones))
 		_clear_character()
 		return false
+	if not _validate_bone_hierarchy():
+		rig_errors.append(key + " has disconnected or incorrectly parented humanoid joints: " + "; ".join(hierarchy_errors))
+		_clear_character()
+		return false
 	if not _build_animation_tree(key):
 		rig_errors.append(key + " could not bind the shared humanoid animation library.")
 		_clear_character()
@@ -132,6 +151,18 @@ func _clear_character() -> void:
 	procedural_state_names.clear()
 	current_state = ""
 	selected_character = ""
+
+func _validate_bone_hierarchy() -> bool:
+	hierarchy_errors.clear()
+	for relation in BONE_PARENT_RULES:
+		var child_index: int = skeleton.find_bone(relation[0])
+		var parent_index: int = skeleton.find_bone(relation[1])
+		if child_index < 0 or parent_index < 0:
+			hierarchy_errors.append("Missing hierarchy joint " + relation[0] + " or " + relation[1])
+			continue
+		if skeleton.get_bone_parent(child_index) != parent_index:
+			hierarchy_errors.append(relation[0] + " must be parented to " + relation[1])
+	return hierarchy_errors.is_empty()
 
 func _find_skeleton(root: Node) -> Skeleton3D:
 	if root is Skeleton3D:
@@ -533,6 +564,8 @@ func get_diagnostics() -> Dictionary:
 		"jointCount": skeleton.get_bone_count() if is_instance_valid(skeleton) else 0,
 		"boneNames": bone_names,
 		"requiredBonesPresent": REQUIRED_BONES.filter(func(name: String) -> bool: return bone_names.has(name)).size(),
+		"hierarchyValid": hierarchy_errors.is_empty() and is_instance_valid(skeleton),
+		"hierarchyErrors": hierarchy_errors.duplicate(),
 		"skinnedMeshCount": skinned_mesh_count,
 		"nativeClipCount": native_clip_count,
 		"proceduralStates": procedural_state_names.duplicate(),
