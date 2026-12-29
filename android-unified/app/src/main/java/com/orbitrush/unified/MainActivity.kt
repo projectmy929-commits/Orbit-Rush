@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import java.io.ByteArrayInputStream
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -123,9 +124,14 @@ class MainActivity : AppCompatActivity(), GodotHost {
             created.settings.allowFileAccess = false
             created.settings.allowContentAccess = false
             created.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(created, false)
             created.webViewClient = object : android.webkit.WebViewClient() {
-                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                    loader.shouldInterceptRequest(request.url)
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                    if (request.url.host != "appassets.androidplatform.net") {
+                        return WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(ByteArray(0)))
+                    }
+                    return loader.shouldInterceptRequest(request.url)
+                }
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                     request.url.host != "appassets.androidplatform.net"
             }
