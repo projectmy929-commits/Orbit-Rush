@@ -24,7 +24,7 @@ func _run_smoke() -> void:
 	assert(int(rig_diagnostics.get("skinnedMeshCount", 0)) > 0, "Native character must contain imported skinned meshes")
 	assert(int(rig_diagnostics.get("nativeClipCount", 0)) >= 20, "Native runner must load the shared male animation pack")
 	assert(bool(rig_diagnostics.get("stateMachine", false)), "Native runner must create an AnimationTree state machine")
-	assert(int(rig_diagnostics.get("blendShapeCount", 0)) >= 60, "Native character must import its facial morph targets")
+	assert(int(rig_diagnostics.get("blendShapeCount", 0)) >= 60 and int(rig_diagnostics.get("faceMeshCount", 0)) > 0, "Native character must import facial morph targets: " + str(rig_diagnostics.get("blendShapeMeshes", [])))
 	assert(int(rig_diagnostics.get("clothPanelCount", 0)) == 3, "Dynamic cloth panels must attach to the humanoid pelvis bone")
 	var hud := game.get_node("HUD") as RunnerHUD
 	assert(hud != null, "Mode selection HUD must exist")
