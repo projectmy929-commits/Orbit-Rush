@@ -12,7 +12,7 @@ const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'ut
 const nativeProjectSettings = read('godot/project.godot');
 assert.ok(nativeProjectSettings.includes('textures/vram_compression/import_etc2_astc=true'), 'Godot Android exports must import ETC2/ASTC-compatible texture variants before headless export');
 const nativeAndroidWorkflow = read('.github/workflows/godot-android-apk.yml');
-assert.ok(nativeAndroidWorkflow.includes('apkanalyzer manifest application-id') && nativeAndroidWorkflow.includes('apkanalyzer manifest target-sdk'), 'Native APK verification must inspect the manifest with apkanalyzer, not the legacy aapt badging parser');
+assert.ok(nativeAndroidWorkflow.includes('APKANALYZER=') && nativeAndroidWorkflow.includes('manifest application-id') && nativeAndroidWorkflow.includes('manifest target-sdk'), 'Native APK verification must inspect the manifest with apkanalyzer, not the legacy aapt badging parser');
 const nativeHud = read('godot/scripts/hud.gd');
 const nativeGame = read('godot/scripts/game.gd');
 const nativeReadme = read('godot/README.md');
