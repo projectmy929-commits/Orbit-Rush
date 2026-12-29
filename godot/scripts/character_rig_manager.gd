@@ -160,10 +160,17 @@ func _validate_bone_hierarchy() -> bool:
 		if child_index < 0 or parent_index < 0:
 			hierarchy_errors.append("Missing hierarchy joint " + relation[0] + " or " + relation[1])
 			continue
-		var actual_parent_index: int = skeleton.get_bone_parent(child_index)
-		if actual_parent_index != parent_index:
+		var cursor: int = skeleton.get_bone_parent(child_index)
+		var connected_to_expected_ancestor := false
+		while cursor >= 0:
+			if cursor == parent_index:
+				connected_to_expected_ancestor = true
+				break
+			cursor = skeleton.get_bone_parent(cursor)
+		if not connected_to_expected_ancestor:
+			var actual_parent_index: int = skeleton.get_bone_parent(child_index)
 			var actual_parent_name := "<root>" if actual_parent_index < 0 else skeleton.get_bone_name(actual_parent_index)
-			hierarchy_errors.append(relation[0] + " expected parent " + relation[1] + " but found " + actual_parent_name)
+			hierarchy_errors.append(relation[0] + " expected ancestor " + relation[1] + " but found parent " + actual_parent_name)
 	return hierarchy_errors.is_empty()
 
 func _find_skeleton(root: Node) -> Skeleton3D:
