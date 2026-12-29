@@ -102,6 +102,9 @@ func _run_smoke() -> void:
 	for dialogue_event in ["start", "jump", "slide", "coin", "chapter_complete", "game_over"]:
 		assert(dialogue_event in audio_diagnostics.get("dialogueEvents", []), "Original Hindi TTS dialogue event must be defined: " + dialogue_event)
 	assert(int(audio_diagnostics.get("dialogueCooldowns", {}).get("coin", 0)) > 10000, "Coin dialogue must have its own long cooldown")
+	assert(bool(audio_diagnostics.get("ttsEnabledInProject", false)), "Native project must explicitly enable Godot TTS")
+	assert(audio_diagnostics.get("hindiVoiceAvailable", false) or audio_diagnostics.get("voiceLanguage", "") == "", "Native speech must only select an installed Hindi voice")
+	assert(int(audio_diagnostics.get("ttsVolumePercent", 0)) == 32, "Normalized audio volume must scale to the 0–100 TTS volume range")
 	audio_manager.set_volume(0.2)
 	assert(is_equal_approx(float(audio_manager.get("master_gain")), 0.2), "Audio slider must update native mix gain")
 	audio_manager.set_muted(true)
