@@ -204,6 +204,7 @@ try{
   assert.ok(graphicsInitial?.ready&&graphicsInitial.bloomEnabled&&graphicsInitial.colorGradeEnabled,'Cinematic post-processing and color grading must initialize: '+JSON.stringify(graphicsInitial));
   assert.ok(graphicsInitial.fogEnabled&&graphicsInitial.fogLayers>=3&&graphicsInitial.volumetricBeams>=12,'Atmospheric fog layers and streetlight scattering beams must be active: '+JSON.stringify(graphicsInitial));
    assert.deepEqual(graphicsInitial.fogDepths,[22,49,76],'Atmospheric fog density must be layered by increasing camera depth');
+  if(graphicsInitial.postFrames===0)console.error('Graphics render failure context:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));
   assert.ok(graphicsInitial.postFrames>0,'The game must render through the post-processing pipeline: '+JSON.stringify(graphicsInitial));
   const environmentSurfaces=graphicsInitial.environmentSurfaces||{};
   assert.deepEqual(Object.keys(environmentSurfaces).sort(),['asphalt','brick','concrete','metal','plaster','timber'],'All six free procedural environment surfaces, including brushed metal, must initialize: '+JSON.stringify(environmentSurfaces));
