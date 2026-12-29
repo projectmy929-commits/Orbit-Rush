@@ -248,13 +248,13 @@ func _run_smoke() -> void:
 	assert(is_equal_approx(float(player.get("slide_time")), 1.0), "Long-slide ability must extend slide gameplay in an active run")
 	game.call("_on_ability_requested", "coin_bonus")
 	var coins_before_bonus := int(game.get("coins"))
-	await _collect_real_coins(game, spawner, player, 1)
+	if not await _collect_real_coins(game, spawner, player, 1): return
 	assert(int(game.get("coins")) == coins_before_bonus + 2, "Coin-bonus ability must double a real Area3D coin pickup")
 	game.call("_on_character_requested", "neon")
 	assert(game.get("selected_character") == "neon" and player.get("selected_skin") == "neon", "Unlocked skin must be selectable and applied")
 	assert("all_chapters" in game.get("achievements"), "Completing all five chapters must unlock the story achievement")
 	assert("chapter_relics" in game.get("achievements") and "secret_finder" not in game.get("achievements"), "Chapter relic progress must award the real relic milestone, not an unimplemented secret-finder badge")
-	await _collide_with_traffic(spawner, player)
+	if not await _collide_with_traffic(spawner, player): return
 	assert(not bool(game.get("running")), "Traffic collision must end the post-progression Endless test run")
 	game.call("store_progress")
 	var reward_save := ConfigFile.new()
