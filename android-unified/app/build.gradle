@@ -33,7 +33,7 @@ dependencies {
     implementation 'androidx.core:core-ktx:1.15.0'
 
     // Godot 4.8 stable engine plus the Godot project AAR exported from godot/.
-    implementation 'org.godotengine:godot:4.8.stable'
+    implementation 'org.godotengine:godot:4.8.0.stable'
     implementation fileTree(dir: '../../godot/exportedAARs', include: ['*.aar', '*.jar'])
     implementation fileTree(dir: '../../godot/exportedAARs/aar_deps', include: ['*.aar', '*.jar'])
 }
