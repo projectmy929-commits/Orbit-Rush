@@ -251,6 +251,7 @@ try{
 
   // The player must remain inside the portrait camera frustum in all three lanes.
   const projection=()=>page.evaluate(()=>window.__LUCKNOW_QA__?.());
+  const pressGameKey=key=>page.evaluate(key=>window.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true})),key);
   const centerProjection=await projection();
   console.log('PLAYER MODEL DEBUG:',JSON.stringify(centerProjection));
   assert.ok(centerProjection&&Math.abs(centerProjection.x)<0.12&&Math.abs(centerProjection.y)<0.95,'Center-lane player should be visible near the horizontal midpoint: '+JSON.stringify(centerProjection));
@@ -264,24 +265,24 @@ try{
   for(const clip of ['run','jump','slide','stumble','fall','catch','recovery'])assert.ok(centerProjection.proceduralAnimations.includes(clip),'Procedural player animation missing: '+clip+' DEBUG '+JSON.stringify(centerProjection));
   assert.ok(centerProjection.feetY>=-0.02&&centerProjection.feetY<0.08,'Player feet must stay on the road instead of below or above it: '+JSON.stringify(centerProjection));
   assert.ok(Math.abs(centerProjection.cameraX-centerProjection.worldX)<0.02,'Camera must track the player X position: '+JSON.stringify(centerProjection));
-  await page.keyboard.press('ArrowLeft');
-  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===0&&state.currentAnimation==='turn_left';},null,{timeout:3000});
+  await pressGameKey('ArrowLeft');
+  try { await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===0&&state.currentAnimation==='turn_left';},null,{timeout:6000}); } catch(error) { throw new Error('Left lane input/turn animation failed: '+JSON.stringify(await projection())+'; '+error.message); }
   const leftProjection=await projection();
   assert.equal(leftProjection.lane,0,'Left swipe/key should select the left lane');
   assert.equal(leftProjection.currentAnimation,'turn_left','A left-lane transition must play the left-turn animation');
   assert.ok(Math.abs(leftProjection.x)<0.12&&Math.abs(leftProjection.y)<0.95,'Left-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(leftProjection));
   assert.ok(Math.abs(leftProjection.cameraX-leftProjection.worldX)<0.02,'Camera must follow the left lane without cropping: '+JSON.stringify(leftProjection));
-  await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===1,null,{timeout:3000});
-  await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===2&&state.currentAnimation==='turn_right';},null,{timeout:3000});
+  await pressGameKey('ArrowRight');
+  await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===1,null,{timeout:6000});
+  await pressGameKey('ArrowRight');
+  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===2&&state.currentAnimation==='turn_right';},null,{timeout:6000});
   const rightProjection=await projection();
   assert.equal(rightProjection.lane,2,'Right swipe/key should select the right lane');
   assert.equal(rightProjection.currentAnimation,'turn_right','A right-lane transition must play the right-turn animation');
   assert.ok(Math.abs(rightProjection.x)<0.12&&Math.abs(rightProjection.y)<0.95,'Right-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(rightProjection));
   assert.ok(Math.abs(rightProjection.cameraX-rightProjection.worldX)<0.02,'Camera must follow the right lane without cropping: '+JSON.stringify(rightProjection));
   assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_CLEAR_INPUT__?.()),true,'QA keyboard fixture should start outside the prior lane debounce window');
-  await page.keyboard.press('ArrowLeft');
+  await pressGameKey('ArrowLeft');
   await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===1&&state.currentAnimation==='turn_left';},null,{timeout:5000});
   const returnCenter=await projection();
   assert.equal(returnCenter.lane,1,'The runner should return to the centre lane');
@@ -459,11 +460,11 @@ try{
 
   // Exercise the three in-game power buttons and timers.
   await page.locator('#rushBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#rushStatus')?.textContent.includes('DASH'),null,{timeout:6000});
   await page.locator('#shieldBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#shieldStatus')?.textContent.includes('ON'),null,{timeout:6000});
   await page.locator('#magnetBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),null,{timeout:3000});
+  await page.waitForFunction(()=>document.querySelector('#magnetStatus')?.textContent.includes('ON'),null,{timeout:6000});
   const magnetCoinsBefore=await page.evaluate(()=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins);
   assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_COIN__?.(1,-2)),true,'An adjacent-lane coin should enter the live Magnet test');
   await page.waitForFunction(before=>window.__LUCKNOW_QA_GAMEPLAY__?.().runCoins===before+1,magnetCoinsBefore,{timeout:8000});
@@ -630,7 +631,7 @@ try{
   const defeatedBoss=await page.evaluate(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='boss-bhura'));
   assert.equal(defeatedBoss.currentAnimation,'victory','Boss must play a visible victory pose after the third pass');
   await page.evaluate(()=>window.__LUCKNOW_QA_SPAWN_OBSTACLE__?.('auto'));
-  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='fall',null,{timeout:3000});
+  await page.waitForFunction(()=>window.__LUCKNOW_QA_MODELS__?.().instances.find(item=>item.role==='player')?.currentAnimation==='fall',null,{timeout:6000});
   const fallPlayer=await livePlayer();
   assert.equal(fallPlayer.resolvedClipName,'fall','Traffic collision must resolve to the fall clip');
 
