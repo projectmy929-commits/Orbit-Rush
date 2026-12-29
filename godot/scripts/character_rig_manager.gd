@@ -69,6 +69,7 @@ var procedural_state_names: Array[String] = []
 var max_cloth_angle := 0.0
 var skinned_mesh_count := 0
 var blend_shape_count := 0
+var blend_shape_meshes: Array[Dictionary] = []
 var rig_errors: Array[String] = []
 var hierarchy_errors: Array[String] = []
 
@@ -194,6 +195,7 @@ func _find_animation_player(root: Node) -> AnimationPlayer:
 func _collect_skin_and_face_meshes(root: Node) -> void:
 	skinned_mesh_count = 0
 	blend_shape_count = 0
+	blend_shape_meshes.clear()
 	face_meshes.clear()
 	if root is MeshInstance3D:
 		_inspect_mesh_instance(root as MeshInstance3D)
@@ -209,6 +211,10 @@ func _inspect_mesh_instance(instance: MeshInstance3D) -> void:
 	if shape_count <= 0:
 		return
 	blend_shape_count += shape_count
+	var target_names: Array[String] = []
+	for shape_index in range(shape_count):
+		target_names.append(instance.mesh.get_blend_shape_name(shape_index))
+	blend_shape_meshes.append({"mesh": instance.name, "count": shape_count, "targets": target_names})
 	var indices := {}
 	for target_name in FACE_TARGETS:
 		var index := instance.find_blend_shape_by_name(target_name)
@@ -585,6 +591,8 @@ func get_diagnostics() -> Dictionary:
 		"currentState": current_state,
 		"runSpeedFactor": run_speed_factor,
 		"blendShapeCount": blend_shape_count,
+		"blendShapeMeshes": blend_shape_meshes.duplicate(true),
+		"faceMeshCount": face_meshes.size(),
 		"facialTargets": FACE_TARGETS.duplicate(),
 		"clothPanelCount": cloth_pivots.size(),
 		"activeClothSegments": 2 if quality == "low" else cloth_pivots.size(),
