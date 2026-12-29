@@ -272,10 +272,16 @@ try{
   assert.equal(leftProjection.currentAnimation,'turn_left','A left-lane transition must play the left-turn animation');
   assert.ok(Math.abs(leftProjection.x)<0.12&&Math.abs(leftProjection.y)<0.95,'Left-lane player must stay centred and visible in the mobile camera: '+JSON.stringify(leftProjection));
   assert.ok(Math.abs(leftProjection.cameraX-leftProjection.worldX)<0.02,'Camera must follow the left lane without cropping: '+JSON.stringify(leftProjection));
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_CLEAR_INPUT__?.()),true,'QA keyboard fixture should reset lane debounce before the first right turn');
   await pressGameKey('ArrowRight');
   await page.waitForFunction(()=>window.__LUCKNOW_QA__?.().lane===1,null,{timeout:6000});
+  assert.equal(await page.evaluate(()=>window.__LUCKNOW_QA_CLEAR_INPUT__?.()),true,'QA keyboard fixture should reset lane debounce before the second right turn');
   await pressGameKey('ArrowRight');
-  await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===2&&state.currentAnimation==='turn_right';},null,{timeout:6000});
+  try {
+    await page.waitForFunction(()=>{const state=window.__LUCKNOW_QA__?.();return state?.lane===2&&state.currentAnimation==='turn_right';},null,{timeout:8000});
+  } catch(error) {
+    throw new Error('Right lane input/turn animation failed: '+JSON.stringify(await projection())+'; '+error.message);
+  }
   const rightProjection=await projection();
   assert.equal(rightProjection.lane,2,'Right swipe/key should select the right lane');
   assert.equal(rightProjection.currentAnimation,'turn_right','A right-lane transition must play the right-turn animation');

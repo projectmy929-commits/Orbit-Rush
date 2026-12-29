@@ -226,12 +226,19 @@ func show_story_chapters() -> void:
 		chapter_buttons[index].modulate = Color(1, 1, 1, 1) if unlocked else Color(0.55, 0.58, 0.62, 0.75)
 
 func show_story_intro(chapter: int, distance_target: int, coin_target: int) -> void:
-	active_chapter = chapter
+	var intros := [
+		"Kabir's crew has blocked the old market road. Reach the safe-house and collect the route tokens.",
+		"A message from Meera leads through the crowded old city. Find the marked route and keep moving.",
+		"The monsoon has flooded the bypass. Escape the storm route and gather the signal tokens.",
+		"An abandoned industrial corridor hides the final route clue. Cross the rail yard and secure the signal.",
+		"The last route leads to the riverfront. Complete the final run and bring the crew home safely."
+	]
+	var safe_chapter := clampi(chapter, 0, mini(intros.size(), CHAPTER_TITLES.size()) - 1)
+	active_chapter = safe_chapter
 	mode = "story_intro"
 	_set_menu_visibility(true, false)
-	title_label.text = CHAPTER_TITLES[chapter]
-	var intros := ["Kabir's crew has blocked the old market road. Reach the safe-house and collect the route tokens.", "A message from Meera leads through the crowded old city. Find the marked route and keep moving.", "The monsoon has flooded the bypass. Escape the storm route and gather the signal tokens."]
-	detail_label.text = intros[chapter] + "\nOBJECTIVE: %d m + %d COINS" % [distance_target, coin_target]
+	title_label.text = CHAPTER_TITLES[safe_chapter]
+	detail_label.text = intros[safe_chapter] + "\nOBJECTIVE: %d m + %d COINS" % [distance_target, coin_target]
 	endless_card.visible = false
 	story_card.visible = false
 	open_world_card.visible = false
@@ -246,6 +253,9 @@ func show_story_intro(chapter: int, distance_target: int, coin_target: int) -> v
 	for button in chapter_buttons: button.visible = false
 
 func show_story_complete(chapter: int, coin_reward: int, xp_reward: int, secret_reward: bool) -> void:
+	if chapter < 0 or chapter >= CHAPTER_TITLES.size():
+		push_warning("Ignored story completion UI for invalid chapter: %d" % chapter)
+		return
 	active_chapter = chapter
 	mode = "reward_claim"
 	_set_menu_visibility(true, false)
@@ -267,6 +277,9 @@ func show_story_complete(chapter: int, coin_reward: int, xp_reward: int, secret_
 	tween.parallel().tween_property(title_label, "modulate", Color.WHITE, 0.45)
 
 func show_story_claimed(chapter: int, wallet: int, xp: int, level: int, collectibles: int) -> void:
+	if chapter < 0 or chapter >= CHAPTER_TITLES.size():
+		push_warning("Ignored story reward UI for invalid chapter: %d" % chapter)
+		return
 	saved_story_chapter = maxi(saved_story_chapter, chapter)
 	mode = "story_claimed"
 	_set_menu_visibility(true, false)
@@ -290,6 +303,10 @@ func show_story_claimed(chapter: int, wallet: int, xp: int, level: int, collecti
 	for button in chapter_buttons: button.visible = false
 
 func show_story_failed(chapter: int, distance: int, coins: int) -> void:
+	if chapter < 0 or chapter >= CHAPTER_TITLES.size():
+		push_warning("Ignored story failure UI for invalid chapter: %d" % chapter)
+		return
+	active_chapter = chapter
 	mode = "story_failed"
 	_set_menu_visibility(true, false)
 	title_label.text = "MISSION FAILED"

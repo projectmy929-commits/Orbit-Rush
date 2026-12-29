@@ -157,7 +157,9 @@ func _complete_story_mission() -> void:
 	player.set_active(false)
 	spawner.set_active(false)
 	pending_story_chapter = story_chapter
-	pending_secret_reward = true
+	# No secret-cache pickup exists in the native runner yet. Keep new chapter
+	# clears on the published standard reward path instead of granting a fake find.
+	pending_secret_reward = false
 	chapter_completed[story_chapter] = true
 	best_distance = maxi(best_distance, int(distance))
 	store_progress()
@@ -203,7 +205,7 @@ func _update_achievements(chapter: int) -> void:
 	_unlock_achievement("chapter_three", story_completed_chapter >= 2)
 	_unlock_achievement("all_chapters", story_completed_chapter >= 4)
 	_unlock_achievement("relic_collector", total_collectibles >= 5)
-	_unlock_achievement("secret_finder", total_collectibles >= 2)
+	_unlock_achievement("secret_finder", pending_secret_reward)
 
 func _unlock_achievement(achievement_id: String, condition: bool) -> void:
 	if condition and achievement_id not in achievements:

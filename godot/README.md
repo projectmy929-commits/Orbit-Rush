@@ -1,52 +1,55 @@
 # Orbit Rush — Godot 4 Native Runner
 
-This is a separate native Godot 4 project. It does not replace the existing Three.js/PWA game or the earlier native foundation in PR #23.
+Orbit Rush contains two separate playable editions: this Godot 4 native project and the Three.js Lucknow Run web/PWA edition. They have separate runtime code, campaign logic, saves and release workflows.
 
-## Run in Godot
+## Godot version and character asset preparation
 
-1. Install Godot 4.4.1 (the CI-tested version).
-2. Open this folder's project.godot.
-3. Press F6/F5 (or select Run Project).
+The native project is tested with Godot 4.4.1. The source character and animation GLBs live in the repository-level `models/` folder. They use Meshopt compression and quantized attributes that Godot 4.4.1 does not import directly. Before opening/running this project locally, generate Godot-compatible runtime copies:
+
+1. Install Node.js 22 and Godot 4.4.1.
+2. From the repository root, install the same glTF preprocessing dependencies used by CI:
+   ```sh
+   npm install --no-save --no-package-lock @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 meshoptimizer@0.22.0
+   node godot/tools/prepare_character_assets.mjs
+   ```
+3. Open `godot/project.godot` in Godot 4.4.1 and allow the editor to import the generated `godot/models/runtime/` GLBs.
+
+The runtime copies are generated build inputs and are not committed. Repeat preprocessing after changing any source character or animation GLB. Source model credits and licences are documented in `models/README.md`, `models/CREDITS-ROCKETBOX.md` and the model licence files.
 
 ## Current native gameplay
 
-- Portrait 3D endless runner with three smoothly interpolated lanes.
-- Keyboard and touchscreen swipe lane switching, jump, slide and landing.
-- Acceleration curve, gravity, lane interpolation and slide collision capsule.
-- Procedurally generated Indian-city-inspired road, sidewalks, shop/building facades, windows, trees and streetlights.
-- Recycled road segments, jump/slide barriers, collectible coins and laterally moving traffic obstacles.
-- Third-person camera, atmospheric distance fog, filmic tonemapping, emissive vehicle lamps and quality-scaled rain particles in the weather stage.
+- Portrait 3D runner with three smoothly interpolated lanes, swipe/keyboard movement, jump, slide and landing.
+- Accelerating run speed, gravity, slide collision capsule, collectible coins, jump/slide obstacles and laterally moving traffic obstacles.
+- Procedural Indian-city-inspired road, sidewalks, facades, windows, trees and streetlights; recycled road segments and batched city details.
+- Third-person camera, distance fog, filmic tonemapping, emissive vehicle lamps, rain and Low/Medium/High quality settings.
 - Start, pause, resume, restart and game-over flows.
-- Best distance, persistent wallet, one-time distance/coin missions and coin rewards.
-- Low/medium/high render scale, shadow and rain-quality settings.
-- Original generated sound effects/ambience with saved volume and mute control.
-- Runner-selection interface with separate Arjun/Meera/Kabir color profiles.
+- Best distance, persistent wallet, one-time Endless distance/coin missions and coin rewards.
+- Rigged Rocketbox humanoid character integration with Skeleton3D, AnimationTree, shared animation packs, procedural gameplay states and spring-driven garment secondary motion. The native importer currently does not expose source GLB facial morph targets as Mesh blend shapes; jaw/eye bones are retained and reported, but native facial blend-shape animation is not claimed.
+- Original generated sound effects and Hindi TTS reactions, with saved volume and mute settings. TTS voice availability and quality depend on the Android device's installed Hindi voices.
 
-## Game modes\n\n- **Endless Runner:** infinite three-lane city run with increasing speed, coins, missions and persistent best distance.\n- **Story Runner:** three mission chapters with separate objectives (distance + route tokens), chapter intros, rewards, retry and sequential unlocks saved in `user://orbit_rush_save.cfg`.\n- **Open World:** visible locked preview card marked COMING SOON; disabled and cannot launch.\n\nThe Story Runner reuses the validated player, camera, environment and obstacle systems while keeping its chapter objective/progression logic separate from Endless mode.\n\n## Controls
+## Native game modes
+
+- **Endless Runner:** infinite three-lane city run with increasing speed, coins, one-time distance and coin missions, persistent best distance and wallet.
+- **Story Runner:** five sequential chapters. Each chapter has separate distance and route-token objectives, an introduction, retry/failure flow, a pending reward claim and persistent chapter unlocks in `user://orbit_rush_save.cfg`. Rewards include coins, XP, unlockable cosmetic skins and abilities.
+- **Open World:** a visible locked preview card marked **COMING SOON**. It is disabled and cannot launch; it is not an implemented playable mode.
+
+The native Story Runner reuses the player, camera, environment and obstacle systems while keeping chapter objectives and progression isolated from Endless missions.
+
+## Controls
 
 - Swipe left/right: change lane.
 - Swipe up: jump.
 - Swipe down: slide.
 - Desktop: arrow keys and Space.
 
-## Character asset integration
-
-The player controller exposes an optional PackedScene slot for an imported, properly licensed rigged GLB and configurable run/jump/slide/land animation clip names. If no model is assigned, the procedural character remains active. No third-party GLB is bundled in this native project yet; therefore the selectable character profiles are procedural color variants, not three distinct rigged human models. Add the original asset licence and attribution alongside any future GLB before shipping it.
-
 ## Android debug export
 
-The Android export preset is stored in export_presets.cfg and targets ARM64 in portrait mode. The GitHub Actions workflow downloads the matching Godot 4.4.1 export templates, configures the Android SDK/JDK, generates a temporary debug keystore, exports the native APK, verifies its signature/package metadata and uploads the artifact only when every build step succeeds.
+The Android export preset targets ARM64 in portrait mode. CI uses Godot 4.4.1 export templates, Java 17, Android SDK Platform 34, Build Tools 34.0.0, NDK 23.2.8568313 and CMake 3.10.2.4988404. The project enables ETC2/ASTC texture import for Android compatibility. The workflow creates a temporary debug keystore, exports the native APK, verifies its signature and package ID, then uploads the artifact only if verification passes.
 
-Local export prerequisites:
-- Godot 4.4.1 editor and matching Android export templates.
-- OpenJDK 17.
-- Android SDK Platform 34, Build Tools 34.0.0, Platform Tools, Command-line Tools, NDK 23.2.8568313 and CMake 3.10.2.4988404.
-- Configure the Java SDK path and Android SDK path in Godot Editor Settings.
+A CI debug keystore is ephemeral and is not a production signing identity. Do not commit private release-signing credentials.
 
-From the repository root, select the Android preset and export a debug APK from the Godot editor or with Godot's CLI. A debug keystore is required; do not commit private release-signing credentials. The CI-generated debug keystore is ephemeral and must not be used as a production signing identity.
+## Tests and limitations
 
-## Test scope and limitations
+The native smoke workflow checks editor import and script parsing, rig hierarchy and animation state, cloth quality, generated environment materials, Endless run start, movement, jump/landing, slide, pause/resume, coin/missions, game-over and Story reward progression. CI APK export is not a substitute for physical-device installation and play testing.
 
-Godot CI runs editor import/parser checks and headless gameplay smoke tests for scene load, start, lane switching, floor collision, jump, landing, slide, pause/resume, mission completion, rewards, persistence and collision/game-over. The Android workflow independently checks native APK export, signing and package metadata. A successful CI export does not prove physical-device installation, touchscreen feel, speaker behavior, FPS, thermal performance or memory stability; those still require Android hardware testing.
-
-The current native art remains procedural and stylized rather than photorealistic. High-end real character assets, crowds/pedestrians, detailed traffic simulation, production music/recorded ambience and physical-device performance certification remain future work. The original web game remains in the repository and its separate browser QA workflow is retained.
+The native art and environments remain stylized procedural game art rather than photorealistic assets. Full-body physical cloth, production foot IK, native facial morph animation, crowds, production recorded music and physical-device FPS/thermal/memory certification are not claimed as complete. The native project and web/PWA project must be tested separately.
