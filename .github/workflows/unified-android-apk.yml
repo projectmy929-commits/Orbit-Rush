@@ -30,14 +30,24 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
       - name: Prepare native GLB assets
         run: |
           npm install --no-save --no-package-lock @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 meshoptimizer@0.22.0
           node godot/tools/prepare_character_assets.mjs
       - name: Install Android SDK components
+        shell: bash
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;23.2.8568313"
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          mkdir -p "$HOME/.android"
+          touch "$HOME/.android/repositories.cfg"
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;23.2.8568313"
       - name: Install Godot 4.4.1 and export templates
         run: |
           curl -fsSL https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
@@ -60,12 +70,17 @@ jobs:
       - name: Export Godot project AAR
         run: |
           "$GODOT_BIN" --headless --editor --path godot --quit
-          "$GODOT_BIN" --headless --path godot --export-debug "Android AAR" godot/exportedAARs/orbit_rush_godot.aar
-          test -s godot/exportedAARs/orbit_rush_godot.aar
+          mkdir -p godot/exportedAARs
+          "$GODOT_BIN" --headless --path godot --export-debug "Android AAR" exportedAARs/orbit_rush_godot_project.aar
+          test -s godot/exportedAARs/orbit_rush_godot_project.aar
       - name: Stage offline Three.js game
         run: |
           mkdir -p android-unified/app/src/main/assets/www
           tar -cf - --exclude='./.git' --exclude='./.github' --exclude='./node_modules' --exclude='./godot' --exclude='./android-unified' --exclude='./tests' --exclude='./www' --exclude='./android' . | tar -xf - -C android-unified/app/src/main/assets/www
+          test -s android-unified/app/src/main/assets/www/index.html
+      - name: Verify unified host architecture and bundled assets
+        run: |
+          node android-unified/verify-integration.mjs
           test -s android-unified/app/src/main/assets/www/index.html
       - name: Run web regression suite
         run: npm run qa
