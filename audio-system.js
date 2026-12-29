@@ -187,7 +187,52 @@ export function createAudioSystem() {
       else if (Math.random() < 0.28) playSfx('engine');
     }
   }
-  function getState() { return { muted, musicVolume, theme: themeName, unlocked }; }
 
-  return { unlock, resume, pause, setTheme, setRain, setArea, setMusicVolume, toggleMute, playSfx, tick, getState };
+  const dialogueLines = {
+    start: ["चलो जनाब, आज सड़क भी हमारी और रफ्तार भी हमारी!","लखनऊ तैयार है? अपना रन शुरू करते हैं!","कमर कस लो, आज रिकॉर्ड नया बनेगा!"],
+    crash: [
+      "अरे भई, रास्ता है या स्वागत में दीवार खड़ी है?","ओहो! ये टक्कर किस खुशी में थी?","भाई साहब, ब्रेक नाम की भी कोई चीज़ होती है!","वाह! सड़क ने तो सीधे सलाम ठोक दिया!","अरे यार, ये obstacle अचानक रिश्तेदार बनकर क्यों आ गया?","जरा संभलकर, खिलाड़ी!","ये क्या मोड़ था, सीधा surprise package!","लगता है सड़क को आज मजाक सूझ रहा है!","अरे! मेरी planning और इसकी टक्कर आमने-सामने!","कोई बात नहीं, अगली चाल हमारी होगी!",
+      "रास्ता छोटा था, टक्कर बड़ी निकली!","इतनी जल्दी मुलाकात की क्या जरूरत थी?","सड़क पर ध्यान दो, सितारों पर नहीं!","ओहो, ये तो unexpected entry थी!","टक्कर हुई है, हिम्मत नहीं टूटी!","जरा जगह तो छोड़िए, जनाब!","ये obstacle बड़ा personal हो रहा है!","अरे वाह, आज तो सड़क परीक्षा ले रही है!","संभल के उस्ताद, अभी सफर बाकी है!","चलो, इसे अनुभव समझकर आगे बढ़ो!",
+      "गाड़ी नहीं, ध्यान चलाइए!","ये रास्ता है या सवालों का पेपर?","एक टक्कर से कहानी खत्म नहीं होती!","अगली बार timing और शानदार होगी!","सड़क ने challenge दिया है, जवाब भी देंगे!","वाह रे किस्मत, क्या timing चुनी है!","जरा दिमाग भी दौड़ाओ, सिर्फ पैर नहीं!","हम रुकने वालों में से नहीं हैं!","गलती छोटी, comeback बड़ा!","चलो भाई, फिर से rhythm पकड़ो!",
+      "ये टक्कर याद रहेगी, मगर डर नहीं!","अरे जनाब, lane बदलना भी सीखिए!","आज obstacle का confidence ज्यादा है!","किसने रखा ये surprise बीच सड़क पर?","खेल अभी बाकी है, मेरे खिलाड़ी!","थोड़ा balance, थोड़ा patience!","अगली बार इसे आराम से पार करेंगे!","रफ्तार अच्छी, नजर उससे भी तेज रखो!","सड़क से बहस बाद में, पहले दौड़!","चलो, फिर से दम दिखाते हैं!",
+      "ये तो शुरुआत का झटका था!","ध्यान लगाओ, मंजिल पास है!","अरे भाई, टक्कर का subscription किसने लिया?","अबकी बार obstacle को मौका नहीं मिलेगा!","हिम्मत रखो, अगला मोड़ अपना है!","फिर संभल गए? यही तो असली खिलाड़ी है!","रास्ता कठिन है, इरादा नहीं!","चलो, comeback mode चालू!"
+    ],
+    coin: ["वाह! एक सिक्का और, खजाना तैयार!","कमाई जारी रखो, खिलाड़ी!","छन से आया, जेब में समाया!","अच्छा पकड़ा, नजर तेज है!"],
+    jump: ["ऊपर उठो, रास्ता छोड़ो!","क्या छलांग है, कमाल!"],
+    slide: ["नीचे से निकलो, style में!","फिसलकर भी game में आगे!"],
+    victory: ["वाह उस्ताद! मंजिल पर झंडा गाड़ दिया!","कमाल कर दिया, ये जीत याद रहेगी!","लखनऊ ने आज तुम्हारा जलवा देख लिया!"],
+    power: ["Power चालू, अब खेल बदलेगा!","वाह! अब आई असली रफ्तार!"]
+  };
+  const dialogueLast = new Map();
+  let lastDialogueAt = 0;
+  let dialogueEnabled = true;
+  function speak(event) {
+    if (!dialogueEnabled || paused || !unlocked || typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+    const now = Date.now();
+    const cooldown = event === 'coin' ? 11500 : event === 'crash' ? 3800 : 2600;
+    if (now - lastDialogueAt < cooldown) return false;
+    const lines = dialogueLines[event];
+    if (!lines?.length) return false;
+    let index = Math.floor(Math.random() * lines.length);
+    if (lines.length > 1 && index === dialogueLast.get(event)) index = (index + 1 + Math.floor(Math.random() * (lines.length - 1))) % lines.length;
+    dialogueLast.set(event, index);
+    const utterance = new SpeechSynthesisUtterance(lines[index]);
+    utterance.lang = 'hi-IN';
+    utterance.rate = 0.91;
+    utterance.pitch = 0.72;
+    utterance.volume = 0.92;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+    lastDialogueAt = now;
+    if (musicBus && ctx) {
+      ramp(musicBus.gain, musicVolume * 0.38, 0.08);
+      utterance.onend = () => { if (!paused) ramp(musicBus.gain, musicVolume, 0.22); };
+    }
+    return true;
+  }
+  function setDialogueEnabled(value) { dialogueEnabled = !!value; if (!dialogueEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel(); }
+
+  function getState() { return { muted, musicVolume, theme: themeName, unlocked, dialogueEnabled }; }
+
+  return { unlock, resume, pause, setTheme, setRain, setArea, setMusicVolume, toggleMute, playSfx, speak, setDialogueEnabled, tick, getState };
 }

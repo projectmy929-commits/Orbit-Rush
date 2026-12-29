@@ -13,6 +13,39 @@ var running := false
 var muted := false
 var master_gain := 0.32
 
+const DIALOGUES := {
+	"start": ["चलो खिलाड़ी, आज नया रिकॉर्ड बनाते हैं!", "लखनऊ तैयार है? दौड़ शुरू करते हैं!", "कमर कस लो, सफर अब शुरू हुआ!"],
+	"crash": ["अरे भई, रास्ते में ये दीवार किसने रखी?", "ओहो! ये टक्कर किस खुशी में थी?", "जरा संभलकर, खिलाड़ी!", "सड़क ने तो आज परीक्षा ले ली!", "एक टक्कर से हिम्मत नहीं टूटती!", "अगली चाल हमारी होगी!", "ये obstacle बड़ा personal हो रहा है!", "चलो, फिर से rhythm पकड़ो!", "रास्ता कठिन है, इरादा नहीं!", "अरे जनाब, थोड़ा ध्यान भी दीजिए!", "टक्कर हुई है, कहानी खत्म नहीं!", "अबकी बार timing शानदार होगी!"],
+	"coin": ["वाह! एक सिक्का और!", "कमाई जारी रखो, खिलाड़ी!", "अच्छा पकड़ा, नजर तेज है!"],
+	"victory": ["वाह उस्ताद! मंजिल पर झंडा गाड़ दिया!", "कमाल कर दिया, ये जीत याद रहेगी!", "शानदार! अगला मुकाम तुम्हारा इंतजार कर रहा है!"]
+}
+var dialogue_last := {}
+var dialogue_last_time := 0
+var dialogue_enabled := true
+
+func speak_dialogue(event: String) -> void:
+	if not dialogue_enabled or muted or not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		return
+	var now := Time.get_ticks_msec()
+	var cooldown := 11500 if event == "coin" else (3800 if event == "crash" else 2500)
+	if now - dialogue_last_time < cooldown:
+		return
+	var lines: Array = DIALOGUES.get(event, [])
+	if lines.is_empty():
+		return
+	var index := randi_range(0, lines.size() - 1)
+	if lines.size() > 1 and index == int(dialogue_last.get(event, -1)):
+		index = (index + 1) % lines.size()
+	dialogue_last[event] = index
+	dialogue_last_time = now
+	DisplayServer.tts_speak(str(lines[index]), "", master_gain, 0.76, 0.92, 41, true)
+
+func set_dialogue_enabled(value: bool) -> void:
+	dialogue_enabled = value
+	if not value and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		DisplayServer.tts_stop()
+
+
 func _ready() -> void:
 	var generator := AudioStreamGenerator.new()
 	generator.mix_rate = int(sample_rate)
@@ -26,6 +59,7 @@ func _ready() -> void:
 
 func start_run() -> void:
 	running = true
+	speak_dialogue("start")
 	if stream_player and not stream_player.playing:
 		stream_player.play()
 
@@ -40,6 +74,8 @@ func set_muted(value: bool) -> void:
 
 func coin() -> void:
 	_trigger_tone(880.0, 0.10)
+	if randi() % 4 == 0:
+		speak_dialogue("coin")
 
 func jump() -> void:
 	_trigger_tone(520.0, 0.08)
@@ -49,10 +85,12 @@ func slide() -> void:
 
 func collision() -> void:
 	_trigger_tone(125.0, 0.32)
+	speak_dialogue("crash")
 
 func game_over() -> void:
 	running = false
 	_trigger_tone(165.0, 0.28)
+	speak_dialogue("victory")
 
 func _trigger_tone(frequency: float, duration: float) -> void:
 	tone_frequency = frequency

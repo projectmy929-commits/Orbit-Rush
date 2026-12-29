@@ -184,7 +184,7 @@ function routeDistance(){return levelStartDistance(levelStartIndex)+dist;}
 function laneCount(){return dist<shortcutUntil?2:3;}
 function lanePosition(i){const lanes=dist<shortcutUntil?[-1.05,1.05]:[-2.35,0,2.35];const position=Math.max(0,Math.min(lanes.length-1,Number(i)||0));const lower=Math.floor(position),upper=Math.min(lanes.length-1,lower+1);return lanes[lower]+(lanes[upper]-lanes[lower])*(position-lower);}
 function scoreNow(){return (Math.floor(dist)+runCoins*10)*(doubleScoreT>0?2:1);}
-function beep(kind){audio.playSfx(kind);}
+function beep(kind){audio.playSfx(kind);if(['crash','coin','jump','slide','victory','power'].includes(kind))audio.speak(kind==='power'?'power':kind);}
 function showStoryCutscene(data={}){cinematicStage?.setScene(data.scene||'station');const playback=showCutscene(data);cinematicStage?.resize();return playback;}
 function disposeSceneModels(object){if(!object?.traverse)return;object.traverse(node=>{if(node.userData?.modelMixer)disposeModelInstance(node);});}
 function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1100);}
@@ -205,7 +205,7 @@ async function start(useEndless=false){
  if(endlessMode)await showStoryCutscene({title:'ENDLESS MODE',subtitle:'बिना सीमा की दौड़',text:'कहानी पूरी हो चुकी है। अब अपनी best distance और score बनाओ।',hint:'किसी भी समय pause कर सकते हो।'});
  else await showStoryCutscene(getLevelIntro(save.level||1));
  if(state!=='intro')return;
- audio.resume();audio.setTheme('adventure');audio.setArea('street');audio.setRain(false);
+ audio.resume();audio.speak('start');audio.setTheme('adventure');audio.setArea('street');audio.setRain(false);
  shadowPowerState=createShadowPowerState();shadowDecoyLane=null;disposeShadowDecoy();
  modeData=modes[mode];
  levelStartIndex=endlessMode?LEVEL_COUNT-1:Math.max(0,Math.min(LEVEL_COUNT-1,Math.max(1,Number(save.level)||1)-1));
