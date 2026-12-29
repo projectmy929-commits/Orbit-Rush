@@ -14,6 +14,9 @@ window/size/window_height_override=960
 window/stretch/mode="canvas_items"
 window/handheld/orientation=1
 
+[audio]
+general/text_to_speech=true
+
 [physics]
 3d/default_gravity=22.0
 common/physics_ticks_per_second=60
