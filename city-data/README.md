@@ -1,0 +1,38 @@
+# Lucknow GIS data
+
+This folder separates source GIS data from generated game assets.
+
+## Current state
+
+`manifest.json` deliberately reports `source-configured-not-yet-extracted`. The repository currently contains a simplified runner route and procedural street props; it does not yet contain a verified city-wide road/building dataset. Do not label the current 3D environment as an exact Lucknow reconstruction.
+
+## Data sources and reuse
+
+- **City/zone/ward boundaries:** DataMeet's Lucknow municipal spatial-data collection, declared CC BY 4.0 unless the individual dataset says otherwise. Attribution: **Lucknow municipal spatial data by DataMeet India community**. The public planning map/source is dated January 2015, so validate it against current LMC/LDA boundaries before treating it as current.
+- **Roads, building footprints, water, parks and named POIs:** OpenStreetMap via Overpass. Attribution: **© OpenStreetMap contributors**; database licence: **ODbL 1.0**. Modified/combined database distributions must meet ODbL share-alike obligations.
+- **Satellite/hybrid viewer:** MapTiler live iframe. It is view-only imagery under MapTiler's current plan and terms. Do not cache/repackage the imagery or derive the 3D mesh from it unless a separate licence expressly permits that use.
+
+## Build
+
+Run from the repository root:
+
+```sh
+npm run gis:build
+npm run gis:validate
+```
+
+The builder downloads the DataMeet city/zone boundary GeoJSON, then queries the public Overpass API by planning-zone bounding boxes. It writes local generated district files under `city-data/generated/zone-*.geojson`, a generated manifest and a source attribution file. Generated OSM data is not checked in automatically: review feature coverage, ODbL distribution obligations, tile size and actual site matches before committing or distributing it.
+
+For a saved Overpass response or alternate source extract, use `node scripts/gis/build-lucknow-city.mjs --input <overpass-response.json>` only after manually preparing one valid zone response. Do not send repeated city-wide bulk requests to Overpass; the script serializes requests and applies backoff.
+
+## Geometry confidence
+
+- A footprint is an OSM-mapped outline, not a surveyed architectural model.
+- Building height priority: OSM `height`, then `building:levels × 3.2m`, then a visibly marked estimated default by building type.
+- Road width priority: OSM `width`, then an estimated width from `highway` class.
+- Named mission sites are resolved from source feature tags. Missing or ambiguous matches remain flagged and are not assigned invented coordinates.
+- Satellite imagery is never used as geometry input.
+
+## Runtime
+
+`city-coordinate.js` projects WGS84 lat/lon to local metre coordinates. `city-world.js` builds Three.js building and road meshes from GeoJSON. `district-streamer.js` loads/unloads generated zone chunks by distance. These modules are an isolated GIS foundation and are not wired into the runner scene yet; the existing six-stage campaign remains untouched.
