@@ -89,6 +89,9 @@ function makeBuildingMesh(THREE, feature, projection, materials, options = {}) {
     });
     meshGeometry.rotateX(-Math.PI / 2);
     meshGeometry.computeVertexNormals();
+    const centreX = (minX + maxX) / 2;
+    const centreZ = (minZ + maxZ) / 2;
+    meshGeometry.translate(-centreX, 0, -centreZ);
     const mesh = new THREE.Mesh(meshGeometry, materials.building);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -101,11 +104,12 @@ function makeBuildingMesh(THREE, feature, projection, materials, options = {}) {
     const depth = Math.max(0.5, maxZ - minZ);
     const proxyGeometry = new THREE.BoxGeometry(width, heightInfo.height, depth);
     const proxy = new THREE.Mesh(proxyGeometry, materials.buildingLow);
-    proxy.position.set((minX + maxX) / 2, heightInfo.height / 2, (minZ + maxZ) / 2);
+    proxy.position.set(0, heightInfo.height / 2, 0);
     proxy.castShadow = false;
     proxy.receiveShadow = true;
     proxy.userData.lodProxy = true;
     const lod = new THREE.LOD();
+    lod.position.set(centreX, 0, centreZ);
     lod.addLevel(mesh, 0);
     lod.addLevel(proxy, options.lodDistance || 120);
     lod.userData = {
