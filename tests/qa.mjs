@@ -58,7 +58,7 @@ assert.ok(MAP_ATTRIBUTION.includes('OpenStreetMap contributors'));
 const exists = path => assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), 'Missing file: ' + path);
 
 const required = [
-  'index.html','style.css','game.js','map-provider.js','city-coordinate.js','osm-to-geojson.js','city-world.js','district-streamer.js','scripts/gis/build-lucknow-city.mjs','tests/city-gis.mjs','city-data/manifest.json','city-data/mission-sites.json','update-manager.js','app-version.json','graphics-pipeline.js','environment-textures.js','procedural-geometry.js','retry-logic.js','collision.js','three.module.js','audio-system.js',
+  'index.html','style.css','game.js','open-world-controller.js','tests/free-roam.mjs','map-provider.js','city-coordinate.js','osm-to-geojson.js','city-world.js','district-streamer.js','scripts/gis/build-lucknow-city.mjs','tests/city-gis.mjs','city-data/manifest.json','city-data/mission-sites.json','update-manager.js','app-version.json','graphics-pipeline.js','environment-textures.js','procedural-geometry.js','retry-logic.js','collision.js','three.module.js','audio-system.js',
   'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','shadow-powers.js','cinematic-scenes.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
@@ -353,6 +353,9 @@ assert.ok(sw.includes("event.data?.type === 'SKIP_WAITING'")&&!sw.slice(0,sw.ind
 assert.ok(sw.includes("url.pathname.endsWith('/app-version.json')")&&sw.includes("'./update-manager.js'")&&sw.includes("'./app-version.json'"),'The service worker must precache the update manager and refresh version metadata network-first');
 assert.ok(css.includes('.updateBanner')&&css.includes('#checkUpdatesBtn'),'The update prompt must be styled and responsive');
 assert.ok(html.includes('id="appVersion"'),'The app version must be visible in the game menu');
+assert.ok(html.includes('id="openWorldBtn"')&&html.includes('id="freeRoamControls"')&&html.includes('data-move-x'),'The playable free-roam prototype must expose a launch button and touch movement controls');
+assert.ok(game.includes('createFreeRoamController')&&game.includes("state==='free-roam'")&&game.includes('enterFreeRoam'),'The game scene must wire free-roam movement without replacing campaign mode');
+assert.ok(sw.includes("'./open-world-controller.js'"),'The free-roam controller must be cached for offline use');
 assert.ok(css.includes('.loadingScreen') && css.includes('#musicVolume') && css.includes('.upgradePanel'));
 assert.ok(css.includes('100dvh') && css.includes('safe-area-inset-bottom') && css.includes('safe-area-inset-top') && css.includes('safe-area-inset-left') && css.includes('safe-area-inset-right'));
 
