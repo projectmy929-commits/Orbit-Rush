@@ -43,7 +43,7 @@ export function createDistrictStreamer(options = {}) {
       }
       scene.add(group);
       loaded.set(district.id, group);
-      options.onDistrictLoaded?.(district.id, group.userData.cityStats);
+      options.onDistrictLoaded?.(district.id, group.userData.cityStats, group);
     })();
     pending.set(district.id, task);
     try { await task; }
