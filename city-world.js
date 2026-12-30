@@ -148,20 +148,49 @@ function makeRoadMesh(THREE, feature, projection, material) {
   return mesh;
 }
 
-function makeAreaMesh(THREE, feature, projection, material) {
-  if (feature.geometry?.type !== 'Polygon') return null;
-  const tags = tagsOf(feature);
-  if (!(tags.leisure || tags.landuse || tags.natural || tags.waterway)) return null;
-  const shape = makeBuildingShape(THREE, feature.geometry.coordinates, projection);
-  if (!shape) return null;
-  const geometry = new THREE.ShapeGeometry(shape);
-  geometry.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.y = 0.02;
-  mesh.receiveShadow = true;
-  mesh.userData.featureId = feature.id || null;
-  mesh.userData.areaType = classifyCityFeature(feature);
-  return mesh;
+function makeAreaMeshes(THREE, feature, projection, material) {
+  const type = feature.geometry?.type;
+  const polygons = type === 'Polygon' ? [feature.geometry.coordinates] :
+    type === 'MultiPolygon' ? feature.geometry.coordinates : [];
+  const meshes = [];
+  for (const polygon of polygons) {
+    const shape = makeBuildingShape(THREE, polygon, projection);
+    if (!shape) continue;
+    const geometry = new THREE.ShapeGeometry(shape);
+    geometry.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.y = 0.02;
+    mesh.receiveShadow = true;
+    mesh.userData.featureId = feature.id || null;
+    mesh.userData.areaType = classifyCityFeature(feature);
+    meshes.push(mesh);
+  }
+  if (!meshes.length && type === 'LineString' && tagsOf(feature).waterway) {
+    const waterTags = tagsOf(feature);
+    const width = parseMeters(waterTags.width) || 9;
+    const points = feature.geometry.coordinates.map(([lon, lat]) => projection.project(lat, lon));
+    const positions = [], indices = [];
+    for (let index = 0; index < points.length - 1; index++) {
+      const a = points[index], b = points[index + 1];
+      const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
+      if (length < 0.15) continue;
+      const px = (-dz / length) * width / 2, pz = (dx / length) * width / 2;
+      const base = positions.length / 3;
+      positions.push(a.x+px,-0.015,a.z+pz,a.x-px,-0.015,a.z-pz,b.x+px,-0.015,b.z+pz,b.x-px,-0.015,b.z-pz);
+      indices.push(base,base+1,base+2,base+2,base+1,base+3);
+    }
+    if (positions.length) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      const mesh = new THREE.Mesh(geometry,material);
+      mesh.userData.featureId = feature.id || null;
+      mesh.userData.areaType = 'waterway';
+      meshes.push(mesh);
+    }
+  }
+  return meshes;
 }
 
 export function createCityWorld(THREE, featureCollection, options = {}) {
@@ -198,10 +227,10 @@ export function createCityWorld(THREE, featureCollection, options = {}) {
   }
   for (const feature of areaFeatures) {
     const isWater = classifyCityFeature(feature) === 'water';
-    const mesh = makeAreaMesh(THREE, feature, projection, isWater ? materials.water : materials.green);
-    if (!mesh) continue;
-    group.add(mesh);
-    if (isWater) stats.waterFeatures++; else stats.greenSpaces++;
+    const meshes = makeAreaMeshes(THREE, feature, projection, isWater ? materials.water : materials.green);
+    if (!meshes.length) continue;
+    for (const mesh of meshes) group.add(mesh);
+    if (isWater) stats.waterFeatures += meshes.length; else stats.greenSpaces += meshes.length;
   }
   stats.namedPlaces = featureCollection.features.filter(feature => classifyCityFeature(feature) === 'named-place').length;
   group.userData.cityStats = stats;
