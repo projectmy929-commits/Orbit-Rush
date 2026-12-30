@@ -12,6 +12,9 @@ on:
       - '*.html'
       - 'models/**'
       - 'assets/**'
+      - 'style.css'
+      - 'tests/**'
+      - 'package.json'
 
 permissions:
   contents: read
