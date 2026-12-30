@@ -38,7 +38,7 @@ const osmFixture = [
     {lat:26.8466,lon:80.9466},{lat:26.8466,lon:80.9468},
     {lat:26.8468,lon:80.9468},{lat:26.8468,lon:80.9466},{lat:26.8466,lon:80.9466}
   ]},
-  {type:'way',id:11,tags:{highway:'residential',name:'Fixture Road'},geometry:[
+  {type:'way',id:12,tags:{shop:'mall',name:'Fixture Mall'},geometry:[\n    {lat:26.8470,lon:80.9470},{lat:26.8470,lon:80.9472},\n    {lat:26.8472,lon:80.9472},{lat:26.8472,lon:80.9470},{lat:26.8470,lon:80.9470}\n  ]},\n  {type:'way',id:11,tags:{highway:'residential',name:'Fixture Road'},geometry:[
     {lat:26.8465,lon:80.9464},{lat:26.8469,lon:80.9469}
   ]},
   {type:'relation',id:20,tags:{type:'multipolygon',building:'yes',name:'Fixture Arcade'},members:[
@@ -50,9 +50,9 @@ const osmFixture = [
 ];
 const converted = osmElementsToFeatureCollection(osmFixture);
 assert.equal(converted.type,'FeatureCollection');
-assert.equal(converted.features.length,4);
+assert.equal(converted.features.length,5);
 assert.equal(converted.features.find(f=>f.id==='osm/way/10').geometry.type,'Polygon');
-assert.equal(converted.features.find(f=>f.id==='osm/way/11').geometry.type,'LineString');
+assert.equal(converted.features.find(f=>f.id==='osm/way/11').geometry.type,'LineString');\nassert.equal(converted.features.find(f=>f.id==='osm/way/12').geometry.type,'Polygon');
 assert.equal(converted.features.find(f=>f.id==='osm/relation/20').geometry.type,'Polygon');
 assert.equal(getFeatureName(converted.features.find(feature=>feature.id==='osm/node/1')),'Wave Mall');
 const siteMatches = resolveNamedSites(converted.features,[
