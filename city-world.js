@@ -242,9 +242,28 @@ export function createCityWorld(THREE, featureCollection, options = {}) {
       if (mesh.userData.heightSource === 'estimated-default') stats.estimatedHeights++;
     }
   }
+  const roadPositions = [];
+  const roadIndices = [];
   for (const feature of roadFeatures) {
     const mesh = makeRoadMesh(THREE, feature, projection, materials.road);
-    if (mesh) { group.add(mesh); stats.roads++; }
+    if (!mesh) continue;
+    const positionArray = mesh.geometry.getAttribute('position').array;
+    const indexArray = mesh.geometry.index?.array || [];
+    const vertexOffset = roadPositions.length / 3;
+    roadPositions.push(...positionArray);
+    for (const index of indexArray) roadIndices.push(index + vertexOffset);
+    mesh.geometry.dispose();
+    stats.roads++;
+  }
+  if (roadPositions.length) {
+    const roadGeometry = new THREE.BufferGeometry();
+    roadGeometry.setAttribute('position', new THREE.Float32BufferAttribute(roadPositions, 3));
+    roadGeometry.setIndex(new Uint32Array(roadIndices));
+    roadGeometry.computeVertexNormals();
+    const roadMesh = new THREE.Mesh(roadGeometry, materials.road);
+    roadMesh.receiveShadow = true;
+    roadMesh.userData.mergedRoadFeatures = stats.roads;
+    group.add(roadMesh);
   }
   for (const feature of areaFeatures) {
     const isWater = classifyCityFeature(feature) === 'water';
