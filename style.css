@@ -242,3 +242,34 @@ html.map-mode,body.map-mode,#stage.map-mode,.mapOverlay,.mapDialog,.cityMapFrame
   .power{height:46px;min-height:46px}
   .hint{display:none}
 }
+
+
+/* QA repair: keep all seven Shadow powers inside narrow Android viewports. */
+.powers{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  left:50%;
+  right:auto;
+  width:min(calc(100vw - 16px),390px);
+  max-width:none;
+  transform:translateX(-50%);
+  overflow:visible;
+  overscroll-behavior:initial;
+  touch-action:manipulation;
+  padding:0;
+  gap:5px;
+  bottom:max(8px,env(safe-area-inset-bottom));
+}
+.power{
+  flex:initial;
+  width:auto;
+  min-width:0;
+  min-height:48px;
+  height:50px;
+}
+@media(orientation:landscape){
+  .powers{
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    width:min(92vw,680px);
+  }
+}
