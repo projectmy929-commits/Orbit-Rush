@@ -150,7 +150,8 @@ function flattenSites(manifest) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: npm run gis:build -- [--output-dir city-data/generated] [--overpass-url URL] [--skip-osm]');\n    console.log('Default Overpass service: ' + DEFAULT_OVERPASS_ENDPOINT + ' (one serial request stream; no endpoint rotation).');
+    console.log('Usage: npm run gis:build -- [--output-dir city-data/generated] [--overpass-url URL] [--skip-osm]');
+    console.log('Default Overpass service: ' + DEFAULT_OVERPASS_ENDPOINT + ' (one serial request stream; no endpoint rotation).');
     return;
   }
   await fs.mkdir(args.outputDir, { recursive: true });
