@@ -641,6 +641,40 @@ try{
   const fallPlayer=await livePlayer();
   assert.equal(fallPlayer.resolvedClipName,'fall','Traffic collision must resolve to the fall clip');
 
+  // Enter the real GIS free-roam viewport and verify district GeoJSON becomes a live 3D scene.
+  await page.locator('#pauseBtn').click();
+  await page.waitForSelector('#pause:not(.hidden)',{timeout:5000});
+  await page.locator('#pauseHome').click();
+  await page.waitForSelector('#menu:not(.hidden)',{timeout:7000});
+  await page.waitForSelector('#cityExplorerBtn',{timeout:5000});
+  await page.locator('#cityExplorerBtn').click();
+  await page.waitForFunction(
+    ()=>/^Loaded zone-/.test(document.querySelector('#cityExplorerStatus')?.textContent||''),
+    null,
+    {timeout:120000}
+  );
+  const cityExplorerSmoke=await page.evaluate(()=>{
+    const canvas=document.querySelector('#cityExplorerCanvas');
+    const status=document.querySelector('#cityExplorerStatus')?.textContent||'';
+    return {
+      visible:!!canvas&&!document.querySelector('#cityExplorerOverlay')?.classList.contains('hidden'),
+      width:canvas?.clientWidth||0,
+      height:canvas?.clientHeight||0,
+      drawingBufferWidth:canvas?.width||0,
+      drawingBufferHeight:canvas?.height||0,
+      status,
+      webgl2:!!canvas?.getContext('webgl2')
+    };
+  });
+  assert.equal(cityExplorerSmoke.visible,true,'Free-roam viewport must open over the menu');
+  assert.ok(cityExplorerSmoke.width>100&&cityExplorerSmoke.height>100,'Free-roam canvas must occupy the mobile viewport');
+  assert.ok(cityExplorerSmoke.drawingBufferWidth>0&&cityExplorerSmoke.drawingBufferHeight>0,'Three.js must allocate a live drawing buffer');
+  assert.ok(cityExplorerSmoke.webgl2,'Three.js must establish WebGL2 for the streamed city');
+  assert.ok(/buildings/.test(cityExplorerSmoke.status)&&/roads/.test(cityExplorerSmoke.status),'A district must report loaded building and road geometry: '+cityExplorerSmoke.status);
+  console.log('Mobile free-roam GIS smoke:',JSON.stringify(cityExplorerSmoke));
+  await page.locator('#cityExplorerClose').click();
+  await page.waitForSelector('#menu:not(.hidden)',{timeout:7000});
+
   assert.equal(pageErrors.length,0,'No uncaught page errors: '+pageErrors.join(' | '));
   assert.equal(consoleErrors.length,0,'No browser console errors: '+consoleErrors.join(' | '));
   assert.equal(requestFailures.length,0,'No failed browser requests: '+JSON.stringify(requestFailures));
