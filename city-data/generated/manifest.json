@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 1,
+  "city": "Lucknow",
+  "country": "India",
+  "status": "district-geojson-generated-needs-review",
+  "coordinateReferenceSystem": "EPSG:4326",
+  "localProjection": "local equirectangular tangent-plane projection around each loaded district origin",
+  "districts": [
+    {
+      "id": "zone-01",
+      "name": "Lucknow planning zone 1",
+      "bounds": [
+        80.906534423888,
+        26.83099458663579,
+        80.96744054389555,
+        26.86967288428656
+      ],
+      "origin": {
+        "lat": 26.850333735461177,
+        "lon": 80.93698748389178
+      },
+      "geojson": "zone-01.geojson",
+      "featureCount": 2934,
+      "source": "OpenStreetMap",
+      "license": "ODbL 1.0"
+    },
+    {
+      "id": "zone-02",
+      "name": "Lucknow planning zone 2",
+      "bounds": [
+        80.85594887323596,
+        26.828143863065545,
+        80.94241143847346,
+        26.87452539113665
+      ],
+      "origin": {
+        "lat": 26.851334627101096,
+        "lon": 80.89918015585471
+      },
+      "geojson": "zone-02.geojson",
+      "featureCount": 3930,
+      "source": "OpenStreetMap",
+      "license": "ODbL 1.0"
+    },
+    {
+      "id": "zone-03",
+      "name": "Lucknow planning zone 3",
+      "bounds": [
+        80.86963339629332,
+        26.858330208088347,
+        81.01161145365059,
+        26.934363579126735
+      ],
+      "origin": {
+        "lat": 26.896346893607543,
+        "lon": 80.94062242497196
+      },
+      "geojson": "zone-03.geojson",
+      "featureCount": 9984,
+      "source": "OpenStreetMap",
+      "license": "ODbL 1.0"
+    },
+    {
+      "id": "zone-04",
+      "name": "Lucknow planning zone 4",
+      "bounds": [
+        80.93671817480401,
+        26.832386441388795,
+        81.06093189389713,
+        26.930325847742605
+      ],
+      "origin": {
+        "lat": 26.8813561445657,
+        "lon": 80.99882503435057
+      },
+      "geojson": "zone-04.geojson",
+      "featureCount": 10554,
+      "source": "OpenStreetMap",
+      "license": "ODbL 1.0"
+    },
+    {
+      "id": "zone-05",
+      "name": "Lucknow planning zone 5",
+      "bounds": [
+        80.84253503475695,
+        26.743954269669906,
+        80.97987367267874,
+        26.830990344540933
+      ],
+      "origin": {
+        "lat": 26.787472307105418,
+        "lon": 80.91120435371784
+      },
+      "geojson": "zone-05.geojson",
+      "featureCount": 8804,
+      "source": "OpenStreetMap",
+      "license": "ODbL 1.0"
+    },
+    {
+      "id": "zone-06",
+      "name": "Lucknow planning zone 6",
+      "bounds": [
+        80.83111634161567,
+        26.797999012554975,
+        80.9137611838165,
+        26.912514014652203
+      ],
+      "origin": {
+        "lat": 26.85525651360359,
+        "lon": 80.87243876271609
+      },
+      "geojson": "zone-06.geojson",
+      "featureCount": 7856,
+      "source": "OpenStreetMap",
+      "license": "ODbL 1.0"
+    }
+  ],
+  "sources": [
+    {
+      "id": "datameet-lucknow-municipal-boundaries",
+      "dataset": "DataMeet Municipal Spatial Data — Lucknow city, planning-zone and ward boundaries",
+      "url": "https://github.com/datameet/Municipal_Spatial_Data/tree/master/Lucknow",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Lucknow municipal spatial data by DataMeet India community",
+      "dateWarning": "The published city development plan referenced by the source is dated January 2015; boundaries must be checked against current Lucknow Municipal Corporation/LDA sources before calling them current."
+    },
+    {
+      "id": "lucknow-development-authority-master-plan-reference",
+      "dataset": "Lucknow Development Authority — Master Plan 2031 and revised conversion plan",
+      "url": "https://ldalucknow.in/master-plan-map/",
+      "license": "Reference-only; no redistribution licence for the downloadable planning map has been established here",
+      "licenseUrl": null,
+      "attribution": "Lucknow Development Authority",
+      "dateWarning": "Official planning reference only. Not ingested into the game GIS extract; obtain a reusable georeferenced vector boundary and confirm permission before redistribution."
+    },
+    {
+      "id": "openstreetmap-lucknow-features",
+      "dataset": "OpenStreetMap roads, building footprints, waterways, parks and named POIs",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "Open Database License (ODbL)",
+      "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "attribution": "© OpenStreetMap contributors",
+      "dateWarning": "Coverage and geometry quality vary by feature and neighbourhood. Tags and source timestamps are retained where available."
+    },
+    {
+      "id": "maptiler-satellite-viewer",
+      "dataset": "Live satellite/hybrid basemap viewer",
+      "url": "https://docs.maptiler.com/guides/using-map/iframe/",
+      "license": "Provider plan and service terms",
+      "licenseUrl": "https://www.maptiler.com/terms/",
+      "attribution": "© MapTiler",
+      "dateWarning": "Viewer imagery is not downloaded, cached as game assets or converted into 3D geometry."
+    }
+  ],
+  "heightPolicy": {
+    "priority": [
+      "height",
+      "building:levels",
+      "estimated-building-type-default"
+    ],
+    "estimatedValuesAreNotSurveyed": true
+  },
+  "roadWidthPolicy": {
+    "priority": [
+      "width",
+      "estimated-highway-class-default"
+    ],
+    "estimatedWidthsAreNotSurveyed": true
+  },
+  "coveragePolicy": {
+    "currentDatasetLimit": "The DataMeet municipal/planning-zone source is a legacy reference (the cited municipal development plan is January 2015). Its six zones are not asserted to represent the whole current LDA development area.",
+    "expansionRequired": [
+      "Verify current LDA Master Plan 2031 planning-area and zone boundaries from a reusable, licensed GIS source.",
+      "Confirm OSM POI matches and coverage for LuLu Mall, Phoenix Palassio, Sahara Ganj, Fun Republic and Wave Mall.",
+      "Add supplemental OSM extracts for targets outside the legacy municipal-zone polygons before calling the map city-wide."
+    ],
+    "neverClaimCompleteBefore": "All mission-site resolutions are unique, coverage checks pass, and the generated district manifest includes every target area."
+  },
+  "generatedAt": "2026-12-30T07:42:34.835Z",
+  "cityBoundary": {
+    "url": "https://raw.githubusercontent.com/datameet/Municipal_Spatial_Data/master/Lucknow/Lucknow_city_boundary.geojson",
+    "license": "CC BY 4.0",
+    "featureCount": 1
+  },
+  "planningZones": {
+    "url": "https://raw.githubusercontent.com/datameet/Municipal_Spatial_Data/master/Lucknow/Lucknow_zone_boundary.geojson",
+    "license": "CC BY 4.0",
+    "count": 6
+  },
+  "worldOrigin": {
+    "lat": 26.850333735461177,
+    "lon": 80.93698748389178
+  },
+  "spatialValidation": {
+    "cityBoundaryFeatures": 1,
+    "validPlanningZones": 6,
+    "districtsWithFeatures": 6,
+    "emptyDistricts": [],
+    "reviewRequired": true
+  },
+  "featureCounts": {
+    "osmFeatures": 43573,
+    "buildings": 5340,
+    "roads": 35840
+  },
+  "missionSiteResolution": [
+    {
+      "id": "charbagh-station",
+      "name": "Charbagh Railway Station",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/way/101225610"
+      ]
+    },
+    {
+      "id": "aminabad",
+      "name": "Aminabad",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/node/10759426376"
+      ]
+    },
+    {
+      "id": "chowk",
+      "name": "Chowk",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "bara-imambara",
+      "name": "Bara Imambara",
+      "status": "ambiguous",
+      "matchedFeatureIds": [
+        "osm/way/212500740",
+        "osm/way/212500767"
+      ]
+    },
+    {
+      "id": "rumi-darwaza",
+      "name": "Rumi Darwaza",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/way/45743889"
+      ]
+    },
+    {
+      "id": "chota-imambara",
+      "name": "Chota Imambara",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/way/214212792"
+      ]
+    },
+    {
+      "id": "hussainabad",
+      "name": "Hussainabad",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "hazratganj",
+      "name": "Hazratganj",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/way/213237648"
+      ]
+    },
+    {
+      "id": "vidhan-sabha",
+      "name": "Uttar Pradesh Vidhan Sabha",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/way/469589299"
+      ]
+    },
+    {
+      "id": "kaiserbagh",
+      "name": "Kaiserbagh",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "lalbagh",
+      "name": "Lalbagh",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "civil-lines",
+      "name": "Civil Lines",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "gomti-nagar",
+      "name": "Gomti Nagar",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/way/1455918546"
+      ]
+    },
+    {
+      "id": "vibhuti-khand",
+      "name": "Vibhuti Khand",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "indira-nagar",
+      "name": "Indira Nagar",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "janeshwar-mishra-park",
+      "name": "Janeshwar Mishra Park",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "ambedkar-memorial-park",
+      "name": "Ambedkar Memorial Park",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "gomti-river",
+      "name": "Gomti River",
+      "status": "ambiguous",
+      "matchedFeatureIds": [
+        "osm/way/44426263",
+        "osm/way/662110533"
+      ]
+    },
+    {
+      "id": "lulu-mall",
+      "name": "LuLu Mall",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "phoenix-palassio",
+      "name": "Phoenix Palassio",
+      "status": "unmatched",
+      "matchedFeatureIds": []
+    },
+    {
+      "id": "sahara-ganj-mall",
+      "name": "Sahara Ganj Mall",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/way/416086510"
+      ]
+    },
+    {
+      "id": "fun-republic-mall",
+      "name": "Fun Republic Mall",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/way/390999298"
+      ]
+    },
+    {
+      "id": "wave-mall",
+      "name": "Wave Mall",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/node/1904209108"
+      ]
+    },
+    {
+      "id": "phoenix-united-mall",
+      "name": "Phoenix United Mall",
+      "status": "matched",
+      "matchedFeatureIds": [
+        "osm/way/1105067770"
+      ]
+    }
+  ]
+}
