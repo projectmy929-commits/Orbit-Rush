@@ -1,5 +1,5 @@
 {
-  "version": "1.0.1",
-  "build": "r30-auto-updates",
-  "releaseNotes": "Adds automatic update checks, a player-controlled update prompt and safer PWA cache activation."
+  "version": "1.0.2",
+  "build": "r32-city-map-viewer",
+  "releaseNotes": "Adds an online Lucknow satellite and hybrid map viewer with a route-map fallback. Map imagery is not bundled offline."
 }
