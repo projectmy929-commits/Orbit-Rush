@@ -36,7 +36,14 @@ jobs:
           node --check player.js
           node --check enemy.js
           node --check map.js
-          node --check map-provider.js
+                    node --check map-provider.js
+          node --check city-coordinate.js
+          node --check osm-to-geojson.js
+          node --check city-world.js
+          node --check district-streamer.js
+          node --check scripts/gis/build-lucknow-city.mjs
+          node --check tests/city-gis.mjs
+
           node --check ui.js
           node --check save.js
           node --check object-pool.js
@@ -50,7 +57,8 @@ jobs:
           node --check tests/save.mjs
           node --check tests/models.mjs
           node --check tests/cross-browser.mjs
-          node --check tests/pool.mjs
+                    node --check tests/pool.mjs
+
       - name: Repository, PWA and offline checks
         run: npm run qa
 

@@ -1,0 +1,48 @@
+name: Lucknow GIS data build
+on:
+  push:
+    branches:
+      - feature/lucknow-city-gis-foundation
+    paths:
+      - 'scripts/gis/**'
+      - 'city-data/**'
+      - 'city-coordinate.js'
+      - 'osm-to-geojson.js'
+      - 'city-world.js'
+      - 'district-streamer.js'
+      - '.github/workflows/lucknow-gis-build.yml'
+  workflow_dispatch:
+    inputs:
+      skip_osm:
+        description: "Download boundary files only; do not query Overpass"
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build-city-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Validate GIS conversion and runtime modules
+        run: npm run gis:validate
+      - name: Extract Lucknow GIS by planning zone
+        if: ${{ !inputs.skip_osm }}
+        run: npm run gis:build
+      - name: Download boundaries only
+        if: ${{ inputs.skip_osm }}
+        run: npm run gis:build -- --skip-osm
+      - name: Upload generated GIS data and attribution
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: orbit-rush-lucknow-gis-data
+          path: city-data/generated/**
+          if-no-files-found: error
+          retention-days: 14

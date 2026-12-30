@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "city": "Lucknow",
+  "country": "India",
+  "status": "source-configured-not-yet-extracted",
+  "coordinateReferenceSystem": "EPSG:4326",
+  "localProjection": "local equirectangular tangent-plane projection around each loaded district origin",
+  "districts": [],
+  "sources": [
+    {
+      "id": "datameet-lucknow-municipal-boundaries",
+      "dataset": "DataMeet Municipal Spatial Data — Lucknow city, planning-zone and ward boundaries",
+      "url": "https://github.com/datameet/Municipal_Spatial_Data/tree/master/Lucknow",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Lucknow municipal spatial data by DataMeet India community",
+      "dateWarning": "The published city development plan referenced by the source is dated January 2015; boundaries must be checked against current Lucknow Municipal Corporation/LDA sources before calling them current."
+    },
+    {
+      "id": "lucknow-development-authority-master-plan-reference",
+      "dataset": "Lucknow Development Authority — Master Plan 2031 and revised conversion plan",
+      "url": "https://ldalucknow.in/master-plan-map/",
+      "license": "Reference-only; no redistribution licence for the downloadable planning map has been established here",
+      "licenseUrl": null,
+      "attribution": "Lucknow Development Authority",
+      "dateWarning": "Official planning reference only. Not ingested into the game GIS extract; obtain a reusable georeferenced vector boundary and confirm permission before redistribution."
+    },
+    {
+      "id": "openstreetmap-lucknow-features",
+      "dataset": "OpenStreetMap roads, building footprints, waterways, parks and named POIs",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "Open Database License (ODbL)",
+      "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "attribution": "© OpenStreetMap contributors",
+      "dateWarning": "Coverage and geometry quality vary by feature and neighbourhood. Tags and source timestamps are retained where available."
+    },
+    {
+      "id": "maptiler-satellite-viewer",
+      "dataset": "Live satellite/hybrid basemap viewer",
+      "url": "https://docs.maptiler.com/guides/using-map/iframe/",
+      "license": "Provider plan and service terms",
+      "licenseUrl": "https://www.maptiler.com/terms/",
+      "attribution": "© MapTiler",
+      "dateWarning": "Viewer imagery is not downloaded, cached as game assets or converted into 3D geometry."
+    }
+  ],
+  "heightPolicy": {
+    "priority": [
+      "height",
+      "building:levels",
+      "estimated-building-type-default"
+    ],
+    "estimatedValuesAreNotSurveyed": true
+  },
+  "roadWidthPolicy": {
+    "priority": [
+      "width",
+      "estimated-highway-class-default"
+    ],
+    "estimatedWidthsAreNotSurveyed": true
+  },
+  "coveragePolicy": {
+    "currentDatasetLimit": "The DataMeet municipal/planning-zone source is a legacy reference (the cited municipal development plan is January 2015). Its six zones are not asserted to represent the whole current LDA development area.",
+    "expansionRequired": [
+      "Verify current LDA Master Plan 2031 planning-area and zone boundaries from a reusable, licensed GIS source.",
+      "Confirm OSM POI matches and coverage for LuLu Mall, Phoenix Palassio, Sahara Ganj, Fun Republic and Wave Mall.",
+      "Add supplemental OSM extracts for targets outside the legacy municipal-zone polygons before calling the map city-wide."
+    ],
+    "neverClaimCompleteBefore": "All mission-site resolutions are unique, coverage checks pass, and the generated district manifest includes every target area."
+  }
+}
