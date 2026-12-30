@@ -9,10 +9,7 @@ const ROOT = path.resolve(SCRIPT_DIR, '../..');
 const DATA_ROOT = path.join(ROOT, 'city-data');
 const DEFAULT_OUTPUT = path.join(DATA_ROOT, 'generated');
 const DATAMEET_BASE = 'https://raw.githubusercontent.com/datameet/Municipal_Spatial_Data/master/Lucknow';
-const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter'
-];
+const DEFAULT_OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
 const USER_AGENT = 'Orbit-Rush-Lucknow-GIS-Builder/1.0 (https://github.com/projectmy929-commits/Orbit-Rush)';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -133,26 +130,16 @@ async function downloadBoundaryFile(filename) {
 }
 
 async function requestOverpass(bounds, endpointOverride) {
-  const endpoints = endpointOverride ? [endpointOverride] : OVERPASS_ENDPOINTS;
+  const endpoint = endpointOverride || DEFAULT_OVERPASS_ENDPOINT;
   const query = getOverpassQuery(bounds);
-  let lastError;
-  for (const endpoint of endpoints) {
-    try {
-      const result = await fetchJson(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-        body: 'data=' + encodeURIComponent(query),
-        timeoutMs: 150000
-      }, 2);
-      if (!Array.isArray(result.elements)) throw new Error('Overpass response did not include an elements array.');
-      return { result, endpoint };
-    } catch (error) {
-      lastError = error;
-      console.warn('[GIS] ' + endpoint + ' failed: ' + error.message);
-      await pause(2000);
-    }
-  }
-  throw lastError || new Error('No Overpass endpoint returned data.');
+  const result = await fetchJson(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+    body: 'data=' + encodeURIComponent(query),
+    timeoutMs: 150000
+  }, 2);
+  if (!Array.isArray(result.elements)) throw new Error('Overpass response did not include an elements array.');
+  return { result, endpoint };
 }
 
 function flattenSites(manifest) {
@@ -163,7 +150,7 @@ function flattenSites(manifest) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: npm run gis:build -- [--output-dir city-data/generated] [--overpass-url URL] [--skip-osm]');
+    console.log('Usage: npm run gis:build -- [--output-dir city-data/generated] [--overpass-url URL] [--skip-osm]');\n    console.log('Default Overpass service: ' + DEFAULT_OVERPASS_ENDPOINT + ' (one serial request stream; no endpoint rotation).');
     return;
   }
   await fs.mkdir(args.outputDir, { recursive: true });
@@ -225,7 +212,7 @@ async function main() {
         returnedElements: response.result.elements.length,
         retainedFeatures: cityFeatures.length
       });
-      if (index < zoneFeatures.length - 1) await pause(1200);
+      if (index < zoneFeatures.length - 1) await pause(3000);
     }
   } else {
     for (let index = 0; index < zoneFeatures.length; index++) {
