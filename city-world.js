@@ -8,10 +8,10 @@ export function classifyLandmark(feature, preferredName = '') {
   const tags = tagsOf(feature);
   const name = [preferredName, tags.name, tags['name:en'], tags.alt_name, tags.official_name]
     .filter(Boolean).join(' ').toLowerCase();
-  if (tags.historic === 'city_gate' || /rumi\\s*(gate|darwaza)|turkish gate/.test(name)) return 'city-gate';
-  if (/imambara|imambada|residency/.test(name) || tags.amenity === 'place_of_worship') return 'heritage';
-  if (tags.building === 'train_station' || tags.railway === 'station' || /charbagh station|gomti nagar railway/.test(name)) return 'station';
-  if (tags.shop === 'mall' || /\\bmall\\b/.test(name)) return 'mall';
+  if (tags.historic === 'city_gate' || ['rumi gate', 'rumi darwaza', 'turkish gate'].some(term => name.includes(term))) return 'city-gate';
+  if (['imambara', 'imambada', 'residency'].some(term => name.includes(term))) return 'heritage';
+  if (tags.building === 'train_station' || tags.railway === 'station' || name.includes('charbagh station') || name.includes('gomti nagar railway')) return 'station';
+  if (tags.shop === 'mall' || name.includes('mall')) return 'mall';
   if (tags.government === 'legislative' || tags.office === 'government' || /vidhan sabha/.test(name)) return 'civic';
   if (/hazratganj|aminabad/.test(name)) return 'market';
   return null;
@@ -149,7 +149,8 @@ function makeLandmarkLabel(THREE, name, widthMeters = 14) {
   context.strokeStyle = '#e8c98d';
   context.lineWidth = 5;
   context.beginPath();
-  context.roundRect(8, 8, 624, 96, 24);
+  if (typeof context.roundRect === 'function') context.roundRect(8, 8, 624, 96, 24);
+  else context.rect(8, 8, 624, 96);
   context.fill();
   context.stroke();
   context.fillStyle = '#fff0ce';
