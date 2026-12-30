@@ -58,7 +58,7 @@ assert.ok(MAP_ATTRIBUTION.includes('OpenStreetMap contributors'));
 const exists = path => assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), 'Missing file: ' + path);
 
 const required = [
-  'index.html','style.css','game.js','open-world-controller.js','tests/free-roam.mjs','map-provider.js','city-coordinate.js','osm-to-geojson.js','city-world.js','district-streamer.js','scripts/gis/build-lucknow-city.mjs','tests/city-gis.mjs','city-data/manifest.json','city-data/mission-sites.json','update-manager.js','app-version.json','graphics-pipeline.js','environment-textures.js','procedural-geometry.js','retry-logic.js','collision.js','three.module.js','audio-system.js',
+  'index.html','style.css','game.js','open-world-controller.js','open-world-session.js','tests/free-roam.mjs','map-provider.js','city-coordinate.js','osm-to-geojson.js','city-world.js','district-streamer.js','scripts/gis/build-lucknow-city.mjs','tests/city-gis.mjs','city-data/manifest.json','city-data/mission-sites.json','update-manager.js','app-version.json','graphics-pipeline.js','environment-textures.js','procedural-geometry.js','retry-logic.js','collision.js','three.module.js','audio-system.js',
   'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','shadow-powers.js','cinematic-scenes.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
