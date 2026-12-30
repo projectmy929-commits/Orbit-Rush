@@ -16,6 +16,7 @@ import { createCinematicGraphics } from './graphics-pipeline.js';
 import { createEnvironmentTextures } from './environment-textures.js';
 import { createFacadeDetailGeometry } from './procedural-geometry.js';
 import { createFreeRoamController } from './open-world-controller.js';
+import { createOpenWorldSession } from './open-world-session.js';
 const $=id=>document.getElementById(id),canvas=$('game'),map=$('mini'),mc=map.getContext('2d'),fullMap=$('fullMap');
 const audio=createAudioSystem();
 let mapReturnState='menu',modelLoadReport=null,loadingReady=false,bootStarted=false,endlessMode=false,qaAnimationOverride=false,activeMapLayer='route';
@@ -457,7 +458,7 @@ function update(dt){
  if(!endlessMode&&dist>=currentLevelLength()&&(!finalBossLevel||bossDefeated)){toast(finalBossLevel?'बच गए! पुलिस स्टेशन पहुँच गए!':'बच गए! अगला इलाका खुल रहा है।');finish(true);return;}
 }
 
-function draw(){requestAnimationFrame(draw);let now=performance.now()/1000,rawDt=Math.max(.001,now-last||.016),dt=Math.min(.04,rawDt);last=now;elapsed+=dt;fpsWindowTime+=rawDt;fpsFrameCount++;if(fpsWindowTime>=1){fpsAverage=fpsFrameCount/fpsWindowTime;frameTimeAverage=1000/fpsAverage;$('fpsMonitor').textContent='FPS '+Math.round(fpsAverage)+' · '+frameTimeAverage.toFixed(1)+' ms';let nextScale=adaptivePixelScale;if(fpsAverage<28)nextScale=Math.max(.42,adaptivePixelScale-.12);else if(fpsAverage<45)nextScale=Math.max(.42,adaptivePixelScale-.06);else if(fpsAverage>58)nextScale=Math.min(1,adaptivePixelScale+.02);let nextShadows=adaptiveShadows;if(fpsAverage<28)nextShadows=false;else if(fpsAverage>50)nextShadows=true;if(Math.abs(nextScale-adaptivePixelScale)>.005||nextShadows!==adaptiveShadows){adaptivePixelScale=nextScale;adaptiveShadows=nextShadows;applyGraphicsQuality();graphics.resize();}$('fpsMonitor').title='Average over one second; adaptive render scale '+Math.round(adaptivePixelScale*100)+'% · shadows '+(adaptiveShadows?'on':'auto-off')+'; quality preset '+graphicsQuality.toUpperCase();fpsWindowTime=0;fpsFrameCount=0;}input.tick();if(state==='play')update(dt);else if(state==='free-roam'){const moving=freeRoamController?.update(dt)||false;if(hero?.model){if(!qaAnimationOverride)setModelAnimation(hero.model,moving?'walk':'idle');hero.model.scale.y=1;hero.model.position.y=0;}}else if(hero){if(hero.model){if(!qaAnimationOverride)setModelAnimation(hero.model,state==='over'?(resultWon?'victory':caught?'catch':'fall'):'idle');hero.model.scale.y=1;hero.model.position.y=0;}else animateHuman({userData:{arms:hero.arms,legs:hero.legs}},elapsed,.15);}
+function draw(){requestAnimationFrame(draw);let now=performance.now()/1000,rawDt=Math.max(.001,now-last||.016),dt=Math.min(.04,rawDt);last=now;elapsed+=dt;fpsWindowTime+=rawDt;fpsFrameCount++;if(fpsWindowTime>=1){fpsAverage=fpsFrameCount/fpsWindowTime;frameTimeAverage=1000/fpsAverage;$('fpsMonitor').textContent='FPS '+Math.round(fpsAverage)+' · '+frameTimeAverage.toFixed(1)+' ms';let nextScale=adaptivePixelScale;if(fpsAverage<28)nextScale=Math.max(.42,adaptivePixelScale-.12);else if(fpsAverage<45)nextScale=Math.max(.42,adaptivePixelScale-.06);else if(fpsAverage>58)nextScale=Math.min(1,adaptivePixelScale+.02);let nextShadows=adaptiveShadows;if(fpsAverage<28)nextShadows=false;else if(fpsAverage>50)nextShadows=true;if(Math.abs(nextScale-adaptivePixelScale)>.005||nextShadows!==adaptiveShadows){adaptivePixelScale=nextScale;adaptiveShadows=nextShadows;applyGraphicsQuality();graphics.resize();}$('fpsMonitor').title='Average over one second; adaptive render scale '+Math.round(adaptivePixelScale*100)+'% · shadows '+(adaptiveShadows?'on':'auto-off')+'; quality preset '+graphicsQuality.toUpperCase();fpsWindowTime=0;fpsFrameCount=0;}input.tick();if(state==='play')update(dt);else if(state==='free-roam'){const moving=freeRoamController?.update(dt)||false;if(freeRoamSession&&hero)freeRoamSession.updateFromLocal(hero.root.position.x,hero.root.position.z);if(hero?.model){if(!qaAnimationOverride)setModelAnimation(hero.model,moving?'walk':'idle');hero.model.scale.y=1;hero.model.position.y=0;}}else if(hero){if(hero.model){if(!qaAnimationOverride)setModelAnimation(hero.model,state==='over'?(resultWon?'victory':caught?'catch':'fall'):'idle');hero.model.scale.y=1;hero.model.position.y=0;}else animateHuman({userData:{arms:hero.arms,legs:hero.legs}},elapsed,.15);}
 if(hero&&state!=='free-roam'){const safePlayerX=THREE.MathUtils.clamp(hero.root.position.x,-2.35,2.35);hero.root.position.x=safePlayerX;/* Match camera X to the smoothly interpolated runner X so every lane stays centred in portrait and landscape. */camera.position.x=safePlayerX;camera.position.y+=(6.1-camera.position.y)*Math.min(1,dt*2);camera.position.z+=(15.5-camera.position.z)*Math.min(1,dt*2);camera.lookAt(safePlayerX,.9,-4.2);}segments.forEach(g=>g.children.forEach(o=>{if(o.userData?.decor){if(o.userData.modelMixer)animateHuman(o,elapsed,.82+(o.userData.phase%4)*.04,o.userData.ambientAnimation||'idle');else animateHuman(o,elapsed,.45,o.userData.ambientAnimation||'idle');}}));updateRain(dt);updateFx(dt);updateModelAnimations(dt,graphicsQuality,animationSpeedFactor);graphics.render({wet:weather===5,elapsed,reflectionObjects:puddleMeshes});if(!$('cutsceneOverlay').classList.contains('hidden'))cinematicStage?.render(elapsed);}
 function applyGraphicsQuality(){const q=qualityLevels[graphicsQuality];renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pixel*adaptivePixelScale,1.4));graphics.setQuality(graphicsQuality);const useShadows=q.shadows&&adaptiveShadows;renderer.shadowMap.enabled=useShadows;sun.castShadow=useShadows;sun.shadow.mapSize.set(q.shadowSize,q.shadowSize);$('graphicsQuality').value=graphicsQuality;save.settings={...(save.settings||{}),graphics:graphicsQuality};persist();try{localStorage.setItem('lucknow-graphics',graphicsQuality);}catch{}}
 $('graphicsQuality').addEventListener('change',e=>{graphicsQuality=qualityLevels[e.target.value]?e.target.value:'medium';applyGraphicsQuality();graphics.resize();setWeather();toast('Graphics: '+graphicsQuality.toUpperCase());});
@@ -466,31 +467,39 @@ let resizeQueued=false;function scheduleResize(){if(resizeQueued)return;resizeQu
 addEventListener('resize',scheduleResize,{passive:true});window.visualViewport?.addEventListener('resize',scheduleResize,{passive:true});screen.orientation?.addEventListener?.('change',scheduleResize);resize();
 const input=createInputController(canvas,{lane:move,jump,slide,rush,pause:()=>state==='play'?pause():state==='paused'?resume():false},{swipeThreshold:25,bufferMs:150,laneDelayMs:60,doubleTapMs:300});
 
-let freeRoamController=null;
+let freeRoamController=null,freeRoamSession=null,freeRoamSegmentsHidden=false;
 function exitFreeRoam(){
  if(state!=='free-roam')return;
  freeRoamController?.dispose();freeRoamController=null;
- $('freeRoamControls')?.classList.add('hidden');
- $('powers')?.classList.remove('hidden');
+ freeRoamSession?.dispose();freeRoamSession=null;
+ if(freeRoamSegmentsHidden){segments.forEach(segment=>{segment.visible=true;});freeRoamSegmentsHidden=false;}
+ $('freeRoamControls')?.classList.add('hidden');$('powers')?.classList.remove('hidden');
  state='menu';setGameState('menu');$('menu').classList.remove('hidden');
  camera.position.set(hero?.root.position.x||0,6.1,15.5);camera.lookAt(hero?.root.position.x||0,.9,-4.2);
 }
-function enterFreeRoam(){
- if(!loadingReady)return;
- input.clear();
- if(!hero)setCharacters();
- clearRun();
+async function enterFreeRoam(){
+ if(!loadingReady||state==='free-roam')return;
+ input.clear();if(!hero)setCharacters();clearRun();
  foes.forEach(foe=>{foe.root.visible=false;});
- if(bike){bike.root.visible=false;bikeAttackActive=false;}
- if(boss)boss.root.visible=false;
- hero.root.position.set(0,0,4.2);hero.root.rotation.set(0,Math.PI,0);
- hero.torso.position.y=0;hero.torso.scale.y=1;
+ if(bike){bike.root.visible=false;bikeAttackActive=false;}if(boss)boss.root.visible=false;
+ hero.root.position.set(0,0,0);hero.root.rotation.set(0,Math.PI,0);hero.torso.position.y=0;hero.torso.scale.y=1;
  state='free-roam';setGameState('running');
  $('menu').classList.add('hidden');$('pause').classList.add('hidden');$('over').classList.add('hidden');
  $('powers')?.classList.add('hidden');$('freeRoamControls')?.classList.remove('hidden');
- freeRoamController?.dispose();
- freeRoamController=createFreeRoamController({hero,camera,canvas,controls:[...document.querySelectorAll('[data-move-x]')],onExit:exitFreeRoam,speed:5.2,bounds:{minX:-7.5,maxX:7.5,minZ:-118,maxZ:10}});
- toast('Free roam preview: WASD / arrow keys ya on-screen controls');
+ freeRoamController?.dispose();freeRoamSession?.dispose();freeRoamSession=null;
+ try{
+  freeRoamSession=await createOpenWorldSession({THREE,scene,baseUrl:'./city-data/generated/',onDistrictLoaded:(id,stats)=>toast(id+' loaded · '+stats.buildings+' buildings'),onDistrictUnloaded:()=>{}});
+  const loaded=await freeRoamSession.updateFromLocal(hero.root.position.x,hero.root.position.z,true);
+  if(loaded.errors?.length)throw new Error(loaded.errors.join('; '));
+  segments.forEach(segment=>{segment.visible=false;});freeRoamSegmentsHidden=true;
+  toast('Real Lucknow GIS loaded · '+freeRoamSession.manifest.districts.length+' districts');
+ }catch(error){
+  freeRoamSession?.dispose();freeRoamSession=null;
+  toast('GIS files not installed yet · procedural free-roam preview');
+  console.warn('[Lucknow Run] Real GIS world unavailable:',error);
+ }
+ if(state!=='free-roam')return;
+ freeRoamController=createFreeRoamController({hero,camera,canvas,controls:[...document.querySelectorAll('[data-move-x]')],onExit:exitFreeRoam,speed:5.2,bounds:{minX:-12000,maxX:12000,minZ:-12000,maxZ:12000}});
 }
 function pause(){if(state!=='play')return;input.clear();audio.pause();state='paused';setGameState('pause');$('pause').classList.remove('hidden');}function resume(){if(state!=='paused')return;audio.unlock();audio.resume();state='play';setGameState('running');$('pause').classList.add('hidden');}
 $('mapPanel').addEventListener('click',openMap);$('mapPanel').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMap();}});$('mapCloseBtn').onclick=closeMap;$('mapOverlay').addEventListener('click',e=>{if(e.target===$('mapOverlay'))closeMap();});
