@@ -56,7 +56,8 @@ const converted = osmElementsToFeatureCollection(osmFixture);
 assert.equal(converted.type,'FeatureCollection');
 assert.equal(converted.features.length,5);
 assert.equal(converted.features.find(f=>f.id==='osm/way/10').geometry.type,'Polygon');
-assert.equal(converted.features.find(f=>f.id==='osm/way/11').geometry.type,'LineString');\nassert.equal(converted.features.find(f=>f.id==='osm/way/12').geometry.type,'Polygon');
+assert.equal(converted.features.find(f=>f.id==='osm/way/11').geometry.type,'LineString');
+assert.equal(converted.features.find(f=>f.id==='osm/way/12').geometry.type,'Polygon');
 assert.equal(converted.features.find(f=>f.id==='osm/relation/20').geometry.type,'Polygon');
 assert.equal(getFeatureName(converted.features.find(feature=>feature.id==='osm/node/1')),'Wave Mall');
 const siteMatches = resolveNamedSites(converted.features,[
