@@ -7,6 +7,7 @@ import {
   MAP_PLACES, CAMPAIGN_LEVELS, ROUTE_TOTAL_METRES,
   getTutorial, getLevelIntro, getEndingCutscene
 } from '../map.js';
+import { createMapTilerEmbedUrl, getStoredMapTilerKey, storeMapTilerKey, clearStoredMapTilerKey, MAP_ATTRIBUTION } from '../map-provider.js';
 
 const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const nativeProjectSettings = read('godot/project.godot');
@@ -195,7 +196,7 @@ assert.ok(game.includes('createFacadeDetailGeometry(THREE,variant)') && game.inc
 assert.ok(outfits.includes('createSecondaryClothPanel') && outfits.includes('updateCharacterOutfitPhysics') && outfits.includes('solveClothPair') && outfits.includes('Verlet cloth'), 'Rigged GLB outfits must include pinned, constrained, delta-time secondary cloth');
 assert.ok(loader.includes('updateCharacterOutfitPhysics') && loader.includes('clothPreviousWorldPosition') && loader.includes('updateModelAnimations(dt, quality'), 'Cloth must update after the existing GLB animation mixer with motion and quality inputs');
 assert.ok(game.includes('updateModelAnimations(dt,graphicsQuality,animationSpeedFactor)') && game.includes('animationSpeedFactor=speed/12'), 'Web cloth solver must receive the selected Low/Medium/High graphics tier');
-assert.ok(sw.includes('lucknow-run-r31-cloth-procedural') && sw.includes("'./procedural-geometry.js'"), 'PWA must version and precache the procedural geometry module');
+assert.ok(sw.includes('lucknow-run-r32-city-map-viewer') && sw.includes("'./procedural-geometry.js'"), 'PWA must version and precache the procedural geometry module');
 assert.ok(graphics.includes('createPuddleMaterial') && graphics.includes('uReflectionMatrix') && graphics.includes('reflectionTarget'), 'Wet-road puddles must use a camera-projected planar reflection target');
 assert.ok(graphics.includes('uBloomStrength') && graphics.includes('bright(vec3 c)') && graphics.includes('uContrast') && graphics.includes('uSaturation'), 'Selective emissive bloom and cinematic color grading must be active');
 assert.ok(graphics.includes('makeFogLayer(-22') && graphics.includes('createVolumetricBeam') && graphics.includes('uDensity') && graphics.includes('uDepth') && graphics.includes('smoothstep(12.0, 92.0, uDepth)'), 'Layered atmospheric fog must blend by scene depth and height with streetlight scattering beams');
@@ -209,7 +210,7 @@ assert.ok(graphics.includes('function setQuality(preset)') && graphics.includes(
 assert.ok(game.includes('graphics.setQuality(graphicsQuality)'), 'Game graphics preset must propagate to the cinematic post-process pipeline');
 assert.ok(game.includes('rainSplashes') && game.includes('lightningFlash') && game.includes('graphics.render({wet:weather===5') && game.includes('screen-space-streaks') && game.includes('gl_PointCoord'), 'Rain must render tapered streak particles, ground splashes, lightning and wet reflections');
 assert.ok(game.includes('__LUCKNOW_QA_GRAPHICS__') && game.includes('__LUCKNOW_QA_SET_WEATHER__'), 'Graphics pipeline must expose deterministic QA diagnostics');
-assert.ok(sw.includes('lucknow-run-r31-cloth-procedural') && sw.includes("'./graphics-pipeline.js'") && sw.includes("'./environment-textures.js'"), 'PWA must precache both cinematic and procedural PBR graphics modules');
+assert.ok(sw.includes('lucknow-run-r32-city-map-viewer') && sw.includes("'./graphics-pipeline.js'") && sw.includes("'./environment-textures.js'"), 'PWA must precache both cinematic and procedural PBR graphics modules');
 assert.ok(game.includes('adaptivePixelScale') && game.includes('fpsWindowTime') && game.includes('frameTimeAverage') && game.includes('q.pixel*adaptivePixelScale'), 'Adaptive pixel ratio and FPS/frame-time monitoring must be active');
 assert.ok(game.includes('adaptiveShadows') && game.includes('Math.max(.42,adaptivePixelScale-.12)') && game.includes('fpsAverage<28') && game.includes('q.shadows&&adaptiveShadows'), 'Low-frame-rate fallback must reduce render scale and temporarily disable shadows without changing the selected quality preset');
 assert.ok(game.includes("from './environment-textures.js'") && game.includes('createEnvironmentTextures(THREE,renderer)'), 'The game must create local procedural PBR textures without network dependencies');
@@ -280,7 +281,7 @@ assert.ok(game.includes('data.ready')||cinematicModule.includes("canvas.dataset.
 assert.ok(cinematicModule.includes('new THREE.WebGLRenderer')&&cinematicModule.includes('function buildScene')&&cinematicModule.includes("'rain-boss'"),'Chapter scenes must be built with actual Three.js geometry and a WebGL renderer');
 assert.ok(html.includes('id="cutscene3d"')&&game.includes("createCinematicStage($('cutscene3d'))")&&game.includes("cinematicStage?.render(elapsed)"),'Cutscene story cards must render the live 3D stage');
 assert.ok(game.includes("'./shadow-powers.js','./cinematic-scenes.js'"),'PWA startup preload must include the power and cinematic modules');
-assert.ok(sw.includes('lucknow-run-r31-cloth-procedural')&&sw.includes("'./shadow-powers.js'")&&sw.includes("'./cinematic-scenes.js'"),'Offline cache must include the new Shadow and 3D scene modules');
+assert.ok(sw.includes('lucknow-run-r32-city-map-viewer')&&sw.includes("'./shadow-powers.js'")&&sw.includes("'./cinematic-scenes.js'"),'Offline cache must include the new Shadow and 3D scene modules');
 assert.ok(getTutorial().text.includes('Shadow King')&&getTutorial().text.includes('Phantom Decoy'),'Tutorial must describe the new enemy-specific powers');
 
 assert.ok(ui.includes('activeCutscene') && ui.includes('clearTimeout(timer)') && ui.includes('cancelCutscene'), 'Cutscene framework must prevent duplicate timers and support clean cancellation');
@@ -339,7 +340,7 @@ for (const name of allowedModels) assert.ok(sw.includes("'" + name + "'"), 'Serv
 for (const path of ['audio-system.js','asset-loader.js','character-outfits.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js','three.module.js','icon-192.png','icon-512.png','manifest.webmanifest','models/manifest.json']) {
   assert.ok(sw.includes('./' + path), 'Not precached: ' + path);
 }
-assert.ok(sw.includes('lucknow-run-r31-cloth-procedural'), 'PWA cache version must bump when graphics or offline assets change');
+assert.ok(sw.includes('lucknow-run-r32-city-map-viewer'), 'PWA cache version must bump when graphics or offline assets change');
 assert.ok(sw.includes("'./collision.js'"), 'Offline PWA must precache the collision module');
 for (const path of ['./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md']) assert.ok(sw.includes(path), 'Offline PWA must cache: '+path);
 assert.ok(html.includes('<script type="module" src="./update-manager.js"></script>'),'The game shell must load its dedicated update manager');
