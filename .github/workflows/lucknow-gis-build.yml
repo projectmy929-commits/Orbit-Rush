@@ -52,6 +52,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
           git add -f city-data/generated/*.geojson city-data/generated/manifest.json city-data/generated/attribution.json
           if git diff --cached --quiet; then
             echo "No GIS data changes to commit."
