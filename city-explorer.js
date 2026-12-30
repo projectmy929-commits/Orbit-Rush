@@ -87,7 +87,7 @@ async function startWorld(districts) {
     const dataResponse = await fetch('./city-data/generated/' + encodeURIComponent(district.geojson), { cache: 'force-cache' });
     if (!dataResponse.ok) throw new Error('District file missing: ' + district.geojson);
     const geojson = await dataResponse.json();
-    const city = createCityWorld(THREE, geojson, { origin: district.origin, name: district.name, lodDistance: 95 });
+    const city = createCityWorld(THREE, geojson, { origin: districts[0].origin, name: district.name, lodDistance: 95 });
     cityGroups.push(city);
     scene.add(city);
     loaded.push(district);
