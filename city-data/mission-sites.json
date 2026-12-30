@@ -6,10 +6,10 @@
       "id": "historic-lucknow",
       "name": "Historic Lucknow",
       "sites": [
-        { "id": "charbagh-station", "name": "Charbagh Railway Station", "aliases": ["Lucknow Charbagh", "Lucknow NR Railway Station"], "kind": "railway-station" },
+        { "id": "charbagh-station", "name": "Charbagh Railway Station", "aliases": ["Lucknow Charbagh", "Lucknow NR Railway Station", "Lucknow Charbagh Station"], "kind": "railway-station" },
         { "id": "aminabad", "name": "Aminabad", "aliases": ["Aminabad Market"], "kind": "market-area" },
         { "id": "chowk", "name": "Chowk", "aliases": ["Chowk Lucknow"], "kind": "market-area" },
-        { "id": "bara-imambara", "name": "Bara Imambara", "aliases": ["Asafi Imambara", "Bara Imambada"], "kind": "heritage-landmark" },
+        { "id": "bara-imambara", "name": "Bara Imambara", "aliases": ["Asafi Imambara", "Bara Imambada"], "geometryTypes": ["Polygon", "MultiPolygon"], "requiredTags": { "building": "yes" }, "kind": "heritage-landmark" },
         { "id": "rumi-darwaza", "name": "Rumi Darwaza", "aliases": ["Rumi Gate"], "kind": "heritage-landmark" },
         { "id": "chota-imambara", "name": "Chota Imambara", "aliases": ["Husainabad Imambara", "Chhota Imambara"], "kind": "heritage-landmark" },
         { "id": "hussainabad", "name": "Hussainabad", "aliases": ["Husainabad"], "kind": "neighbourhood" }
@@ -20,7 +20,7 @@
       "name": "Central Lucknow",
       "sites": [
         { "id": "hazratganj", "name": "Hazratganj", "aliases": ["Hazrat Ganj", "Hazratganj Market"], "kind": "commercial-area" },
-        { "id": "vidhan-sabha", "name": "Uttar Pradesh Vidhan Sabha", "aliases": ["UP Vidhan Sabha", "Vidhan Bhawan"], "kind": "government-building" },
+        { "id": "vidhan-sabha", "name": "Uttar Pradesh Vidhan Sabha", "aliases": ["UP Vidhan Sabha", "Vidhan Bhawan", "Vidhan Sabha"], "kind": "government-building" },
         { "id": "kaiserbagh", "name": "Kaiserbagh", "aliases": ["Qaiserbagh"], "kind": "neighbourhood" },
         { "id": "lalbagh", "name": "Lalbagh", "aliases": ["Lal Bagh Lucknow"], "kind": "neighbourhood" },
         { "id": "civil-lines", "name": "Civil Lines", "aliases": ["Civil Lines Lucknow"], "kind": "neighbourhood" }
@@ -45,7 +45,7 @@
         { "id": "lulu-mall", "name": "LuLu Mall", "aliases": ["Lulu Mall Lucknow"], "kind": "shopping-mall" },
         { "id": "phoenix-palassio", "name": "Phoenix Palassio", "aliases": ["Palassio"], "kind": "shopping-mall" },
         { "id": "sahara-ganj-mall", "name": "Sahara Ganj Mall", "aliases": ["Saharaganj Mall"], "kind": "shopping-mall" },
-        { "id": "fun-republic-mall", "name": "Fun Republic Mall", "aliases": ["Fun Republic"], "kind": "shopping-mall" },
+        { "id": "fun-republic-mall", "name": "Fun Republic Mall", "aliases": [], "kind": "shopping-mall" },
         { "id": "wave-mall", "name": "Wave Mall", "aliases": ["Wave Mall Lucknow"], "kind": "shopping-mall" }
       ]
     }
