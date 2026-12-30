@@ -5,6 +5,7 @@ import { MODEL_KEYS, loadOptionalModels, makeModelInstance, setModelAnimation, u
 import { PLAYER_PROFILES, createInputController } from './player.js';
 import { GOON_PROFILES, BOSS_PROFILE, getChaseFormation, getChaseWarning, getFacingYaw, smoothYaw } from './enemy.js';
 import { MAP_PLACES, CAMPAIGN_LEVELS, ROUTE_TOTAL_METRES, getTutorial, getLevelIntro, getAreaCutscene, getEndingCutscene } from './map.js';
+import { createMapTilerEmbedUrl, getStoredMapTilerKey, storeMapTilerKey, clearStoredMapTilerKey } from './map-provider.js';
 import { showCutscene, setGameState } from './ui.js';
 import { loadGameSave, saveGameSave } from './save.js';
 import { createObjectPool } from './object-pool.js';
@@ -16,7 +17,7 @@ import { createEnvironmentTextures } from './environment-textures.js';
 import { createFacadeDetailGeometry } from './procedural-geometry.js';
 const $=id=>document.getElementById(id),canvas=$('game'),map=$('mini'),mc=map.getContext('2d'),fullMap=$('fullMap');
 const audio=createAudioSystem();
-let mapReturnState='menu',modelLoadReport=null,loadingReady=false,bootStarted=false,endlessMode=false,qaAnimationOverride=false;
+let mapReturnState='menu',modelLoadReport=null,loadingReady=false,bootStarted=false,endlessMode=false,qaAnimationOverride=false,activeMapLayer='route';
 const places=MAP_PLACES,levels=CAMPAIGN_LEVELS;
 const LEVEL_COUNT=levels.length;
 const levelLength=index=>levels[Math.max(0,Math.min(LEVEL_COUNT-1,index))].length;
@@ -296,9 +297,54 @@ function drawRouteMap(targetCanvas){
  c.beginPath();c.arc(current.x,current.y,full?12:6,0,Math.PI*2);c.fillStyle='#63f4c2';c.shadowColor='#63f4c2';c.shadowBlur=full?20:10;c.fill();c.shadowBlur=0;
  for(let n=0;n<3;n++){const enemy=pointAtDistance(Math.max(0,worldDistance-(enemyGap+n*2.4)));c.beginPath();c.arc(enemy.x,enemy.y,full?10:5,0,Math.PI*2);c.fillStyle=Date.now()%440<220?'#ff3e3e':'#9e2525';c.shadowColor='#ff3030';c.shadowBlur=full?13:6;c.fill();c.shadowBlur=0;}
 }
-function updateMap(){drawRouteMap(map);if(!$('mapOverlay').classList.contains('hidden'))drawRouteMap(fullMap);}
-function openMap(){mapReturnState=state;if(state==='play'){audio.pause();state='paused';setGameState('pause');$('pause').classList.remove('hidden');}$('mapOverlay').classList.remove('hidden');drawRouteMap(fullMap);}
-function closeMap(){$('mapOverlay').classList.add('hidden');if(mapReturnState==='play'){state='paused';$('pause').classList.remove('hidden');}else{state=mapReturnState;}}
+function updateMap(){drawRouteMap(map);if(!$('mapOverlay').classList.contains('hidden')&&activeMapLayer==='route')drawRouteMap(fullMap);}
+function setMapLayer(layer){
+ const validLayer=['route','satellite-v4','hybrid-v4'].includes(layer)?layer:'route';
+ activeMapLayer=validLayer;
+ const routeMode=validLayer==='route';
+ const iframe=$('cityMapFrame'),setup=$('mapProviderSetup'),keyInput=$('mapTilerKey');
+ const buttons=[['routeMapBtn','route'],['satelliteMapBtn','satellite-v4'],['hybridMapBtn','hybrid-v4']];
+ buttons.forEach(([id,idLayer])=>$(id).classList.toggle('selected',idLayer===validLayer));
+ setup.classList.add('hidden');
+ iframe.classList.add('hidden');
+ if(routeMode){
+  iframe.removeAttribute('src');
+  fullMap.classList.remove('hidden');
+  $('routeMapLegend').classList.remove('hidden');
+  $('mapFootnote').classList.remove('hidden');
+  drawRouteMap(fullMap);
+  return true;
+ }
+ const key=getStoredMapTilerKey();
+ if(!key){
+  fullMap.classList.remove('hidden');
+  $('routeMapLegend').classList.remove('hidden');
+  $('mapFootnote').classList.remove('hidden');
+  keyInput.value='';
+  $('mapProviderMessage').textContent='Satellite layer ke liye restricted MapTiler public key chahiye. Key add hone tak game route map neeche dikhega.';
+  setup.classList.remove('hidden');
+  drawRouteMap(fullMap);
+  return false;
+ }
+ try{
+  iframe.src=createMapTilerEmbedUrl({key,style:validLayer});
+  fullMap.classList.add('hidden');
+  $('routeMapLegend').classList.add('hidden');
+  $('mapFootnote').classList.add('hidden');
+  setup.classList.add('hidden');
+  iframe.classList.remove('hidden');
+  return true;
+ }catch(error){
+  $('mapProviderMessage').textContent=error.message||'Satellite map load nahi hua.';
+  setup.classList.remove('hidden');
+  fullMap.classList.remove('hidden');
+  $('routeMapLegend').classList.remove('hidden');
+  $('mapFootnote').classList.remove('hidden');
+  return false;
+ }
+}
+function openMap(){mapReturnState=state;if(state==='play'){audio.pause();state='paused';setGameState('pause');$('pause').classList.remove('hidden');}$('mapOverlay').classList.remove('hidden');setMapLayer('route');}
+function closeMap(){$('mapOverlay').classList.add('hidden');$('cityMapFrame').removeAttribute('src');if(mapReturnState==='play'){state='paused';$('pause').classList.remove('hidden');}else{state=mapReturnState;}}
 function ensureRain(){if(!rain){const count=graphicsQuality==='high'?720:graphicsQuality==='low'?260:460,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*18;positions[i*3+1]=Math.random()*12;positions[i*3+2]=-Math.random()*95;}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));const rainMaterial=new THREE.ShaderMaterial({uniforms:{uColor:{value:new THREE.Color(0xb6dff2)},uOpacity:{value:.76}},vertexShader:`uniform float uOpacity;varying float vFade;void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mvPosition;gl_PointSize=clamp(3.6*(55.0/max(1.0,-mvPosition.z)),1.35,4.8);vFade=clamp(1.0-(-mvPosition.z/125.0),.22,1.0);}`,fragmentShader:`uniform vec3 uColor;uniform float uOpacity;varying float vFade;void main(){vec2 p=gl_PointCoord-vec2(.5);float streak=1.0-smoothstep(.035,.13,abs(p.x+p.y*.34));float ends=smoothstep(0.02,.18,gl_PointCoord.y)*(1.0-smoothstep(.78,.99,gl_PointCoord.y));float alpha=streak*ends*uOpacity*vFade;if(alpha<.025)discard;gl_FragColor=vec4(uColor,alpha);}`,transparent:true,depthWrite:false,toneMapped:false});rainMaterial.userData.rainStyle='screen-space-streaks';rain=new THREE.Points(geo,rainMaterial);scene.add(rain);const ringGeometry=new THREE.RingGeometry(.035,.12,12);for(let i=0;i<28;i++){const mesh=new THREE.Mesh(ringGeometry,new THREE.MeshBasicMaterial({color:0x8bd4e6,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));mesh.rotation.x=-Math.PI/2;mesh.visible=false;scene.add(mesh);rainSplashes.push({mesh,life:0});}}rain.visible=weather===5;}
 function updateRain(dt){if(!rain?.visible){lightningFlash.intensity=0;rainSplashes.forEach(s=>{s.mesh.visible=false;s.life=0;});return;}const attr=rain.geometry.attributes.position;for(let i=0;i<attr.count;i++){let y=attr.getY(i)-25*dt,z=attr.getZ(i)+4.8*dt;if(y<0){y=10+Math.random()*3;z=-Math.random()*95;}attr.setY(i,y);attr.setZ(i,z);}attr.needsUpdate=true;rainSplashTimer-=dt;if(rainSplashTimer<=0){rainSplashTimer=.065;const splash=rainSplashes.find(item=>item.life<=0);if(splash){splash.life=.32;splash.mesh.visible=true;splash.mesh.position.set((Math.random()-.5)*10,.025,-3-Math.random()*30);splash.mesh.scale.setScalar(.55);splash.mesh.material.opacity=.62;}}for(const splash of rainSplashes){if(splash.life<=0)continue;splash.life-=dt;const progress=1-Math.max(0,splash.life)/.32;splash.mesh.scale.setScalar(.55+progress*1.15);splash.mesh.material.opacity=Math.max(0,splash.life/.32)*.62;if(splash.life<=0)splash.mesh.visible=false;}lightningTimer-=dt;if(lightningTimer<=0){lightningRemaining=.16;lightningTimer=7+Math.random()*9;}if(lightningRemaining>0){lightningRemaining-=dt;lightningFlash.intensity=lightningRemaining>0?2.8:0;}else lightningFlash.intensity=0;}
 function spawnBurst(x,y,z,color=0xc58c4f,count=18){const geo=new THREE.BufferGeometry(),positions=new Float32Array(count*3),velocity=[];for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*.3;positions[i*3+1]=0;positions[i*3+2]=(Math.random()-.5)*.3;velocity.push([(Math.random()-.5)*3,Math.random()*3+1,(Math.random()-.5)*2]);}geo.setAttribute('position',new THREE.BufferAttribute(positions,3));const points=new THREE.Points(geo,new THREE.PointsMaterial({color,size:.11,transparent:true,opacity:.85,depthWrite:false}));points.position.set(x,y,z);scene.add(points);fxParticles.push({points,velocity,life:.65});}
@@ -421,6 +467,11 @@ const input=createInputController(canvas,{lane:move,jump,slide,rush,pause:()=>st
 
 function pause(){if(state!=='play')return;input.clear();audio.pause();state='paused';setGameState('pause');$('pause').classList.remove('hidden');}function resume(){if(state!=='paused')return;audio.unlock();audio.resume();state='play';setGameState('running');$('pause').classList.add('hidden');}
 $('mapPanel').addEventListener('click',openMap);$('mapPanel').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMap();}});$('mapCloseBtn').onclick=closeMap;$('mapOverlay').addEventListener('click',e=>{if(e.target===$('mapOverlay'))closeMap();});
+$('routeMapBtn').onclick=()=>setMapLayer('route');
+$('satelliteMapBtn').onclick=()=>setMapLayer('satellite-v4');
+$('hybridMapBtn').onclick=()=>setMapLayer('hybrid-v4');
+$('saveMapTilerKeyBtn').onclick=()=>{try{storeMapTilerKey($('mapTilerKey').value);$('mapProviderMessage').textContent='Key is browser mein save ho gayi. Satellite layer load ho rahi hai.';setMapLayer(activeMapLayer==='route'?'hybrid-v4':activeMapLayer);}catch(error){$('mapProviderMessage').textContent=error.message||'Key save nahi hui.';}};
+$('removeMapTilerKeyBtn').onclick=()=>{clearStoredMapTilerKey();$('mapTilerKey').value='';$('mapProviderMessage').textContent='Saved key is device se remove kar di gayi.';setMapLayer('route');};
 $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('restart').onclick=()=>start(endlessMode);$('start').onclick=()=>start(false);$('endlessBtn').onclick=()=>start(true);$('rushBtn').onclick=rush;$('shieldBtn').onclick=shield;$('magnetBtn').onclick=magnet;
 $('shadowKingBtn').onclick=()=>activateShadowPower('shadowKing');$('shadowVeilBtn').onclick=()=>activateShadowPower('shadowVeil');$('phantomDecoyBtn').onclick=()=>activateShadowPower('phantomDecoy');$('darkPulseBtn').onclick=()=>activateShadowPower('darkPulse');
 const savedMusicVolume=Number.isFinite(Number(save.settings?.musicVolume))?Math.max(0,Math.min(1,Number(save.settings.musicVolume))):audio.getState().musicVolume;audio.setMusicVolume(savedMusicVolume);$('musicVolume').value=String(savedMusicVolume);
@@ -434,7 +485,7 @@ $('missionBtn').onclick=()=>{$('missions').classList.remove('hidden');$('mission
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('selected',x===b));});document.querySelectorAll('.char').forEach(b=>b.onclick=()=>selectChar(b.dataset.char));document.querySelectorAll('.upgrade').forEach(b=>b.onclick=()=>buyPowerUpgrade(Number(b.dataset.upgrade)));
 $('reviveBtn').onclick=()=>{if(state!=='revive'||reviveUsed||((save.wallet||0)+runCoins)<100)return;const bank=Math.max(0,save.wallet||0),fromBank=Math.min(100,bank),fromRun=100-fromBank;save.wallet=bank-fromBank;runCoins=Math.max(0,runCoins-fromRun);score=scoreNow();persist();reviveUsed=true;$('reviveOverlay').classList.add('hidden');state='play';setGameState('running');hitWindow=0;stumbleT=0;enemyGap=10;hp=1;audio.resume();toast('REVIVE! 100 coins खर्च हुए — फिर दौड़ो!');hud();};
 $('skipRevive').onclick=()=>{if(state!=='revive')return;$('reviveOverlay').classList.add('hidden');state='play';finish(false);};
-const bootFiles=['./index.html','./style.css','./game.js','./retry-logic.js','./collision.js','./three.module.js','./audio-system.js','./asset-loader.js','./procedural-geometry.js','./meshopt_decoder.module.js','./player.js','./enemy.js','./map.js','./ui.js','./save.js','./object-pool.js','./GLTFLoader.js','./BufferGeometryUtils.js','./SkeletonUtils.js','./shadow-powers.js','./cinematic-scenes.js','./manifest.webmanifest','./sw.js','./lucknow-run-icon.svg','./icon-192.png','./icon-512.png','./models/manifest.json','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md'];
+const bootFiles=['./index.html','./style.css','./game.js','./retry-logic.js','./collision.js','./three.module.js','./audio-system.js','./asset-loader.js','./procedural-geometry.js','./meshopt_decoder.module.js','./player.js','./enemy.js','./map.js','./map-provider.js','./ui.js','./save.js','./object-pool.js','./GLTFLoader.js','./BufferGeometryUtils.js','./SkeletonUtils.js','./shadow-powers.js','./cinematic-scenes.js','./manifest.webmanifest','./sw.js','./lucknow-run-icon.svg','./icon-192.png','./icon-512.png','./models/manifest.json','./models/animations/rocketbox-anims-male.glb','./models/animations/rocketbox-anims-female.glb','./models/LICENSE-ROCKETBOX.md','./models/LICENSE-ROCKETBOX-THREEJS.md','./models/CREDITS-ROCKETBOX.md'];
 function paintLoading(percent,status){const p=Math.max(0,Math.min(100,percent));$('loadingBar').style.width=p.toFixed(1)+'%';$('loadingPercent').textContent=Math.floor(p)+'%';$('loadingStatus').textContent=status;}
 async function consumeResponse(response,onProgress){if(!response.ok)throw new Error('HTTP '+response.status);const total=Number(response.headers.get('content-length'))||0;if(response.body?.getReader){const reader=response.body.getReader();let loaded=0;while(true){const part=await reader.read();if(part.done)break;loaded+=part.value.byteLength;onProgress(total?Math.min(.99,loaded/total):0,loaded,total);}return loaded;}const data=await response.arrayBuffer();onProgress(.99,data.byteLength,total||data.byteLength);return data.byteLength;}
 async function preloadGame(){const screen=$('loadingScreen');screen.classList.remove('hidden');$('loadingRetry').classList.add('hidden');$('start').disabled=true;paintLoading(0,'गेम की फाइलें जाँची जा रही हैं…');try{let done=0;for(const path of bootFiles){const response=await fetchWithRetry(path,{cache:'default'},{attempts:3,timeoutMs:18000,baseDelayMs:200,maxDelayMs:1400,onRetry:(error,attempt,maxAttempts)=>console.warn('[Lucknow Run] Retrying startup file',path,attempt+1,'of',maxAttempts,error)});await consumeResponse(response,fraction=>paintLoading(((done+fraction)/bootFiles.length)*86,'लोड हो रहा है: '+path.replace('./','')));done++;paintLoading((done/bootFiles.length)*86,'तैयार: '+path.replace('./',''));}modelLoadReport=await loadOptionalModels(info=>{const fraction=info.total?info.done/info.total:1;const detail=info.status==='loaded'?info.key+'.glb तैयार':info.status==='downloading'?info.key+'.glb डाउनलोड हो रहा है':'Procedural fallback: '+info.key;paintLoading(86+fraction*14,'3D मॉडल जाँच: '+detail);});const requiredModels=[...new Set([...Object.values(PLAYER_PROFILES).map(profile=>profile.modelKey),...GOON_PROFILES.map(profile=>profile.modelKey),BOSS_PROFILE.modelKey,'bike-rider'])];const missingModels=requiredModels.filter(key=>!modelLoadReport.loaded.includes(key));if(missingModels.length)throw new Error('ज़रूरी rigged 3D मॉडल लोड नहीं हुए: '+missingModels.join(', '));const missingAnimations=['male','female'].filter(gender=>!modelLoadReport.animationSets.includes(gender));if(missingAnimations.length)throw new Error('ज़रूरी animation packs लोड नहीं हुए: '+missingAnimations.join(', '));if(modelLoadReport.errors.length)throw new Error('3D asset loading reported errors: '+modelLoadReport.errors.join(' | '));paintLoading(100,'सभी आवश्यक 3D मॉडल और animations तैयार हैं।');loadingReady=true;$('start').disabled=false;setTimeout(()=>screen.classList.add('hidden'),220);return true;}catch(error){loadingReady=false;$('start').disabled=true;paintLoading(0,'लोडिंग विफल: '+(error?.message||'फाइल नहीं मिली'));$('loadingRetry').classList.remove('hidden');return false;}}
