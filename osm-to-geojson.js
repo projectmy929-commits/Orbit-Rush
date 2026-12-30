@@ -143,11 +143,21 @@ export function resolveNamedSites(features, sites) {
       .filter(Boolean);
     const matches = source.filter(feature => {
       const tags = feature?.properties?.tags || {};
-      const names = [tags['name:en'], tags.name, tags.official_name, tags.alt_name, tags['short_name']]
+      const primaryNames = [tags['name:en'], tags.name, tags.official_name]
         .flatMap(value => String(value || '').split(';'))
         .map(value => value.trim().toLocaleLowerCase('en'))
         .filter(Boolean);
-      return aliases.some(alias => names.includes(alias));
+      const secondaryNames = [tags.alt_name, tags['short_name']]
+        .flatMap(value => String(value || '').split(';'))
+        .map(value => value.trim().toLocaleLowerCase('en'))
+        .filter(Boolean);
+      return aliases.some(alias => primaryNames.includes(alias)) ||
+        (!source.some(candidate => {
+          const candidateTags = candidate?.properties?.tags || {};
+          return [candidateTags['name:en'], candidateTags.name, candidateTags.official_name]
+            .flatMap(value => String(value || '').split(';'))
+            .some(value => aliases.includes(value.trim().toLocaleLowerCase('en')));
+        }) && aliases.some(alias => secondaryNames.includes(alias)));
     });
     return {
       id: site.id,
