@@ -116,7 +116,7 @@ export function osmElementsToFeatureCollection(elements) {
     const coordinates = normaliseGeometry(element.geometry);
     if (coordinates.length < 2) continue;
     const isClosed = coordinates.length >= 4 && samePoint(coordinates[0], coordinates[coordinates.length - 1]);
-    const isArea = isClosed && Boolean(tags.building || tags.landuse || tags.leisure || tags.natural === 'water');
+    const isArea = isClosed && Boolean(tags.building || tags.landuse || tags.leisure || tags.shop || tags.amenity || tags.natural === 'water' || tags.waterway);
     features.push({
       type: 'Feature',
       id: `osm/way/${element.id}`,
