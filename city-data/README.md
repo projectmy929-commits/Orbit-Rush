@@ -23,7 +23,7 @@ npm run gis:validate
 
 The builder downloads the DataMeet city/zone boundary GeoJSON, then queries the public Overpass API by planning-zone bounding boxes. It writes local generated district files under `city-data/generated/zone-*.geojson`, a generated manifest and a source attribution file. Generated OSM data is not checked in automatically: review feature coverage, ODbL distribution obligations, tile size and actual site matches before committing or distributing it.
 
-For a saved Overpass response or alternate source extract, use `node scripts/gis/build-lucknow-city.mjs --input <overpass-response.json>` only after manually preparing one valid zone response. Do not send repeated city-wide bulk requests to Overpass; the script serializes requests and applies backoff.
+The builder currently expects the published DataMeet boundary filenames and a valid Overpass service response. It supports `--skip-osm` for boundary-only setup and `--overpass-url` to select another compatible Overpass endpoint. It does not accept arbitrary saved extracts yet. Do not send repeated city-wide bulk requests to Overpass; the script serializes requests and applies backoff.
 
 ## Geometry confidence
 
