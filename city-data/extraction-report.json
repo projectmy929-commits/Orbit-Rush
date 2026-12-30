@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "city": "Lucknow",
+  "generatedAt": "2026-12-30T01:15:20.133Z",
+  "status": "downloaded-six-legacy-planning-zones-needs-coverage-and-site-review",
+  "sourceSnapshot": "OpenStreetMap base timestamp 2026-12-30T01:13:02Z",
+  "boundarySource": {
+    "name": "DataMeet India community — Lucknow municipal planning zones",
+    "license": "CC BY 4.0",
+    "dateWarning": "Legacy planning boundary dataset; not a verified current full LDA boundary."
+  },
+  "featureSource": {
+    "name": "OpenStreetMap contributors",
+    "license": "ODbL 1.0",
+    "overpassEndpoint": "https://overpass-api.de/api/interpreter"
+  },
+  "totals": {
+    "districts": 6,
+    "features": 43573,
+    "buildings": 5340,
+    "roads": 35840
+  },
+  "zones": [
+    {
+      "id": "zone-01",
+      "features": 2934
+    },
+    {
+      "id": "zone-02",
+      "features": 3930
+    },
+    {
+      "id": "zone-03",
+      "features": 9984
+    },
+    {
+      "id": "zone-04",
+      "features": 10554
+    },
+    {
+      "id": "zone-05",
+      "features": 8804
+    },
+    {
+      "id": "zone-06",
+      "features": 7856
+    }
+  ],
+  "missionSiteResolution": {
+    "total": 23,
+    "matched": 7,
+    "ambiguous": [
+      "Bara Imambara",
+      "Gomti River",
+      "Fun Republic Mall"
+    ],
+    "unmatched": 13
+  },
+  "artifact": {
+    "workflowRun": 52652829468,
+    "artifactId": 18199993212,
+    "downloadUrl": "https://github.com/projectmy929-commits/Orbit-Rush/actions/runs/52652829468/artifacts/18199993212",
+    "expiresAt": "2027-01-13T01:15:20Z"
+  },
+  "notYetComplete": [
+    "Current LDA full development-area boundary verification",
+    "Unique landmark/mall matches for all mission sites",
+    "City-wide geometry review and ODbL distribution review",
+    "Runtime integration of generated GeoJSON into the free-roam scene"
+  ]
+}

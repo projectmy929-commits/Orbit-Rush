@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "qa": "node tests/qa.mjs && node tests/input.mjs && node tests/pool.mjs && node tests/save.mjs && node tests/models.mjs && node tests/retry.mjs && node tests/updates.mjs && node tests/city-gis.mjs",
+    "qa": "node tests/qa.mjs && node tests/input.mjs && node tests/pool.mjs && node tests/save.mjs && node tests/models.mjs && node tests/retry.mjs && node tests/updates.mjs && node tests/city-gis.mjs && node tests/free-roam.mjs",
     "qa:browser": "node tests/browser.mjs",
     "qa:cross-browser": "node tests/cross-browser.mjs",
     "gis:build": "node scripts/gis/build-lucknow-city.mjs",

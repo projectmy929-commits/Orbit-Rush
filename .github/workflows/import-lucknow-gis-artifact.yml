@@ -1,0 +1,63 @@
+name: Import verified Lucknow GIS artifact
+on:
+  workflow_run:
+    workflows: ["Lucknow GIS data build"]
+    types: [completed]
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+jobs:
+  prepare-data-pr:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download the completed GIS artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          mkdir -p city-data/generated
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name orbit-rush-lucknow-gis-data --dir city-data/generated
+          test -s city-data/generated/manifest.json
+          test -s city-data/generated/attribution.json
+      - name: Validate extracted GIS payload
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const root = 'city-data/generated';
+          const manifest = JSON.parse(fs.readFileSync(root + '/manifest.json', 'utf8'));
+          if (!Array.isArray(manifest.districts) || manifest.districts.length !== 6) {
+            throw new Error('Expected six extracted Lucknow planning zones.');
+          }
+          for (const district of manifest.districts) {
+            const file = root + '/' + district.geojson;
+            const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+            if (data.type !== 'FeatureCollection' || !Array.isArray(data.features) || data.features.length !== district.featureCount) {
+              throw new Error('Invalid or incomplete district payload: ' + district.id);
+            }
+          }
+          console.log('Validated', manifest.districts.length, 'districts and', manifest.featureCounts.osmFeatures, 'OSM features.');
+          NODE
+      - name: Create a data-import branch and pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          branch="data/lucknow-osm-${SOURCE_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -f city-data/generated
+          if git diff --cached --quiet; then
+            echo "No generated GIS changes to import."
+            exit 0
+          fi
+          git commit -m "data(gis): import Lucknow OSM district extract"
+          git push origin "$branch"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" --title "Import extracted Lucknow GIS district data" --body "Automated import of the successful GIS extraction artifact from workflow run $SOURCE_RUN_ID. Includes six DataMeet legacy planning zones, OSM GeoJSON, manifest and attribution. This is a data review PR; it does not claim current full-LDA coverage or fully resolved landmarks."
