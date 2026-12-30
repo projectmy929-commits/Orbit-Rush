@@ -107,3 +107,10 @@ GitHub Pages publishes the configured root when its build and deployment workflo
 ## Test limitations
 
 CI's WebGL gameplay run uses Chromium with SwiftShader software rendering, not a physical GPU. The recorded FPS values therefore are not Android/desktop hardware benchmarks. Firefox did not expose WebGL in the tested CI environment. A fresh PWA install, airplane-mode relaunch on a physical device, real speaker/audio-focus testing, thermal/memory pressure and a long-session gameplay soak still require manual device testing. See `OFFLINE-TEST.md` for the checklist.
+
+
+## Free-roam and streamed Lucknow GIS
+
+A first free-roam prototype is available from the game menu. It supports WASD/arrow-key movement and touch direction controls. When reviewed district files exist under `city-data/generated/`, the runtime loads the GIS manifest and streams nearby OSM-derived building, road, park and water geometry into the Three.js scene. Until the data-import PR is merged, the mode falls back to the existing procedural preview and reports that GIS files are unavailable.
+
+The first six-zone extraction completed with 43,573 retained OSM features (5,340 buildings and 35,840 roads). See `city-data/extraction-report.json` for the source snapshot and incomplete landmark matches. The DataMeet zone boundaries are legacy municipal planning references, not a verified current full-LDA boundary. OpenStreetMap-derived data must retain attribution and comply with ODbL 1.0; DataMeet boundary attribution is CC BY 4.0.
