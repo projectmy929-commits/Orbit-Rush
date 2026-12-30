@@ -250,7 +250,7 @@ export function createCityWorld(THREE, featureCollection, options = {}) {
     const positionArray = mesh.geometry.getAttribute('position').array;
     const indexArray = mesh.geometry.index?.array || [];
     const vertexOffset = roadPositions.length / 3;
-    roadPositions.push(...positionArray);
+    for (const value of positionArray) roadPositions.push(value);
     for (const index of indexArray) roadIndices.push(index + vertexOffset);
     mesh.geometry.dispose();
     stats.roads++;
