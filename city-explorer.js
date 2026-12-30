@@ -53,7 +53,7 @@ async function openExplorer() {
     const manifest = await response.json();
     const districts = (manifest.districts || []).filter(item => item.geojson && item.origin);
     if (!districts.length) throw new Error('GIS_DISTRICTS_EMPTY');
-    session = await startWorld(districts);
+    session = await startWorld(districts, manifest.worldOrigin);
   } catch (error) {
     $('cityExplorerStatus').textContent = error.message === 'GIS_DATA_NOT_PUBLISHED' || error.message === 'GIS_DISTRICTS_EMPTY'
       ? 'GIS data abhi publish nahi hua. Verified district GeoJSON build aur publish karna baaki hai.'
@@ -61,7 +61,7 @@ async function openExplorer() {
   }
 }
 
-async function startWorld(districts) {
+async function startWorld(districts, manifestWorldOrigin) {
   const canvas = $('cityExplorerCanvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
@@ -76,20 +76,25 @@ async function startWorld(districts) {
   sun.position.set(-100, 180, 80);
   sun.castShadow = true;
   scene.add(sun);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshStandardMaterial({ color: 0x78866f, roughness: 1 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ color: 0x78866f, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -.12;
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const worldOrigin = manifest.worldOrigin || districts[0].origin;
+  const worldOrigin = manifestWorldOrigin || districts[0].origin;
   const projection = createLocalProjection(worldOrigin);
+  const colliders = new Map();
   const streamer = createDistrictStreamer({
     THREE, scene, worldOrigin,
     baseUrl: './city-data/generated/',
     loadRadiusMeters: 2600,
     maxActive: 3,
-    onDistrictLoaded: (id, stats) => { $('cityExplorerStatus').textContent = 'Loaded ' + id + ' · ' + stats.buildings + ' buildings · ' + stats.roads + ' roads'; }
+    onDistrictLoaded: (id, stats, group) => {
+      colliders.set(id, group.children.map(child => child.userData.boundsMeters).filter(Boolean));
+      $('cityExplorerStatus').textContent = 'Loaded ' + id + ' · ' + stats.buildings + ' buildings · ' + stats.roads + ' roads';
+    },
+    onDistrictUnloaded: id => colliders.delete(id)
   });
 
   const player = new THREE.Group();
@@ -150,8 +155,25 @@ async function startWorld(districts) {
     const side = (keys.has('d') || keys.has('arrowright') || padState.has('right') ? 1 : 0) -
       (keys.has('a') || keys.has('arrowleft') || padState.has('left') ? 1 : 0);
     const speed = keys.has('shift') ? 25 : 13;
-    player.position.x += (Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed * dt;
-    player.position.z += (-Math.cos(yaw) * forward + Math.sin(yaw) * side) * speed * dt;
+    const nextX = player.position.x + (Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed * dt;
+    const nextZ = player.position.z + (-Math.cos(yaw) * forward + Math.sin(yaw) * side) * speed * dt;
+    let blocked = false;
+    for (const boundsList of colliders.values()) {
+      for (const bounds of boundsList) {
+        const margin = .72;
+        const nextInside = nextX > bounds.minX - margin && nextX < bounds.maxX + margin &&
+          nextZ > bounds.minZ - margin && nextZ < bounds.maxZ + margin;
+        if (!nextInside) continue;
+        const currentInside = player.position.x > bounds.minX - margin && player.position.x < bounds.maxX + margin &&
+          player.position.z > bounds.minZ - margin && player.position.z < bounds.maxZ + margin;
+        const centreX = (bounds.minX + bounds.maxX) / 2, centreZ = (bounds.minZ + bounds.maxZ) / 2;
+        const currentDistance = (player.position.x - centreX) ** 2 + (player.position.z - centreZ) ** 2;
+        const nextDistance = (nextX - centreX) ** 2 + (nextZ - centreZ) ** 2;
+        if (!currentInside || nextDistance < currentDistance) { blocked = true; break; }
+      }
+      if (blocked) break;
+    }
+    if (!blocked) { player.position.x = nextX; player.position.z = nextZ; }
     if (side) yaw += side * dt * 1.4;
     player.rotation.y = yaw;
     camera.position.lerp(new THREE.Vector3(player.position.x + Math.sin(yaw) * 8, 6.4, player.position.z + Math.cos(yaw) * 10), .09);
