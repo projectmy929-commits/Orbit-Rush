@@ -45,7 +45,7 @@ try{
   try{await page.waitForFunction(()=>document.querySelector('#loadingScreen')?.classList.contains('hidden'),null,{timeout:120000});}catch(error){console.error('Startup diagnostics:',JSON.stringify({pageErrors,consoleErrors,requestFailures,badResponses}));throw error;}
   await page.waitForSelector('#menu:not(.hidden)',{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#appVersion')?.dataset.loaded==='true',null,{timeout:10000});
-  assert.equal(await page.locator('#appVersion').textContent(),'v1.0.1','The current semantic app version must load from network-first metadata');
+  assert.equal(await page.locator('#appVersion').textContent(),'v1.0.2','The current semantic app version must load from network-first metadata');
   assert.equal(await page.locator('#updateBanner').isVisible(),false,'First installation should not show an update prompt');
   await page.locator('#checkUpdatesBtn').click();
   await page.waitForFunction(()=>document.querySelector('#checkUpdatesBtn')?.textContent.includes('नवीनतम'),null,{timeout:15000});
