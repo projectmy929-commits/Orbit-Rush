@@ -36,6 +36,7 @@ jobs:
           node --check player.js
           node --check enemy.js
           node --check map.js
+          node --check map-provider.js
           node --check ui.js
           node --check save.js
           node --check object-pool.js
