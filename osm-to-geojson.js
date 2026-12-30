@@ -143,6 +143,8 @@ export function resolveNamedSites(features, sites) {
       .filter(Boolean);
     const matches = source.filter(feature => {
       const tags = feature?.properties?.tags || {};
+      if (Array.isArray(site.geometryTypes) && !site.geometryTypes.includes(feature.geometry?.type)) return false;
+      if (site.requiredTags && Object.entries(site.requiredTags).some(([key, value]) => String(tags[key] || '') !== String(value))) return false;
       const names = [tags['name:en'], tags.name, tags.official_name, tags.alt_name, tags['short_name']]
         .flatMap(value => String(value || '').split(';'))
         .map(value => value.trim().toLocaleLowerCase('en'))
