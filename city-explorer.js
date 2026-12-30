@@ -1,5 +1,6 @@
 import * as THREE from './three.module.js';
-import { createCityWorld, disposeCityWorld } from './city-world.js';
+import { createLocalProjection } from './city-coordinate.js';
+import { createDistrictStreamer } from './district-streamer.js';
 
 const $ = id => document.getElementById(id);
 let session = null;
@@ -81,19 +82,15 @@ async function startWorld(districts) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const cityGroups = [];
-  const loaded = [];
-  for (const district of districts) {
-    const dataResponse = await fetch('./city-data/generated/' + encodeURIComponent(district.geojson), { cache: 'force-cache' });
-    if (!dataResponse.ok) throw new Error('District file missing: ' + district.geojson);
-    const geojson = await dataResponse.json();
-    const city = createCityWorld(THREE, geojson, { origin: districts[0].origin, name: district.name, lodDistance: 95 });
-    cityGroups.push(city);
-    scene.add(city);
-    loaded.push(district);
-    if (loaded.length === 1) $('cityExplorerStatus').textContent = '3D geometry loaded: ' + district.name + ' · ' + (district.featureCount || geojson.features.length) + ' features';
-  }
-  if (!cityGroups.length) throw new Error('No 3D district geometry could be loaded.');
+  const worldOrigin = manifest.worldOrigin || districts[0].origin;
+  const projection = createLocalProjection(worldOrigin);
+  const streamer = createDistrictStreamer({
+    THREE, scene, worldOrigin,
+    baseUrl: './city-data/generated/',
+    loadRadiusMeters: 2600,
+    maxActive: 3,
+    onDistrictLoaded: (id, stats) => { $('cityExplorerStatus').textContent = 'Loaded ' + id + ' · ' + stats.buildings + ' buildings · ' + stats.roads + ' roads'; }
+  });
 
   const player = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(.48, .8, 5, 10), new THREE.MeshStandardMaterial({ color: 0x27664b, roughness: .8 }));
@@ -101,8 +98,12 @@ async function startWorld(districts) {
   const head = new THREE.Mesh(new THREE.SphereGeometry(.34, 12, 10), new THREE.MeshStandardMaterial({ color: 0x986044, roughness: .8 }));
   head.position.y = 1.82; player.add(head);
   scene.add(player);
+  const initialPosition = projection.unproject(player.position.x, player.position.z);
+  const initialLoad = await streamer.update(initialPosition, districts);
+  if (initialLoad.errors.length) throw new Error(initialLoad.errors.join('; '));
+  if (!initialLoad.loaded.length) throw new Error('No district data intersects the initial spawn area.');
 
-  let yaw = 0, running = true, frame = 0, last = performance.now();
+  let yaw = 0, running = true, frame = 0, last = performance.now(), streamElapsed = 0, streamBusy = false;
   const keys = new Set(), padState = new Set(), padHandlers = [];
   const onKeyDown = event => {
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(event.key)) event.preventDefault();
@@ -136,6 +137,14 @@ async function startWorld(districts) {
     if (!running) return;
     frame = requestAnimationFrame(animate);
     const dt = Math.min(.05, (now - last) / 1000); last = now;
+    streamElapsed += dt;
+    if (streamElapsed > 1.25 && !streamBusy) {
+      streamElapsed = 0; streamBusy = true;
+      const position = projection.unproject(player.position.x, player.position.z);
+      streamer.update(position, districts).then(result => {
+        if (result.errors.length) $('cityExplorerStatus').textContent = 'District stream warning: ' + result.errors[0];
+      }).finally(() => { streamBusy = false; });
+    }
     const forward = (keys.has('w') || keys.has('arrowup') || padState.has('forward') ? 1 : 0) -
       (keys.has('s') || keys.has('arrowdown') || padState.has('back') ? 1 : 0);
     const side = (keys.has('d') || keys.has('arrowright') || padState.has('right') ? 1 : 0) -
@@ -156,7 +165,7 @@ async function startWorld(districts) {
       running = false; cancelAnimationFrame(frame);
       window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize); padHandlers.forEach(fn => fn());
-      cityGroups.forEach(disposeCityWorld);
+      streamer.dispose();
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();
         if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(material => material.dispose());
