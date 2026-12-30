@@ -24,20 +24,20 @@ export function createDistrictStreamer(options = {}) {
   const loaded = new Map();
   const pending = new Map();
   let disposed = false;
-  let generation = 0;
+  let desiredIds = new Set();
 
-  async function loadDistrict(district, requestGeneration) {
+  async function loadDistrict(district) {
     if (loaded.has(district.id) || pending.has(district.id) || disposed) return;
     const task = (async () => {
       const response = await fetcher(new URL(district.geojson, baseUrl).toString());
       if (!response?.ok) throw new Error(`District ${district.id} data request failed: HTTP ${response?.status || 0}`);
       const data = await response.json();
-      if (disposed || requestGeneration !== generation) return;
+      if (disposed || !desiredIds.has(district.id)) return;
       const group = createCityWorld(THREE, data, {
         origin: district.origin || options.origin,
         name: `lucknow-${district.id}`
       });
-      if (disposed || requestGeneration !== generation) {
+      if (disposed || !desiredIds.has(district.id)) {
         disposeCityWorld(group);
         return;
       }
@@ -52,10 +52,10 @@ export function createDistrictStreamer(options = {}) {
 
   async function update(position, districts) {
     if (disposed) return { loaded: [], unloaded: [], active: [] };
-    generation++;
+    desiredIds.clear();
     const currentGeneration = generation;
     const desired = selectNearbyDistricts(position, districts, { loadRadiusMeters, maxActive });
-    const desiredIds = new Set(desired.map(district => district.id));
+    desiredIds = new Set(desired.map(district => district.id));
     const unloaded = [];
     for (const [id, group] of loaded) {
       if (desiredIds.has(id)) continue;
@@ -65,7 +65,7 @@ export function createDistrictStreamer(options = {}) {
       unloaded.push(id);
       options.onDistrictUnloaded?.(id);
     }
-    const results = await Promise.allSettled(desired.map(district => loadDistrict(district, currentGeneration)));
+    const results = await Promise.allSettled(desired.map(district => loadDistrict(district)));
     const errors = results.filter(result => result.status === 'rejected').map(result => result.reason?.message || String(result.reason));
     return { loaded: [...loaded.keys()], unloaded, active: desired.map(district => district.id), errors };
   }
