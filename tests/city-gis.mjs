@@ -54,7 +54,7 @@ assert.equal(converted.features.length,4);
 assert.equal(converted.features.find(f=>f.id==='osm/way/10').geometry.type,'Polygon');
 assert.equal(converted.features.find(f=>f.id==='osm/way/11').geometry.type,'LineString');
 assert.equal(converted.features.find(f=>f.id==='osm/relation/20').geometry.type,'Polygon');
-assert.equal(getFeatureName(converted.features[0]),'Wave Mall');
+assert.equal(getFeatureName(converted.features.find(feature=>feature.id==='osm/node/1')),'Wave Mall');
 const siteMatches = resolveNamedSites(converted.features,[
   {id:'wave',name:'Wave Mall',aliases:['Wave Mall Lucknow']},
   {id:'missing',name:'Missing Monument'}
