@@ -16,7 +16,7 @@ export function getStoredMapTilerKey(storage) {
 
 export function storeMapTilerKey(value, storage) {
   const key = String(value ?? '').trim();
-  if (!key || key.length > 200 || /\\s/.test(key)) {
+  if (!key || key.length > 200 || /\s/.test(key)) {
     throw new Error('Valid MapTiler public key daalo. Key mein spaces nahi hone chahiye.');
   }
   const target = resolveStorage(storage);
