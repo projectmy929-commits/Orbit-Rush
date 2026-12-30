@@ -32,10 +32,32 @@ assert.ok(nativeAudio.includes('roundi(master_gain * 100.0)'), 'Normalized nativ
 assert.ok(nativeGame.includes('_unlock_achievement("chapter_relics", total_collectibles >= 2)') && nativeGame.includes('achievements.erase("secret_finder")'), 'Native achievements must award the real chapter-relic milestone instead of an impossible secret-finder badge');
 assert.ok(nativeSmoke.includes('_advance_run_distance') && nativeSmoke.includes('_collect_real_coins') && nativeSmoke.includes('_collide_with_traffic'), 'Native smoke must exercise production distance progression, real Area3D coin pickups and a traffic collision');
 assert.ok(!nativeSmoke.includes('game.set("distance"') && !nativeSmoke.includes('game.set("story_coins"') && !nativeSmoke.includes('game.call("_on_coin_collected")'), 'Native smoke must not fake mission completion by mutating distance, Story tokens or private coin handlers');
+
+const fakeMapStorage = {
+  values: new Map(),
+  getItem(key) { return this.values.has(key) ? this.values.get(key) : null; },
+  setItem(key, value) { this.values.set(key, String(value)); },
+  removeItem(key) { this.values.delete(key); }
+};
+assert.equal(getStoredMapTilerKey(fakeMapStorage), '');
+assert.equal(storeMapTilerKey('test_public_key_123', fakeMapStorage), 'test_public_key_123');
+assert.equal(getStoredMapTilerKey(fakeMapStorage), 'test_public_key_123');
+const satelliteUrl = new URL(createMapTilerEmbedUrl({key:getStoredMapTilerKey(fakeMapStorage),style:'satellite-v4'}));
+assert.equal(satelliteUrl.hostname, 'api.maptiler.com');
+assert.equal(satelliteUrl.pathname, '/maps/satellite-v4/');
+assert.equal(satelliteUrl.searchParams.get('key'), 'test_public_key_123');
+const hybridUrl = new URL(createMapTilerEmbedUrl({key:'test_public_key_123',style:'hybrid-v4'}));
+assert.equal(hybridUrl.pathname, '/maps/hybrid-v4/');
+assert.throws(() => createMapTilerEmbedUrl({key:'x',style:'unknown'}));
+assert.throws(() => storeMapTilerKey('bad key', fakeMapStorage));
+assert.equal(clearStoredMapTilerKey(fakeMapStorage), true);
+assert.equal(getStoredMapTilerKey(fakeMapStorage), '');
+assert.ok(MAP_ATTRIBUTION.includes('OpenStreetMap contributors'));
+
 const exists = path => assert.ok(fs.existsSync(new URL('../' + path, import.meta.url)), 'Missing file: ' + path);
 
 const required = [
-  'index.html','style.css','game.js','update-manager.js','app-version.json','graphics-pipeline.js','environment-textures.js','procedural-geometry.js','retry-logic.js','collision.js','three.module.js','audio-system.js',
+  'index.html','style.css','game.js','map-provider.js','update-manager.js','app-version.json','graphics-pipeline.js','environment-textures.js','procedural-geometry.js','retry-logic.js','collision.js','three.module.js','audio-system.js',
   'asset-loader.js','player.js','enemy.js','map.js','ui.js','save.js','object-pool.js','shadow-powers.js','cinematic-scenes.js',
   'GLTFLoader.js','BufferGeometryUtils.js','SkeletonUtils.js',
   'manifest.webmanifest','sw.js','lucknow-run-icon.svg','icon-192.png','icon-512.png',
@@ -89,6 +111,10 @@ for (const fn of ['preloadGame','move','jump','slide','rush','shield','magnet','
   assert.ok(game.includes('function ' + fn + '(') || game.includes('async function ' + fn + '('), 'Missing game function: ' + fn);
 }
 
+assert.ok(game.includes("from './map-provider.js'") && game.includes("from './map.js'"), 'Live map provider integration must be loaded');
+assert.ok(html.includes('id="satelliteMapBtn"') && html.includes('id="hybridMapBtn"') && html.includes('id="cityMapFrame"') && html.includes('id="mapTilerKey"'), 'The map overlay must expose route, satellite and hybrid layers');
+assert.ok(game.includes('storeMapTilerKey') && game.includes('setMapLayer') && game.includes('createMapTilerEmbedUrl'), 'Satellite and hybrid map layers must be selectable and keyed locally');
+assert.ok(sw.includes("'./map-provider.js'"), 'The local map provider module must be in the offline shell cache');
 assert.ok(game.includes("import { MAP_PLACES, CAMPAIGN_LEVELS") && game.includes("from './map.js'"));
 assert.ok(game.includes("from './asset-loader.js'"));
 assert.ok(game.includes("from './player.js'") && game.includes("from './enemy.js'"));
@@ -153,7 +179,7 @@ assert.ok(game.includes("from './graphics-pipeline.js'") && game.includes('creat
 assert.ok(retry.includes('RETRYABLE_HTTP_STATUS') && retry.includes('Math.min(5') && retry.includes('timeoutMs'), 'Network retry must be bounded, transient-status-only and timeout-protected');
 assert.ok(game.includes('fetchWithRetry(path') && game.includes("'./retry-logic.js'"), 'Startup files must use bounded retry and precache the helper');
 assert.ok(loader.includes('fetchWithRetry') && loader.includes('loadGlbWithRetry'), 'GLB and animation downloads must use bounded retry before parsing');
-assert.ok(sw.includes('fetchWithRetry') && sw.includes('lucknow-run-r31-cloth-procedural'), 'Service worker must retry transient failures and use the new cache namespace');
+assert.ok(sw.includes('fetchWithRetry') && sw.includes('lucknow-run-r32-city-map-viewer'), 'Service worker must retry transient failures and use the new cache namespace');
 const pinnedCheckout = 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6';
 const pinnedSetupNode = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7';
 const pinnedUploadArtifact = 'actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6';
@@ -319,7 +345,7 @@ for (const path of ['./meshopt_decoder.module.js','./MESHOPT-LICENSE.txt','./mod
 assert.ok(html.includes('<script type="module" src="./update-manager.js"></script>'),'The game shell must load its dedicated update manager');
 const updateManager=read('update-manager.js');
 const appVersion=JSON.parse(read('app-version.json'));
-assert.equal(appVersion.version,'1.0.1','The app release version must match package.json');
+assert.equal(appVersion.version,'1.0.2','The app release version must match package.json');
 assert.ok(updateManager.includes('registration.update()')&&updateManager.includes('controllerchange'),'The update manager must check for new workers and safely reload after activation');
 assert.ok(updateManager.includes('applyUpdateBtn')&&updateManager.includes('dismissUpdateBtn')&&updateManager.includes('checkUpdatesBtn'),'Players must be able to apply, defer and manually check updates');
 assert.ok(sw.includes("event.data?.type === 'SKIP_WAITING'")&&!sw.slice(0,sw.indexOf("self.addEventListener('message'")).includes('self.skipWaiting()'),'An installed update must wait for player approval instead of replacing a live session automatically');
