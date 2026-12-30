@@ -43,6 +43,24 @@ Map imagery remains an online viewer: it is not downloaded into the PWA cache an
 
 Map attribution: © MapTiler · © OpenStreetMap contributors. See the linked attribution inside the map dialog. Satellite imagery is provided by MapTiler's live service, subject to its current plan and usage terms.
 
+## Lucknow city GIS reconstruction — foundation in progress
+
+The repository now includes an isolated GIS foundation for a district-streamed city build:
+- WGS84 latitude/longitude to local metre-space projection.
+- OSM way and multipolygon conversion to GeoJSON, including named-site matching.
+- Three.js building footprints, road ribbons, parks and waterways from GeoJSON.
+- Per-zone load/unload controller and an Overpass/DataMeet extraction script.
+- Source-specific attribution and explicit height/road-width confidence metadata.
+- A manually triggered GitHub Actions workflow to generate GIS data as an artifact.
+
+Run `npm run gis:validate` for the offline GIS unit tests. Run `npm run gis:build` only when network access to the published boundary files and a fair-use Overpass endpoint is available. The builder writes generated data under `city-data/generated/`; that output is intentionally git-ignored pending geometry, coverage and licence review.
+
+**This is not yet the playable open-world city.** The GIS modules are not wired into the active game scene. The existing six-stage runner, characters, powers, saves and menus remain the runtime experience. The city data manifest currently says `source-configured-not-yet-extracted`; no real city-wide road/building tiles have been imported into this repository yet. Generated building heights and road widths are marked as estimates when OSM tags do not provide them.
+
+The available DataMeet Lucknow planning-zone collection is a legacy municipal reference. LDA currently publishes a Master Plan 2031 reference page, but this project has not yet ingested a georeferenced LDA boundary under a verified redistribution licence. Do not treat those older municipal zones as the current full LDA development area or claim the mall/outer-corridor targets are covered until the extracted manifest proves it.
+
+Attribution/licensing: **© OpenStreetMap contributors — ODbL 1.0**; **Lucknow municipal spatial data by DataMeet India community — CC BY 4.0**. Satellite imagery remains a separate online MapTiler viewer and is not used to generate game geometry.
+
 ## Shortcuts, obstacles and pursuers
 
 Each stage offers up to two route decisions. The game warns at 40 m; the left shortcut can be selected during the last 1.5 seconds before the fork. Missing the window keeps the runner on the main road without a penalty. A shortcut removes about 30% of the remaining route, temporarily narrows the road to two lanes, increases hazards and moves goons closer.
