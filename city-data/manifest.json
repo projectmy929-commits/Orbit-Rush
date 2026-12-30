@@ -17,6 +17,15 @@
       "dateWarning": "The published city development plan referenced by the source is dated January 2015; boundaries must be checked against current Lucknow Municipal Corporation/LDA sources before calling them current."
     },
     {
+      "id": "lucknow-development-authority-master-plan-reference",
+      "dataset": "Lucknow Development Authority — Master Plan 2031 and revised conversion plan",
+      "url": "https://ldalucknow.in/master-plan-map/",
+      "license": "Reference-only; no redistribution licence for the downloadable planning map has been established here",
+      "licenseUrl": null,
+      "attribution": "Lucknow Development Authority",
+      "dateWarning": "Official planning reference only. Not ingested into the game GIS extract; obtain a reusable georeferenced vector boundary and confirm permission before redistribution."
+    },
+    {
       "id": "openstreetmap-lucknow-features",
       "dataset": "OpenStreetMap roads, building footprints, waterways, parks and named POIs",
       "url": "https://www.openstreetmap.org/copyright",
@@ -36,11 +45,27 @@
     }
   ],
   "heightPolicy": {
-    "priority": ["height", "building:levels", "estimated-building-type-default"],
+    "priority": [
+      "height",
+      "building:levels",
+      "estimated-building-type-default"
+    ],
     "estimatedValuesAreNotSurveyed": true
   },
   "roadWidthPolicy": {
-    "priority": ["width", "estimated-highway-class-default"],
+    "priority": [
+      "width",
+      "estimated-highway-class-default"
+    ],
     "estimatedWidthsAreNotSurveyed": true
+  },
+  "coveragePolicy": {
+    "currentDatasetLimit": "The DataMeet municipal/planning-zone source is a legacy reference (the cited municipal development plan is January 2015). Its six zones are not asserted to represent the whole current LDA development area.",
+    "expansionRequired": [
+      "Verify current LDA Master Plan 2031 planning-area and zone boundaries from a reusable, licensed GIS source.",
+      "Confirm OSM POI matches and coverage for LuLu Mall, Phoenix Palassio, Sahara Ganj, Fun Republic and Wave Mall.",
+      "Add supplemental OSM extracts for targets outside the legacy municipal-zone polygons before calling the map city-wide."
+    ],
+    "neverClaimCompleteBefore": "All mission-site resolutions are unique, coverage checks pass, and the generated district manifest includes every target area."
   }
 }
