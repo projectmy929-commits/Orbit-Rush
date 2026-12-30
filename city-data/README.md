@@ -8,7 +8,8 @@ This folder separates source GIS data from generated game assets.
 
 ## Data sources and reuse
 
-- **City/zone/ward boundaries:** DataMeet's Lucknow municipal spatial-data collection, declared CC BY 4.0 unless the individual dataset says otherwise. Attribution: **Lucknow municipal spatial data by DataMeet India community**. The public planning map/source is dated January 2015, so validate it against current LMC/LDA boundaries before treating it as current.
+- **Legacy core-city reference boundaries:** DataMeet's Lucknow municipal spatial-data collection, declared CC BY 4.0 unless the individual dataset says otherwise. Attribution: **Lucknow municipal spatial data by DataMeet India community**. The associated public planning map is dated January 2015; these six zones are a legacy extraction partition, not a verified current LDA development-area boundary.
+- **Current planning reference:** LDA publishes Master Plan 2031 and revised conversion-plan downloads on its official [Master Plan Map page](https://ldalucknow.in/master-plan-map/). This project records that page as reference only; it has not copied or redistributed the map geometry because a reusable vector dataset and redistribution licence have not been established.
 - **Roads, building footprints, water, parks and named POIs:** OpenStreetMap via Overpass. Attribution: **© OpenStreetMap contributors**; database licence: **ODbL 1.0**. Modified/combined database distributions must meet ODbL share-alike obligations.
 - **Satellite/hybrid viewer:** MapTiler live iframe. It is view-only imagery under MapTiler's current plan and terms. Do not cache/repackage the imagery or derive the 3D mesh from it unless a separate licence expressly permits that use.
 
@@ -21,7 +22,7 @@ npm run gis:build
 npm run gis:validate
 ```
 
-The builder downloads the DataMeet city/zone boundary GeoJSON, then queries the public Overpass API by planning-zone bounding boxes. It writes local generated district files under `city-data/generated/zone-*.geojson`, a generated manifest and a source attribution file. Generated OSM data is not checked in automatically: review feature coverage, ODbL distribution obligations, tile size and actual site matches before committing or distributing it.
+The builder downloads the DataMeet city/zone boundary GeoJSON, then queries the public Overpass API by legacy planning-zone bounding boxes and filters features to those polygons. It writes local generated district files under `city-data/generated/zone-*.geojson`, a generated manifest and a source attribution file. Generated OSM data is not checked in automatically: review feature coverage, ODbL distribution obligations, tile size and actual site matches before committing or distributing it.
 
 The builder currently expects the published DataMeet boundary filenames and a valid Overpass service response. It supports `--skip-osm` for boundary-only setup and `--overpass-url` to select another compatible Overpass endpoint. It does not accept arbitrary saved extracts yet. Do not send repeated city-wide bulk requests to Overpass; the script serializes requests and applies backoff.
 
