@@ -23,6 +23,7 @@ jobs:
         run: |
           node --check game.js
           node --check open-world-controller.js
+          node --check open-world-session.js
           node --check tests/free-roam.mjs
           node --check graphics-pipeline.js
           node --check environment-textures.js
