@@ -184,3 +184,61 @@ html.map-mode,body.map-mode,#stage.map-mode,.mapOverlay,.mapDialog,.cityMapFrame
 .cityExplorerPad div{display:flex;gap:5px}
 .cityExplorerPad button{width:48px;height:44px;border:1px solid rgba(255,255,255,.65);border-radius:12px;background:rgba(24,53,40,.84);color:#fff;font-size:20px;touch-action:none;user-select:none}
 @media(min-width:800px){.cityExplorerPad button{width:54px;height:48px}.cityExplorerHelp{font-size:13px}}
+
+
+/* P0 mobile HUD: keep every power reachable without covering the play field. */
+.powers{
+  left:12px;
+  right:12px;
+  bottom:max(10px,env(safe-area-inset-bottom));
+  width:auto;
+  max-width:680px;
+  margin-inline:auto;
+  transform:none;
+  display:flex;
+  justify-content:flex-start;
+  gap:8px;
+  padding:5px 2px calc(5px + env(safe-area-inset-bottom));
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-x;
+}
+.powers::-webkit-scrollbar{display:none}
+.power{
+  flex:0 0 76px;
+  width:76px;
+  min-width:76px;
+  min-height:52px;
+  height:56px;
+  touch-action:manipulation;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.power:focus-visible,.round:focus-visible,.mapLayerButton:focus-visible{
+  outline:2px solid #ffe0a3;
+  outline-offset:2px;
+}
+.hud{gap:8px;max-width:100%;box-sizing:border-box}
+.hud>.right{min-width:0;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.fpsMonitor{font-variant-numeric:tabular-nums}
+@media(max-width:520px){
+  .hud{left:max(7px,env(safe-area-inset-left));right:max(7px,env(safe-area-inset-right))}
+  .score{font-size:clamp(27px,8vw,36px)}
+  .map{width:clamp(132px,38vw,178px);top:max(72px,calc(env(safe-area-inset-top) + 62px));}
+  #mini{height:clamp(92px,14vh,124px)}
+  .powers{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));max-width:none}
+  .power{flex-basis:72px;width:72px;min-width:72px;height:54px}
+  .hint{max-width:42vw;font-size:9px}
+}
+@media(orientation:landscape){
+  .powers{left:50%;right:auto;bottom:max(8px,env(safe-area-inset-bottom));width:min(92vw,680px);transform:translateX(-50%);justify-content:center}
+  .power{flex-basis:72px;width:72px;min-width:72px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .powers{bottom:max(4px,env(safe-area-inset-bottom));padding:2px}
+  .power{height:46px;min-height:46px}
+  .hint{display:none}
+}
