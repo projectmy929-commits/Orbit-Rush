@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createFreeRoamController } from '../open-world-controller.js';
+import { createOpenWorldSession } from '../open-world-session.js';
 
 const listeners = new Map();
 globalThis.window = {
@@ -33,4 +34,5 @@ controller.stop();
 assert.equal(controller.update(0.1), false);
 controller.dispose();
 assert.equal(listeners.size, 0);
-console.log('Free-roam controller QA PASS: keyboard input, movement, bounds, camera follow and disposal.');
+await assert.rejects(createOpenWorldSession({fetcher:async()=>({ok:false,status:404})}),/manifest is not available/);
+console.log('Free-roam controller QA PASS: keyboard input, movement, bounds, camera follow, disposal and GIS manifest fallback.');
