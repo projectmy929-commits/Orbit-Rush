@@ -129,7 +129,7 @@ function makeRoadMesh(THREE, feature, projection, material) {
       b.x + px, 0.035, b.z + pz,
       b.x - px, 0.035, b.z - pz
     );
-    indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+    indices.push(base, base + 2, base + 1, base + 2, base + 3, base + 1);
   }
   if (!positions.length) return null;
   const geometry = new THREE.BufferGeometry();
@@ -177,7 +177,7 @@ function makeAreaMeshes(THREE, feature, projection, material) {
       const px = (-dz / length) * width / 2, pz = (dx / length) * width / 2;
       const base = positions.length / 3;
       positions.push(a.x+px,-0.015,a.z+pz,a.x-px,-0.015,a.z-pz,b.x+px,-0.015,b.z+pz,b.x-px,-0.015,b.z-pz);
-      indices.push(base,base+1,base+2,base+2,base+1,base+3);
+      indices.push(base,base+2,base+1,base+2,base+3,base+1);
     }
     if (positions.length) {
       const geometry = new THREE.BufferGeometry();
