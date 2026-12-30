@@ -73,7 +73,7 @@ function makeBuildingShape(THREE, polygon, projection) {
   return shape;
 }
 
-function makeBuildingMesh(THREE, feature, projection, materials) {
+function makeBuildingMesh(THREE, feature, projection, materials, options = {}) {
   const geometry = feature.geometry;
   const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] :
     geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
@@ -231,7 +231,7 @@ export function createCityWorld(THREE, featureCollection, options = {}) {
   const areaFeatures = featureCollection.features.filter(feature => ['green-space', 'water'].includes(classifyCityFeature(feature)));
 
   for (const feature of buildingFeatures) {
-    const meshes = makeBuildingMesh(THREE, feature, projection, materials);
+    const meshes = makeBuildingMesh(THREE, feature, projection, materials, options);
     for (const mesh of meshes) {
       group.add(mesh);
       stats.buildings++;
