@@ -1,0 +1,59 @@
+{
+  "sources": [
+    {
+      "name": "DataMeet India community — Lucknow municipal spatial data",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/datameet/Municipal_Spatial_Data/master/Lucknow/Lucknow_city_boundary.geojson"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL 1.0",
+      "url": "https://www.openstreetmap.org/copyright"
+    }
+  ],
+  "osmExtraction": [
+    {
+      "zone": "zone-01.geojson",
+      "overpassEndpoint": "https://overpass-api.de/api/interpreter",
+      "osmBaseTimestamp": "2026-12-30T07:40:29Z",
+      "returnedElements": 4864,
+      "retainedFeatures": 2934
+    },
+    {
+      "zone": "zone-02.geojson",
+      "overpassEndpoint": "https://overpass-api.de/api/interpreter",
+      "osmBaseTimestamp": "2026-12-30T07:40:29Z",
+      "returnedElements": 9661,
+      "retainedFeatures": 3930
+    },
+    {
+      "zone": "zone-03.geojson",
+      "overpassEndpoint": "https://overpass-api.de/api/interpreter",
+      "osmBaseTimestamp": "2026-12-30T07:40:29Z",
+      "returnedElements": 21106,
+      "retainedFeatures": 9984
+    },
+    {
+      "zone": "zone-04.geojson",
+      "overpassEndpoint": "https://overpass-api.de/api/interpreter",
+      "osmBaseTimestamp": "2026-12-30T07:40:29Z",
+      "returnedElements": 22374,
+      "retainedFeatures": 10554
+    },
+    {
+      "zone": "zone-05.geojson",
+      "overpassEndpoint": "https://overpass-api.de/api/interpreter",
+      "osmBaseTimestamp": "2026-12-30T07:41:33Z",
+      "returnedElements": 14407,
+      "retainedFeatures": 8804
+    },
+    {
+      "zone": "zone-06.geojson",
+      "overpassEndpoint": "https://overpass-api.de/api/interpreter",
+      "osmBaseTimestamp": "2026-12-30T07:41:33Z",
+      "returnedElements": 13906,
+      "retainedFeatures": 7856
+    }
+  ],
+  "satelliteImagery": "Not downloaded or included. MapTiler viewer only."
+}

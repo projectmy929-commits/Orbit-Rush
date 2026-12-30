@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   build-city-data:
     runs-on: ubuntu-latest
@@ -46,3 +46,18 @@ jobs:
           path: city-data/generated/**
           if-no-files-found: error
           retention-days: 14
+
+      - name: Commit generated GIS data for the playable city
+        if: ${{ !inputs.skip_osm }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
+          git add -f city-data/generated/*.geojson city-data/generated/manifest.json city-data/generated/attribution.json
+          if git diff --cached --quiet; then
+            echo "No GIS data changes to commit."
+            exit 0
+          fi
+          git commit -m "Add generated Lucknow OSM GIS data [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

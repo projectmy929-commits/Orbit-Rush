@@ -247,6 +247,14 @@ async function main() {
       count: zoneFeatures.length
     },
     districts,
+    worldOrigin: districts[0]?.origin || null,
+    spatialValidation: {
+      cityBoundaryFeatures: cityBoundarySource.data.features.length,
+      validPlanningZones: zoneFeatures.length,
+      districtsWithFeatures: districts.filter(district => district.featureCount > 0).length,
+      emptyDistricts: districts.filter(district => district.featureCount === 0).map(district => district.id),
+      reviewRequired: true
+    },
     featureCounts: {
       osmFeatures: allFeatures.size,
       buildings: [...allFeatures.values()].filter(feature => feature.properties?.tags?.building).length,

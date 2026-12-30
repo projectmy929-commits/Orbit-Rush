@@ -34,7 +34,7 @@ export function createDistrictStreamer(options = {}) {
       const data = await response.json();
       if (disposed || !desiredIds.has(district.id)) return;
       const group = createCityWorld(THREE, data, {
-        origin: district.origin || options.origin,
+        origin: options.worldOrigin || district.origin || options.origin,
         name: `lucknow-${district.id}`
       });
       if (disposed || !desiredIds.has(district.id)) {
@@ -43,7 +43,7 @@ export function createDistrictStreamer(options = {}) {
       }
       scene.add(group);
       loaded.set(district.id, group);
-      options.onDistrictLoaded?.(district.id, group.userData.cityStats);
+      options.onDistrictLoaded?.(district.id, group.userData.cityStats, group);
     })();
     pending.set(district.id, task);
     try { await task; }
