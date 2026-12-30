@@ -1,6 +1,5 @@
 import * as THREE from './three.module.js';
-import { createLocalProjection } from './city-coordinate.js';
-import { createCityWorld } from './city-world.js';
+import { createCityWorld, disposeCityWorld } from './city-world.js';
 
 const $ = id => document.getElementById(id);
 let session = null;
@@ -26,7 +25,7 @@ function createOverlay() {
   root.innerHTML = `
     <header class="cityExplorerHead"><div><b>LUCKNOW · FREE ROAM</b><small id="cityExplorerStatus">City GIS data check ho raha hai…</small></div><button id="cityExplorerClose" type="button" aria-label="Close free roam">✕</button></header>
     <canvas id="cityExplorerCanvas" aria-label="Playable 3D Lucknow city exploration"></canvas>
-    <div class="cityExplorerHelp">WASD / Arrow keys · Mobile: screen par drag karke move karo · Shift: fast</div>
+    <div class="cityExplorerHelp">WASD / Arrow keys · Mobile: neeche controls · Shift: fast</div>
     <div class="cityExplorerPad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div>
   `;
   document.querySelector('#stage').append(root);
@@ -35,8 +34,7 @@ function createOverlay() {
 }
 
 function closeExplorer() {
-  if (!session) return;
-  session.stop();
+  if (session) session.stop();
   session = null;
   $('cityExplorerOverlay')?.classList.add('hidden');
   $('menu')?.classList.remove('hidden');
@@ -52,20 +50,20 @@ async function openExplorer() {
     const response = await fetch('./city-data/generated/manifest.json', { cache: 'no-store' });
     if (!response.ok) throw new Error('GIS_DATA_NOT_PUBLISHED');
     const manifest = await response.json();
-    if (!Array.isArray(manifest.districts) || !manifest.districts.length) throw new Error('GIS_DISTRICTS_EMPTY');
-    session = await startWorld(manifest);
+    const districts = (manifest.districts || []).filter(item => item.geojson && item.origin);
+    if (!districts.length) throw new Error('GIS_DISTRICTS_EMPTY');
+    session = await startWorld(districts);
   } catch (error) {
     $('cityExplorerStatus').textContent = error.message === 'GIS_DATA_NOT_PUBLISHED' || error.message === 'GIS_DISTRICTS_EMPTY'
-      ? 'GIS data abhi publish nahi hua. Pehle verified district GeoJSON build aur publish karna baaki hai.'
+      ? 'GIS data abhi publish nahi hua. Verified district GeoJSON build aur publish karna baaki hai.'
       : 'City load nahi hui: ' + (error.message || 'unknown error');
   }
 }
 
-async function startWorld(manifest) {
+async function startWorld(districts) {
   const canvas = $('cityExplorerCanvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-  renderer.setSize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene();
@@ -83,26 +81,29 @@ async function startWorld(manifest) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const districts = manifest.districts.filter(item => item.geojson && item.origin && item.bounds);
-  if (!districts.length) throw new Error('GIS manifest has no usable district geometry.');
-  const active = districts[0];
-  const projection = createLocalProjection(active.origin);
-  const spawn = { x: 0, z: 0 };
+  const cityGroups = [];
+  const loaded = [];
+  for (const district of districts) {
+    const dataResponse = await fetch('./city-data/generated/' + encodeURIComponent(district.geojson), { cache: 'force-cache' });
+    if (!dataResponse.ok) throw new Error('District file missing: ' + district.geojson);
+    const geojson = await dataResponse.json();
+    const city = createCityWorld(THREE, geojson, { origin: district.origin, name: district.name, lodDistance: 95 });
+    cityGroups.push(city);
+    scene.add(city);
+    loaded.push(district);
+    if (loaded.length === 1) $('cityExplorerStatus').textContent = '3D geometry loaded: ' + district.name + ' · ' + (district.featureCount || geojson.features.length) + ' features';
+  }
+  if (!cityGroups.length) throw new Error('No 3D district geometry could be loaded.');
+
   const player = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(.48, .8, 5, 10), new THREE.MeshStandardMaterial({ color: 0x27664b, roughness: .8 }));
-  body.position.y = 1.05;
-  body.castShadow = true;
-  player.add(body);
+  body.position.y = 1.05; body.castShadow = true; player.add(body);
   const head = new THREE.Mesh(new THREE.SphereGeometry(.34, 12, 10), new THREE.MeshStandardMaterial({ color: 0x986044, roughness: .8 }));
-  head.position.y = 1.82;
-  player.add(head);
-  player.position.set(spawn.x, 0, spawn.z);
+  head.position.y = 1.82; player.add(head);
   scene.add(player);
 
-  const status = $('cityExplorerStatus');
-  status.textContent = 'District: ' + active.name + ' · ' + (active.featureCount || 0) + ' mapped features · OSM';
-  let forward = 0, sideways = 0, yaw = 0, running = true, frame = 0, last = performance.now();
-  const keys = new Set();
+  let yaw = 0, running = true, frame = 0, last = performance.now();
+  const keys = new Set(), padState = new Set(), padHandlers = [];
   const onKeyDown = event => {
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(event.key)) event.preventDefault();
     keys.add(event.key.toLowerCase());
@@ -117,10 +118,7 @@ async function startWorld(manifest) {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('resize', onResize);
-  const padButtons = [...rootButtons()];
-  const padState = new Set();
-  const padHandlers = [];
-  for (const button of padButtons) {
+  for (const button of document.querySelectorAll('#cityExplorerOverlay [data-move]')) {
     const move = button.dataset.move;
     const down = event => { event.preventDefault(); padState.add(move); };
     const up = () => padState.delete(move);
@@ -128,25 +126,24 @@ async function startWorld(manifest) {
     button.addEventListener('pointerup', up);
     button.addEventListener('pointercancel', up);
     button.addEventListener('pointerleave', up);
-    padHandlers.push(() => { button.removeEventListener('pointerdown', down); button.removeEventListener('pointerup', up); button.removeEventListener('pointercancel', up); button.removeEventListener('pointerleave', up); });
+    padHandlers.push(() => {
+      button.removeEventListener('pointerdown', down); button.removeEventListener('pointerup', up);
+      button.removeEventListener('pointercancel', up); button.removeEventListener('pointerleave', up);
+    });
   }
-  function rootButtons() { return [...document.querySelectorAll('#cityExplorerOverlay [data-move]')]; }
 
   const animate = now => {
     if (!running) return;
     frame = requestAnimationFrame(animate);
-    const dt = Math.min(.05, (now - last) / 1000);
-    last = now;
-    const forwardInput = (keys.has('w') || keys.has('arrowup') || padState.has('forward') ? 1 : 0) -
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const forward = (keys.has('w') || keys.has('arrowup') || padState.has('forward') ? 1 : 0) -
       (keys.has('s') || keys.has('arrowdown') || padState.has('back') ? 1 : 0);
-    const sideInput = (keys.has('d') || keys.has('arrowright') || padState.has('right') ? 1 : 0) -
+    const side = (keys.has('d') || keys.has('arrowright') || padState.has('right') ? 1 : 0) -
       (keys.has('a') || keys.has('arrowleft') || padState.has('left') ? 1 : 0);
     const speed = keys.has('shift') ? 25 : 13;
-    const moveX = (Math.sin(yaw) * forwardInput + Math.cos(yaw) * sideInput) * speed * dt;
-    const moveZ = (-Math.cos(yaw) * forwardInput + Math.sin(yaw) * sideInput) * speed * dt;
-    player.position.x += moveX;
-    player.position.z += moveZ;
-    if (sideInput) yaw += sideInput * dt * 1.4;
+    player.position.x += (Math.sin(yaw) * forward + Math.cos(yaw) * side) * speed * dt;
+    player.position.z += (-Math.cos(yaw) * forward + Math.sin(yaw) * side) * speed * dt;
+    if (side) yaw += side * dt * 1.4;
     player.rotation.y = yaw;
     camera.position.lerp(new THREE.Vector3(player.position.x + Math.sin(yaw) * 8, 6.4, player.position.z + Math.cos(yaw) * 10), .09);
     camera.lookAt(player.position.x, 1.2, player.position.z);
@@ -156,12 +153,10 @@ async function startWorld(manifest) {
   frame = requestAnimationFrame(animate);
   return {
     stop() {
-      running = false;
-      cancelAnimationFrame(frame);
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('resize', onResize);
-      padHandlers.forEach(fn => fn());
+      running = false; cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('resize', onResize); padHandlers.forEach(fn => fn());
+      cityGroups.forEach(disposeCityWorld);
       scene.traverse(object => {
         if (object.geometry) object.geometry.dispose();
         if (object.material) (Array.isArray(object.material) ? object.material : [object.material]).forEach(material => material.dispose());
