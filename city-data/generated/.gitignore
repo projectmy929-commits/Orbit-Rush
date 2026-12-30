@@ -1,0 +1,4 @@
+# Generated GIS extracts are large and require per-build licence/coverage review.
+*.geojson
+*.json
+!README.md
