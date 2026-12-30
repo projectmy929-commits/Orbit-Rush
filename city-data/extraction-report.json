@@ -48,35 +48,13 @@
   ],
   "missionSiteResolution": {
     "total": 23,
-    "matched": [
-      "Aminabad",
-      "Rumi Darwaza",
-      "Chota Imambara",
-      "Hazratganj",
-      "Gomti Nagar",
-      "Sahara Ganj Mall",
-      "Wave Mall"
-    ],
+    "matched": 7,
     "ambiguous": [
       "Bara Imambara",
       "Gomti River",
       "Fun Republic Mall"
     ],
-    "unmatched": [
-      "Charbagh Railway Station",
-      "Chowk",
-      "Hussainabad",
-      "Uttar Pradesh Vidhan Sabha",
-      "Kaiserbagh",
-      "Lalbagh",
-      "Civil Lines",
-      "Vibhuti Khand",
-      "Indira Nagar",
-      "Janeshwar Mishra Park",
-      "Ambedkar Memorial Park",
-      "LuLu Mall",
-      "Phoenix Palassio"
-    ]
+    "unmatched": 13
   },
   "artifact": {
     "workflowRun": 52652829468,
