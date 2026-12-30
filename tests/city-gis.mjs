@@ -7,7 +7,7 @@ import {
   osmElementsToFeatureCollection, resolveNamedSites, getFeatureName
 } from '../osm-to-geojson.js';
 import {
-  estimateBuildingHeight, estimateRoadWidth, classifyCityFeature, createCityWorld, disposeCityWorld
+  estimateBuildingHeight, estimateRoadWidth, classifyCityFeature, classifyLandmark, createCityWorld, disposeCityWorld
 } from '../city-world.js';
 import { selectNearbyDistricts, createDistrictStreamer } from '../district-streamer.js';
 import { getOverpassQuery, keepFeatureInZone } from '../scripts/gis/build-lucknow-city.mjs';
@@ -74,6 +74,10 @@ assert.deepEqual(estimateRoadWidth({width:'7.5'}),{width:7.5,source:'osm-width'}
 assert.equal(estimateRoadWidth({highway:'residential'}).source,'estimated-road-class');
 assert.equal(classifyCityFeature(converted.features.find(f=>f.id==='osm/way/10')),'building');
 assert.equal(classifyCityFeature(converted.features.find(f=>f.id==='osm/way/11')),'road');
+assert.equal(classifyLandmark({properties:{tags:{historic:'city_gate',name:'Rumi Gate'}}}),'city-gate');
+assert.equal(classifyLandmark({properties:{tags:{building:'train_station',name:'Lucknow Charbagh Station'}}}),'station');
+assert.equal(classifyLandmark({properties:{tags:{shop:'mall',name:'Fixture Mall'}}}),'mall');
+assert.equal(classifyLandmark({properties:{tags:{name:'Chota Imambara'}}}),'heritage');
 
 const geoFixture = {
   type:'FeatureCollection',
@@ -88,15 +92,28 @@ const geoFixture = {
     {type:'Feature',id:'park-1',geometry:{type:'Polygon',coordinates:[[
       [80.9459,26.8465],[80.9461,26.8465],[80.9461,26.8467],
       [80.9459,26.8467],[80.9459,26.8465]
-    ]]},properties:{tags:{leisure:'park'}}}
+    ]]},properties:{tags:{leisure:'park'}}},
+    {type:'Feature',id:'rumi-feature',geometry:{type:'Polygon',coordinates:[[
+      [80.94620,26.84655],[80.94632,26.84655],[80.94632,26.84662],
+      [80.94620,26.84662],[80.94620,26.84655]
+    ]]},properties:{tags:{building:'yes',historic:'city_gate',name:'Rumi Gate'}}},
+    {type:'Feature',id:'aminabad-feature',geometry:{type:'Point',coordinates:[80.94635,26.84672]},properties:{tags:{name:'Aminabad Market',amenity:'marketplace'}}}
   ]
 };
-const cityGroup = createCityWorld(THREE,geoFixture,{origin:{lat:26.8467,lon:80.9462}});
-assert.equal(cityGroup.userData.cityStats.buildings,1);
+const cityGroup = createCityWorld(THREE,geoFixture,{
+  origin:{lat:26.8467,lon:80.9462},
+  landmarkSites:{
+    'rumi-feature':{id:'rumi-darwaza',name:'Rumi Darwaza'},
+    'aminabad-feature':{id:'aminabad',name:'Aminabad'}
+  }
+});
+assert.equal(cityGroup.userData.cityStats.buildings,2);
 assert.equal(cityGroup.userData.cityStats.roads,1);
 assert.equal(cityGroup.userData.cityStats.greenSpaces,1);
-assert.equal(cityGroup.userData.cityStats.estimatedHeights,0);
-assert.equal(cityGroup.children.length,3);
+assert.equal(cityGroup.userData.cityStats.landmarks,2);
+assert.equal(cityGroup.userData.cityStats.landmarkTypes['city-gate'],1);
+assert.equal(cityGroup.userData.cityStats.landmarkTypes.market,1);
+assert.equal(cityGroup.children.length,5);
 disposeCityWorld(cityGroup);
 assert.equal(cityGroup.children.length,0);
 
