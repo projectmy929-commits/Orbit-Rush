@@ -35,6 +35,14 @@ The six stages total 7,800 m. Each stage opens with a skippable Hindi story card
 
 The mini-map plots the supplied approximate coordinates for Charbagh (26.831, 80.923), Aminabad (26.847, 80.928), Chowk (26.866, 80.907), Bara Imambara (26.869, 80.913), Rumi Darwaza (26.861, 80.913), Hazratganj (26.850, 80.949), and Gomti Nagar (26.850, 80.999). It shows the runner, goon markers, a yellow safe-point marker and a dotted alternate shortcut. The fictional Gomti Nagar police-station endpoint is an approximate in-game point (26.852, 80.985). Roads are simplified and are not for real navigation.
 
+## Live Lucknow satellite and hybrid map
+
+The full map dialog now has three layers: the original game route, a satellite image layer, and a satellite-plus-labels hybrid layer. The satellite/hybrid layers stream from MapTiler and therefore need an internet connection and a MapTiler public API key. Select Satellite or Satellite + labels in the map dialog, paste the key and save it on that device. The key is kept in browser local storage and is not written into the repository. In the MapTiler dashboard, restrict its Allowed HTTP Origin to `projectmy929-commits.github.io`; use a public browser key only. MapTiler's iframe embed format and key-origin protection are documented by MapTiler.
+
+Map imagery remains an online viewer: it is not downloaded into the PWA cache and is not converted into 3D meshes. The current runner streets and landmarks are still procedural approximations. To make actual free-roam 3D blocks, import OpenStreetMap building footprints and road geometry as a separate ODbL-attributed dataset, validate coverage, and generate optimized local geometry for each streamed district. OSM data coverage can vary by neighbourhood. The route canvas remains available offline as a simplified gameplay aid, not a navigation map.
+
+Map attribution: © MapTiler · © OpenStreetMap contributors. See the linked attribution inside the map dialog. Satellite imagery is provided by MapTiler's live service, subject to its current plan and usage terms.
+
 ## Shortcuts, obstacles and pursuers
 
 Each stage offers up to two route decisions. The game warns at 40 m; the left shortcut can be selected during the last 1.5 seconds before the fork. Missing the window keeps the runner on the main road without a penalty. A shortcut removes about 30% of the remaining route, temporarily narrows the road to two lanes, increases hazards and moves goons closer.
