@@ -35,6 +35,7 @@ export function createDistrictStreamer(options = {}) {
       if (disposed || !desiredIds.has(district.id)) return;
       const group = createCityWorld(THREE, data, {
         origin: options.worldOrigin || district.origin || options.origin,
+        landmarkSites: options.landmarkSites || {},
         name: `lucknow-${district.id}`
       });
       if (disposed || !desiredIds.has(district.id)) {
