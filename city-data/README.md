@@ -37,3 +37,8 @@ The builder currently expects the published DataMeet boundary filenames and a va
 ## Runtime
 
 `city-coordinate.js` projects WGS84 lat/lon to local metre coordinates. `city-world.js` builds Three.js building and road meshes from GeoJSON. `district-streamer.js` loads/unloads generated zone chunks by distance. These modules are an isolated GIS foundation and are not wired into the runner scene yet; the existing six-stage campaign remains untouched.
+
+
+## Active extraction run
+
+The GIS extraction workflow is configured to run on updates to the GIS foundation branch. Generated files are build artifacts pending coverage, named-site, geometry and licence review; they are not treated as complete city coverage until that review passes.
