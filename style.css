@@ -149,3 +149,21 @@ html,body{width:100vw;height:100%;min-height:100%;margin:0;overflow:hidden}
 .updateBannerActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.updateBannerActions button{min-height:36px;padding:7px 10px;font-size:11px;white-space:nowrap}.updateBannerActions .secondary{background:#ffffff18;border:1px solid #ffffff3b;border-radius:10px}
 #checkUpdatesBtn{margin-top:7px}#appVersion{font-variant-numeric:tabular-nums;color:#f5d194}
 @media(max-width:430px){.updateBanner{align-items:flex-start;flex-direction:column;gap:8px}.updateBannerActions{width:100%;justify-content:flex-start}.updateBannerActions button{flex:1}}
+
+
+/* Live Lucknow city map layers */
+.mapLayerControls{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.mapLayerButton{min-height:36px;padding:7px 12px;border:1px solid #ffffff38;border-radius:10px;background:#ffffff10;color:#f3e4c7;font-size:12px;font-weight:750}
+.mapLayerButton.selected{background:#f3d29a;color:#17261d;border-color:#ffe0a5}
+.cityMapFrame{width:100%;height:0;min-height:0;flex:1;display:block;border:1px solid #ffffff24;border-radius:14px;background:#0b211b}
+.mapProviderSetup{padding:10px 12px;border:1px solid #e6c68d66;border-radius:12px;background:#081b15;color:#f1e4cc}
+.mapProviderSetup>label{display:block;margin-bottom:7px;color:#ffdfa8;font-size:12px;font-weight:800}
+.mapProviderInputRow{display:flex;gap:7px}
+#mapTilerKey{min-width:0;flex:1;padding:10px;border:1px solid #ffffff42;border-radius:8px;background:#122d23;color:#fff5e5;font:12px system-ui}
+.mapProviderSave,.mapProviderRemove{padding:9px 12px;border-radius:8px;background:#f3d29a;color:#17261d;font-size:11px;font-weight:850}
+.mapProviderActions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.mapProviderRemove{background:#ffffff14;color:#f5ddba;border:1px solid #ffffff25}
+.mapProviderActions a,.mapAttribution a{color:#f5d39b;text-decoration:underline}
+.mapProviderHelp,.mapProviderMessage{margin:8px 0 0;color:#b9cbbb;font-size:10px;line-height:1.45}
+.mapProviderMessage{color:#ffe0a5}
+.mapAttribution{margin:0;text-align:center;font-size:10px;color:#c1d0c4}
