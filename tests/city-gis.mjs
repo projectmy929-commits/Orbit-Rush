@@ -97,7 +97,7 @@ assert.equal(cityGroup.children.length,0);
 
 const zoneA = {id:'zone-a',bounds:[80.94,26.84,80.95,26.85],geojson:'zone-a.geojson'};
 const zoneB = {id:'zone-b',bounds:[80.97,26.87,80.98,26.88],geojson:'zone-b.geojson'};
-assert.deepEqual(selectNearbyDistricts({lat:26.845,lon:80.945},[zoneA,zoneB],{loadRadiusMeters:5000}).map(z=>z.id),['zone-a']);
+assert.deepEqual(selectNearbyDistricts({lat:26.845,lon:80.945},[zoneA,zoneB],{loadRadiusMeters:2000}).map(z=>z.id),['zone-a']);
 const mockScene = {children:[],add(group){this.children.push(group);},remove(group){this.children=this.children.filter(item=>item!==group);}};
 const streamer = createDistrictStreamer({
   THREE, scene:mockScene, baseUrl:'https://example.test/city/',
@@ -105,7 +105,7 @@ const streamer = createDistrictStreamer({
     ok:true,
     json:async()=>geoFixture
   }),
-  loadRadiusMeters:5000
+  loadRadiusMeters:2000
 });
 const firstUpdate = await streamer.update({lat:26.845,lon:80.945},[zoneA,zoneB]);
 assert.deepEqual(firstUpdate.loaded,['zone-a']);
