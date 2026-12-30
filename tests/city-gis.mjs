@@ -62,10 +62,12 @@ assert.equal(converted.features.find(f=>f.id==='osm/relation/20').geometry.type,
 assert.equal(getFeatureName(converted.features.find(feature=>feature.id==='osm/node/1')),'Wave Mall');
 const siteMatches = resolveNamedSites(converted.features,[
   {id:'wave',name:'Wave Mall',aliases:['Wave Mall Lucknow']},
-  {id:'missing',name:'Missing Monument'}
+  {id:'missing',name:'Missing Monument'},
+  {id:'fixture-mall',name:'Fixture Mall',geometryTypes:['Polygon'],requiredTags:{shop:'mall'}}
 ]);
 assert.equal(siteMatches[0].status,'matched');
 assert.equal(siteMatches[1].status,'unmatched');
+assert.equal(siteMatches[2].status,'matched','Named-site matching should apply geometry and tag filters to resolve duplicates.');
 
 assert.deepEqual(estimateBuildingHeight({height:'18'}),{height:18,source:'osm-height'});
 assert.deepEqual(estimateBuildingHeight({'building:levels':'4'}),{height:12.8,source:'osm-building-levels'});
