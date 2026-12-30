@@ -53,7 +53,12 @@ async function openExplorer() {
     const manifest = await response.json();
     const districts = (manifest.districts || []).filter(item => item.geojson && item.origin);
     if (!districts.length) throw new Error('GIS_DISTRICTS_EMPTY');
-    session = await startWorld(districts, manifest.worldOrigin);
+    const landmarkSites = Object.create(null);
+    for (const site of manifest.missionSiteResolution || []) {
+      if (site.status !== 'matched' || site.matchedFeatureIds?.length !== 1) continue;
+      landmarkSites[site.matchedFeatureIds[0]] = { id: site.id, name: site.name };
+    }
+    session = await startWorld(districts, manifest.worldOrigin, landmarkSites);
   } catch (error) {
     $('cityExplorerStatus').textContent = error.message === 'GIS_DATA_NOT_PUBLISHED' || error.message === 'GIS_DISTRICTS_EMPTY'
       ? 'GIS data abhi publish nahi hua. Verified district GeoJSON build aur publish karna baaki hai.'
@@ -61,7 +66,7 @@ async function openExplorer() {
   }
 }
 
-async function startWorld(districts, manifestWorldOrigin) {
+async function startWorld(districts, manifestWorldOrigin, landmarkSites = {}) {
   const canvas = $('cityExplorerCanvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
@@ -87,12 +92,13 @@ async function startWorld(districts, manifestWorldOrigin) {
   const colliders = new Map();
   const streamer = createDistrictStreamer({
     THREE, scene, worldOrigin,
+    landmarkSites,
     baseUrl: './city-data/generated/',
     loadRadiusMeters: 2600,
     maxActive: 3,
     onDistrictLoaded: (id, stats, group) => {
       colliders.set(id, group.children.map(child => child.userData.boundsMeters).filter(Boolean));
-      $('cityExplorerStatus').textContent = 'Loaded ' + id + ' · ' + stats.buildings + ' buildings · ' + stats.roads + ' roads';
+      $('cityExplorerStatus').textContent = 'Loaded ' + id + ' · ' + stats.buildings + ' buildings · ' + stats.roads + ' roads · ' + (stats.landmarks || 0) + ' landmarks';
     },
     onDistrictUnloaded: id => colliders.delete(id)
   });
