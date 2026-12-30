@@ -84,22 +84,22 @@ function makeBuildingMesh(THREE, feature, projection, materials, options = {}) {
   for (const polygon of polygons) {
     const shape = makeBuildingShape(THREE, polygon, projection);
     if (!shape) continue;
-    const meshGeometry = new THREE.ExtrudeGeometry(shape, {
-      depth: heightInfo.height, bevelEnabled: false, steps: 1, curveSegments: 1
-    });
-    meshGeometry.rotateX(-Math.PI / 2);
-    meshGeometry.computeVertexNormals();
-    const centreX = (minX + maxX) / 2;
-    const centreZ = (minZ + maxZ) / 2;
-    meshGeometry.translate(-centreX, 0, -centreZ);
-    const mesh = new THREE.Mesh(meshGeometry, materials.building);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
     const outerPoints = polygon[0].map(([lon, lat]) => projection.project(lat, lon));
     const minX = Math.min(...outerPoints.map(point => point.x));
     const maxX = Math.max(...outerPoints.map(point => point.x));
     const minZ = Math.min(...outerPoints.map(point => point.z));
     const maxZ = Math.max(...outerPoints.map(point => point.z));
+    const centreX = (minX + maxX) / 2;
+    const centreZ = (minZ + maxZ) / 2;
+    const meshGeometry = new THREE.ExtrudeGeometry(shape, {
+      depth: heightInfo.height, bevelEnabled: false, steps: 1, curveSegments: 1
+    });
+    meshGeometry.rotateX(-Math.PI / 2);
+    meshGeometry.computeVertexNormals();
+    meshGeometry.translate(-centreX, 0, -centreZ);
+    const mesh = new THREE.Mesh(meshGeometry, materials.building);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     const width = Math.max(0.5, maxX - minX);
     const depth = Math.max(0.5, maxZ - minZ);
     const proxyGeometry = new THREE.BoxGeometry(width, heightInfo.height, depth);
