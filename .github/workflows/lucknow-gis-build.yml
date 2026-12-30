@@ -1,5 +1,16 @@
 name: Lucknow GIS data build
 on:
+  push:
+    branches:
+      - feature/lucknow-city-gis-foundation
+    paths:
+      - 'scripts/gis/**'
+      - 'city-data/**'
+      - 'city-coordinate.js'
+      - 'osm-to-geojson.js'
+      - 'city-world.js'
+      - 'district-streamer.js'
+      - '.github/workflows/lucknow-gis-build.yml'
   workflow_dispatch:
     inputs:
       skip_osm:
