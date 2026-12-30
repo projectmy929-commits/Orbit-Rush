@@ -117,7 +117,8 @@ function makeBuildingMesh(THREE, feature, projection, materials, options = {}) {
       source: feature.properties?.geometry_source || 'unknown',
       heightMeters: heightInfo.height,
       heightSource: heightInfo.source,
-      buildingType: tags.building || 'unknown'
+      buildingType: tags.building || 'unknown',
+      boundsMeters: { minX, maxX, minZ, maxZ }
     };
     meshes.push(lod);
   }
