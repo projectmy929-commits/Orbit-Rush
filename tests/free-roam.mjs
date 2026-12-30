@@ -26,7 +26,7 @@ assert.equal(hero.model.userData.freeRoamMoving, true);
 listeners.get('keyup')({ key: 'w' });
 assert.equal(controller.update(0.1), false);
 controller.setDirection(1, 0);
-controller.update(1);
+for (let frame = 0; frame < 20; frame++) controller.update(0.05);
 assert.equal(hero.root.position.x, 2, 'movement must respect the world boundary');
 assert.ok(camera.target, 'camera should follow the player');
 controller.stop();
