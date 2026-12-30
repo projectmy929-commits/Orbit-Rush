@@ -92,14 +92,30 @@ function makeBuildingMesh(THREE, feature, projection, materials) {
     const mesh = new THREE.Mesh(meshGeometry, materials.building);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    mesh.userData = {
+    const outerPoints = polygon[0].map(([lon, lat]) => projection.project(lat, lon));
+    const minX = Math.min(...outerPoints.map(point => point.x));
+    const maxX = Math.max(...outerPoints.map(point => point.x));
+    const minZ = Math.min(...outerPoints.map(point => point.z));
+    const maxZ = Math.max(...outerPoints.map(point => point.z));
+    const width = Math.max(0.5, maxX - minX);
+    const depth = Math.max(0.5, maxZ - minZ);
+    const proxyGeometry = new THREE.BoxGeometry(width, heightInfo.height, depth);
+    const proxy = new THREE.Mesh(proxyGeometry, materials.buildingLow);
+    proxy.position.set((minX + maxX) / 2, heightInfo.height / 2, (minZ + maxZ) / 2);
+    proxy.castShadow = false;
+    proxy.receiveShadow = true;
+    proxy.userData.lodProxy = true;
+    const lod = new THREE.LOD();
+    lod.addLevel(mesh, 0);
+    lod.addLevel(proxy, options.lodDistance || 120);
+    lod.userData = {
       featureId: feature.id || null,
       source: feature.properties?.geometry_source || 'unknown',
       heightMeters: heightInfo.height,
       heightSource: heightInfo.source,
       buildingType: tags.building || 'unknown'
     };
-    meshes.push(mesh);
+    meshes.push(lod);
   }
   return meshes;
 }
@@ -204,6 +220,7 @@ export function createCityWorld(THREE, featureCollection, options = {}) {
   group.name = options.name || 'lucknow-city-district';
   const materials = {
     building: new THREE.MeshStandardMaterial({ color: 0xc7bba5, roughness: 0.9, metalness: 0.02 }),
+    buildingLow: new THREE.MeshStandardMaterial({ color: 0xb8ae9c, roughness: 1, metalness: 0 }),
     road: new THREE.MeshStandardMaterial({ color: 0x343936, roughness: 0.96, metalness: 0 }),
     green: new THREE.MeshStandardMaterial({ color: 0x47714c, roughness: 1 }),
     water: new THREE.MeshStandardMaterial({ color: 0x387e8c, roughness: 0.38, metalness: 0.04 })
