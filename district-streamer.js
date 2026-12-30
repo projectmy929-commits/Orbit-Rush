@@ -18,7 +18,7 @@ export function createDistrictStreamer(options = {}) {
   if (!THREE?.Group || !scene?.add || !scene?.remove) throw new TypeError('Three.js and a scene are required.');
   const fetcher = options.fetcher || globalThis.fetch?.bind(globalThis);
   if (typeof fetcher !== 'function') throw new TypeError('A fetch implementation is required.');
-  const baseUrl = String(options.baseUrl || './city-data/generated/').replace(/\/?$/, '/');
+  const baseUrl = new URL(String(options.baseUrl || './city-data/generated/').replace(/\/?$/, '/'), globalThis.location?.href || 'http://localhost/');
   const maxActive = Math.max(1, Math.min(8, Math.floor(Number(options.maxActive) || 3)));
   const loadRadiusMeters = Math.max(100, Number(options.loadRadiusMeters) || 2200);
   const loaded = new Map();
@@ -52,8 +52,6 @@ export function createDistrictStreamer(options = {}) {
 
   async function update(position, districts) {
     if (disposed) return { loaded: [], unloaded: [], active: [] };
-    desiredIds.clear();
-    const currentGeneration = generation;
     const desired = selectNearbyDistricts(position, districts, { loadRadiusMeters, maxActive });
     desiredIds = new Set(desired.map(district => district.id));
     const unloaded = [];
@@ -73,7 +71,7 @@ export function createDistrictStreamer(options = {}) {
   function dispose() {
     if (disposed) return;
     disposed = true;
-    generation++;
+    desiredIds.clear();
     for (const [id, group] of loaded) {
       scene.remove(group);
       disposeCityWorld(group);
