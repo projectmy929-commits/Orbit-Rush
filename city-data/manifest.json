@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "city": "Lucknow",
+  "country": "India",
+  "status": "source-configured-not-yet-extracted",
+  "coordinateReferenceSystem": "EPSG:4326",
+  "localProjection": "local equirectangular tangent-plane projection around each loaded district origin",
+  "districts": [],
+  "sources": [
+    {
+      "id": "datameet-lucknow-municipal-boundaries",
+      "dataset": "DataMeet Municipal Spatial Data — Lucknow city, planning-zone and ward boundaries",
+      "url": "https://github.com/datameet/Municipal_Spatial_Data/tree/master/Lucknow",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Lucknow municipal spatial data by DataMeet India community",
+      "dateWarning": "The published city development plan referenced by the source is dated January 2015; boundaries must be checked against current Lucknow Municipal Corporation/LDA sources before calling them current."
+    },
+    {
+      "id": "openstreetmap-lucknow-features",
+      "dataset": "OpenStreetMap roads, building footprints, waterways, parks and named POIs",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "Open Database License (ODbL)",
+      "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "attribution": "© OpenStreetMap contributors",
+      "dateWarning": "Coverage and geometry quality vary by feature and neighbourhood. Tags and source timestamps are retained where available."
+    },
+    {
+      "id": "maptiler-satellite-viewer",
+      "dataset": "Live satellite/hybrid basemap viewer",
+      "url": "https://docs.maptiler.com/guides/using-map/iframe/",
+      "license": "Provider plan and service terms",
+      "licenseUrl": "https://www.maptiler.com/terms/",
+      "attribution": "© MapTiler",
+      "dateWarning": "Viewer imagery is not downloaded, cached as game assets or converted into 3D geometry."
+    }
+  ],
+  "heightPolicy": {
+    "priority": ["height", "building:levels", "estimated-building-type-default"],
+    "estimatedValuesAreNotSurveyed": true
+  },
+  "roadWidthPolicy": {
+    "priority": ["width", "estimated-highway-class-default"],
+    "estimatedWidthsAreNotSurveyed": true
+  }
+}
